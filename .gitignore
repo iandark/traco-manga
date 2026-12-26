@@ -1,0 +1,13 @@
+/target
+/dist
+/AppDir
+/packaging/flatpak/cargo-sources.json
+/packaging/flatpak/copyright
+/packaging/flatpak/java-runtime/
+/packaging/flatpak/rust-toolchain/
+/packaging/flatpak/rust-toolchain.tar.xz
+/packaging/flatpak/third-party.txt
+release-test-results/
+release-test-report/
+__pycache__/
+/e2e-results/

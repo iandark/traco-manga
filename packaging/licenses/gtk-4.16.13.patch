@@ -1,0 +1,23 @@
+Change that Traçô makes to GTK 4.16.13 for its AppImage. GTK is under the LGPL-2.1-or-later, and so
+is this change. packaging/build-appimage.sh applies it, with "patch -p1", to the official
+gtk-4.16.13.tar.xz; the build options are in the same script.
+
+Meson has no option to leave out the cairo script interpreter. GTK only uses it to read debug files,
+and it brings LZO, which is GPL-2.0-or-later.
+
+--- a/meson.build
++++ b/meson.build
+@@ -481,10 +481,9 @@
+   cairogobj_pkg_found = true
+ endif
+ 
+-cairo_csi_dep = dependency('cairo-script-interpreter', required: false)
+-if not cairo_csi_dep.found()
+-  cairo_csi_dep = cc.find_library('cairo-script-interpreter', required: get_option('build-tests'))
+-endif
++# Changed for the AppImage of Traçô (https://github.com/iandark/traco-manga) on 2026-12-21: never use the
++# cairo script interpreter, which GTK only needs to read debug files and which brings LZO.
++cairo_csi_dep = dependency('', required: false)
+ 
+ have_egl = epoxy_dep.get_variable(
+   pkgconfig: 'epoxy_has_egl',

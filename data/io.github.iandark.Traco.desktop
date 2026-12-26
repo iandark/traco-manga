@@ -1,0 +1,17 @@
+[Desktop Entry]
+Type=Application
+Name=Traçô
+GenericName=Manga Reader
+GenericName[pt]=Leitor de mangá
+GenericName[es]=Lector de manga
+Comment=Read manga, manhwa and webtoons with Mihon extensions
+Comment[pt]=Leia mangás, manhwas e webtoons com as extensões do Mihon
+Comment[es]=Lee mangas, manhwas y webtoons con las extensiones de Mihon
+Exec=traco %F
+Icon=io.github.iandark.Traco
+Terminal=false
+Categories=Graphics;Viewer;
+Keywords=manga;manhwa;webtoon;comic;mihon;tachiyomi;
+StartupNotify=true
+MimeType=application/vnd.comicbook+zip;application/vnd.comicbook-rar;application/x-cbz;application/x-cbr;application/x-cb7;application/x-cbt;
+StartupWMClass=io.github.iandark.Traco

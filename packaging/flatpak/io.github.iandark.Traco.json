@@ -1,0 +1,78 @@
+{
+  "app-id": "io.github.iandark.Traco",
+  "runtime": "org.gnome.Platform",
+  "runtime-version": "50",
+  "sdk": "org.gnome.Sdk",
+  "command": "traco",
+  "finish-args": [
+    "--share=network",
+    "--socket=wayland",
+    "--socket=x11",
+    "--device=dri",
+    "--talk-name=org.freedesktop.Notifications",
+    "--env=JAVA_HOME=/app/jre",
+    "--env=PATH=/app/jre/bin:/app/bin:/usr/bin"
+  ],
+  "build-options": {
+    "env": {
+      "CARGO_HOME": "/run/build/traco/cargo"
+    }
+  },
+  "modules": [
+    {
+      "name": "traco",
+      "buildsystem": "simple",
+      "build-commands": [
+        "PATH=\"$PWD/rust-toolchain/bin:$PATH\" cargo build --offline --release --locked",
+        "install -Dm755 target/release/traco /app/bin/traco",
+        "install -Dm644 data/io.github.iandark.Traco.desktop /app/share/applications/io.github.iandark.Traco.desktop",
+        "install -Dm644 data/io.github.iandark.Traco.metainfo.xml /app/share/metainfo/io.github.iandark.Traco.metainfo.xml",
+        "install -Dm644 -t /app/share/doc/traco CHANGELOG.md LICENSE NOTICE copyright third-party.txt",
+        "install -Dm644 data/icons/hicolor/512x512/apps/io.github.iandark.Traco.png /app/share/icons/hicolor/512x512/apps/io.github.iandark.Traco.png"
+      ],
+      "sources": [
+        {
+          "type": "dir",
+          "path": "../..",
+          "skip": [".git", "target", "dist", "packaging"]
+        },
+        "cargo-sources.json",
+        {
+          "type": "file",
+          "path": "third-party.txt"
+        },
+        {
+          "type": "file",
+          "path": "LICENSE"
+        },
+        {
+          "type": "file",
+          "path": "NOTICE"
+        },
+        {
+          "type": "file",
+          "path": "copyright"
+        },
+        {
+          "type": "archive",
+          "path": "rust-toolchain.tar.xz",
+          "dest": "rust-toolchain"
+        }
+      ]
+    },
+    {
+      "name": "java-runtime",
+      "buildsystem": "simple",
+      "build-commands": [
+        "mkdir -p /app/jre",
+        "cp -a . /app/jre/"
+      ],
+      "sources": [
+        {
+          "type": "dir",
+          "path": "java-runtime"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+# Licenses accepted for the Rust crates compiled into the app. cargo-about stops the
+# build when a dependency brings one that is not here: review it before adding.
+accepted = ["Apache-2.0", "MIT", "ISC", "BSD-3-Clause", "Zlib", "Unicode-3.0", "MPL-2.0", "CDLA-Permissive-2.0"]
+targets = ["x86_64-unknown-linux-gnu"]
+ignore-build-dependencies = true
+ignore-dev-dependencies = true
+
+# Crates whose notice cargo-about does not find: it would write the model of the license, with "<year>
+# <owner>" in place of the author. The files are the ones of the commit that each version was published
+# from; if one changes, the sum does not match and the build stops.
+[alloc-stdlib.clarify]
+license = "BSD-3-Clause"   # the crate has no license file, only its repository
+
+[[alloc-stdlib.clarify.git]]
+path = "LICENSE"
+checksum = "c0c56f26d9c051cac4d200c34c84e7ae9aaa853e01a982a1df08b09931e518ae"
+
+[brotli-decompressor.clarify]
+license = "BSD-3-Clause"   # "BSD-3-Clause/MIT", but its only notice is the first one
+
+[[brotli-decompressor.clarify.files]]
+path = "LICENSE"
+checksum = "c0c56f26d9c051cac4d200c34c84e7ae9aaa853e01a982a1df08b09931e518ae"

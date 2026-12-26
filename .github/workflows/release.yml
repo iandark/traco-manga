@@ -1,0 +1,321 @@
+name: Release
+
+# A v* tag builds, tests and publishes. Started by hand, it is a validation: the same builds,
+# checks and required tests, from any branch or tag, and nothing is published. Only `publish`
+# may write to the repository, and it only runs for the push of a tag.
+#
+# prepare -> linux-packages, flatpak, snap -> collect -> pre-release-tests -> publish -> post-release-tests
+#
+# `collect` joins the six files, and the source code that their components ask for, into one set,
+# `release-files`, with their sums. The tests and
+# the publication use that set and check it again; nothing is rebuilt. See packaging/release_files.py.
+#
+# While anything is owed to the licenses of third-party components, a tag stops at `prepare`, before
+# the builds, and `publish` refuses by itself. See packaging/distribution.py.
+
+run-name: ${{ github.event_name == 'push' && format('Release {0}', github.ref_name) || format('Validation of {0} (publishes nothing)', github.ref_name) }}
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      distros:
+        description: "More environments of packaging/release-test/matrix.toml, besides the required ones (all: the whole matrix). Nothing is published"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash   # with pipefail, which the default one does not have
+
+env:
+  RUST_VERSION: "1.100.1"
+
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      distribution: ${{ steps.distribution.outputs.distribution }}   # empty unless the check passed
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Validate version
+        id: version
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          version="$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["package"]["version"])')"
+          if [ "$REF_TYPE" = tag ] && [ "$REF_NAME" != "v$version" ]; then
+            echo "Tag $REF_NAME does not match version $version in Cargo.toml." >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      # Only a run that would publish; one by hand never gets to `publish`.
+      - name: Check the distribution obligations
+        id: distribution
+        if: github.event_name == 'push'
+        run: |
+          packaging/distribution.py
+          echo "distribution=checked" >> "$GITHUB_OUTPUT"
+      # Before the builds, which take much longer.
+      - name: Test the release rules
+        run: |
+          if ! /usr/bin/python3 -c 'import yaml' 2> /dev/null; then
+            sudo --preserve-env=GITHUB_ACTIONS packaging/ci-apt-sources.sh
+            sudo apt-get update --error-on=any
+            sudo apt-get install --yes python3-yaml
+          fi
+          /usr/bin/python3 packaging/test_release_files.py
+          /usr/bin/python3 packaging/test_distribution.py
+          /usr/bin/python3 packaging/test_sources.py
+          /usr/bin/python3 packaging/test_build_checks.py
+          /usr/bin/python3 packaging/test_workflows.py
+
+  # The files of each build are kept for 3 days, only so that a run that failed can go on ("Re-run
+  # failed jobs") after somebody looks at it; `release-files` is the one that stays. See docs/SNAP.md.
+  linux-packages:
+    needs: prepare
+    runs-on: ubuntu-24.04 # sets the oldest glibc and libadwaita the packages run on
+    timeout-minutes: 60
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+      - name: Leave out unused APT repositories
+        run: sudo --preserve-env=GITHUB_ACTIONS packaging/ci-apt-sources.sh
+      - name: Install build and packaging dependencies
+        run: sudo packaging/install-build-deps.sh linux
+      - name: Test
+        run: cargo test --locked
+      - name: Check shell scripts
+        # Syntax of every script, also those only some paths run, with the shell each declares.
+        run: |
+          for f in $(git ls-files '*.sh'); do
+            case "$(head -n 1 "$f")" in *bash*) shell="bash" ;; *) shell="sh" ;; esac
+            "$shell" -n "$f" || exit 1
+            echo "ok $f"
+          done
+      - name: Build release
+        run: cargo build --release --locked
+      - name: Create tarball, DEB, and RPM
+        run: packaging/build-linux-packages.sh "$VERSION" dist
+      - name: Create AppImage
+        run: packaging/build-appimage.sh "$VERSION" dist
+      - name: Record what was built
+        run: packaging/release_files.py record linux dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: packages-linux
+          path: dist/*
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 3
+
+  flatpak:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+      - name: Leave out unused APT repositories
+        run: sudo --preserve-env=GITHUB_ACTIONS packaging/ci-apt-sources.sh
+      - name: Install Flatpak build tools
+        run: sudo packaging/install-build-deps.sh flatpak
+      - name: Build Flatpak
+        # Ubuntu's Java, and not the runner's: its source has to be published too. /usr/bin: the Python that
+        # has the packages above.
+        env:
+          JAVA_HOME: /usr/lib/jvm/java-21-openjdk-amd64
+        run: PATH="/usr/bin:$PATH" packaging/build-flatpak.sh "$VERSION" dist
+      - name: Record what was built
+        run: packaging/release_files.py record flatpak dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: packages-flatpak
+          path: dist/*
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 3
+
+  # In the same conventional Ubuntu 26.04 virtual machine as packaging/build-local.sh, and not in the
+  # runner itself: its image is of amd64v3, so what it compiles and the Java it installs need AVX2,
+  # which not every computer that the Snap accepts has. See docs/SNAP.md.
+  snap:
+    needs: prepare
+    runs-on: ubuntu-26.04   # any with KVM; the same as the tests, which use it for the same thing
+    timeout-minutes: 45   # 10 with two processors in a local computer; the machine inside a machine is slower
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      # The rule GitHub documents for its runners. Without the device, the next step says so.
+      - name: Allow the use of KVM
+        run: |
+          if [ -e /dev/kvm ]; then
+            echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+            sudo udevadm control --reload-rules
+            sudo udevadm trigger --name-match=kvm --settle
+          fi
+      # The diagnostics stay out of the checkout, which has to be clean to build.
+      - name: Check KVM, memory and disk
+        run: |
+          packaging/release-test/release_test.py preflight --format snap --distro ubuntu --output "$RUNNER_TEMP/diagnostics/before.txt"
+      - name: Build Snap
+        env:
+          # The runner has 8 GB, of which about 6700 MiB are free: the machine gets 5120 and QEMU, up to
+          # 1024 more. BUILD_MEMORY says that the rest is enough for the system, where nothing else runs.
+          SNAP_MEMORY: "5120"
+          BUILD_MEMORY: "6144"
+        run: |
+          packaging/build-local.sh --no-cache dist snap 2>&1 | tee "$RUNNER_TEMP/diagnostics/build.log"
+          rm dist/SOURCE_COMMIT dist/*-SHA256SUMS   # of a local build; `collect` makes the ones of the release
+          {
+            echo "## Resources of the Snap build"
+            echo '```'
+            grep -F 'metric: ' "$RUNNER_TEMP/diagnostics/build.log"
+            echo "runner: $(nproc) processors, $(free -m | awk '/^Mem/{ print $2 " MiB of memory" }'), $(df --output=avail -m / | tail -n 1) MiB of disk free after the build"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Record what was built
+        run: packaging/release_files.py record snap dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: packages-snap
+          path: dist/*
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 3
+      - name: Gather the logs of a failed build
+        if: failure() || cancelled()
+        run: |
+          mkdir -p "$RUNNER_TEMP/diagnostics"
+          { free -m; df -h; sudo dmesg | tail -n 200; } > "$RUNNER_TEMP/diagnostics/after.txt" 2>&1 || echo "Incomplete: code $?" >> "$RUNNER_TEMP/diagnostics/after.txt"
+          if [ -d dist/snapcraft-log ]; then cp -r dist/snapcraft-log "$RUNNER_TEMP/diagnostics"; fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: failure() || cancelled()
+        with:
+          name: diagnostics-snap
+          path: ${{ runner.temp }}/diagnostics
+          if-no-files-found: warn
+          overwrite: true
+          retention-days: 14
+
+  # The only place where the set is made: exactly the six formats, of this version and commit.
+  collect:
+    needs: [prepare, linux-packages, flatpak, snap]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      # Each one in its own folder: together, a repeated name would replace the other.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: packages-*
+          path: built
+      - name: Check and join the files
+        run: |
+          packaging/release_files.py collect built dist
+          {
+            echo "## Files of this run"
+            echo "Commit \`$(cat dist/SOURCE_COMMIT)\`. Event: \`$GITHUB_EVENT_NAME\`; only the \`push\` of a tag publishes."
+            echo '```'
+            cat dist/*-SHA256SUMS
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      # About 500 MB, 300 of them of source code, and for 3 days as much again in the files of each
+      # build. See docs/SNAP.md.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: release-files
+          path: dist/*
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 14
+
+  # Every format installs, finds its dependencies and opens, in the "pre-release" group of
+  # packaging/release-test/matrix.toml, which nothing can leave out: `distros` only adds to it.
+  # The formats go by name because "all" would accept a release without the Snap, like the old ones.
+  pre-release-tests:
+    needs: collect
+    permissions:
+      contents: read
+    uses: ./.github/workflows/release-tests.yml
+    with:
+      built: true
+      formats: deb,rpm,appimage,flatpak,tarball,snap
+      distros: pre-release,${{ inputs.distros }}
+
+  publish:
+    needs: [prepare, collect, pre-release-tests]
+    if: github.event_name == 'push' && github.ref_type == 'tag' && needs.prepare.outputs.distribution == 'checked'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: release-files
+          path: dist
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: pre-release-report
+          path: report
+      - name: Install what opens the packages
+        run: |
+          sudo --preserve-env=GITHUB_ACTIONS packaging/ci-apt-sources.sh
+          sudo apt-get update --error-on=any
+          sudo apt-get install --yes --no-install-recommends libarchive-tools squashfs-tools flatpak ostree patch
+      - name: Check that these are the files that were tested
+        run: packaging/release_files.py verify dist --report report/report.json
+      - name: Check that these files meet the distribution obligations
+        run: packaging/distribution.py dist
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          packaging/release-notes.sh "$VERSION" "$GITHUB_REPOSITORY" > "$RUNNER_TEMP/notes.md"
+          # With --generate-notes, --notes-file goes before the generated changelog
+          gh release create "$TAG" dist/* --verify-tag \
+            --title "Traçô v${VERSION}" \
+            --notes-file "$RUNNER_TEMP/notes.md" \
+            --generate-notes
+
+  # The published files, in the whole matrix. A failure here leaves the release as it is.
+  post-release-tests:
+    needs: publish
+    permissions:
+      contents: read
+    uses: ./.github/workflows/release-tests.yml
+    with:
+      release: ${{ github.ref_name }}
+      formats: deb,rpm,appimage,flatpak,tarball,snap

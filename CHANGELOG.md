@@ -1,0 +1,32 @@
+# Changelog
+
+All notable changes to Traçô are documented in this file. It is embedded in the app and shown
+when clicking the version, in Settings → About. When preparing a release, rename the
+"Unreleased" section to the new version.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [1.0.0] - 2026-12-26
+
+Initial public release of Traçô, a native manga reader for Linux made with GTK 4 and libadwaita.
+
+### Added
+
+- Library with a cover grid, categories, search and the number of unread chapters.
+- Manga details with description, genres and chapter list, which can be filtered, sorted, marked as read and downloaded.
+- Reader with single page, double page (right to left or left to right) and webtoon modes, remembered for each manga.
+- Page fit as in YACReader and MComix: page, width, height or original size (Z key).
+- Reading progress saved as you read. A position that the server has not confirmed is kept and sent again when the chapter is reopened.
+- Updates grouped by day, reading history and a download queue that can be paused and resumed.
+- Mihon extensions, through Suwayomi-Server, which Traçô downloads, checks, starts and stops by itself. A remote server also works, with `TRACO_SERVER`.
+- Browse sources by language, with popular, latest and search, and manage extensions and their repositories.
+- Global search in all sources at once, with sorting, an 18+ filter and the reason for each source that fails.
+- CBZ, CBR, CB7, CBT, ZIP, RAR, 7z, TAR, PDF, image folders and single images, opened from the app, the file manager or the command line, also without the server. Traçô remembers the page of each file.
+- PDFs are rendered in a separate process, limited in memory and time: a malicious or broken file shows an error on its page instead of closing the app. PDFs that need a password do not open.
+- Create backups, and restore the ones of Mihon, Tachiyomi and Suwayomi, merging them with the library.
+- Tracking with AniList, MyAnimeList, Kitsu, Shikimori, Bangumi and MangaUpdates.
+- English, Portuguese and Spanish, following the system language.
+- Light and dark styles, and the color themes Catppuccin, Gruvbox, Nord, Tokyo Night and Dracula.
+- Keyboard shortcuts for navigation and reading.
+- Flatpak, AppImage, Snap, `.deb`, `.rpm` and tarball for Linux x86_64. The Flatpak and the Snap include Java; the others need Java 21 or later.

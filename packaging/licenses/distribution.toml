@@ -1,0 +1,59 @@
+# What the licenses of the third-party components in the packages ask of a release. release.yml only
+# publishes one that has it all: packaging/distribution.py reads this file before the builds, and
+# again before publishing, when its checks open the packages and look for what is asked here.
+#
+# There is no field to mark one as solved, and deleting an entry also blocks. An entry without a check
+# blocks every release; with one, those that do not pass it. How each one is met is in README.md. A
+# technical survey, not legal advice: whether a given material is enough is for a person to decide.
+#
+#   formats  the packages that carry the component    basis    where it was found
+#   missing  what the packages lacked when it was     needed   what the check has to find
+#            registered
+
+[[obligation]]
+id = "java-source"
+component = "Java 21 (OpenJDK), GPL-2.0 with Classpath Exception"
+formats = ["flatpak", "snap"]
+missing = "The source of the exact Java in each package is not offered with the release. SNAP_BUILD_INFO (Ubuntu's Java) and FLATPAK_BUILD_INFO (Temurin's, in the release workflow) only say which one it is"
+needed = "The exact version and origin of the Java of each package; its complete source: for Ubuntu's, the .dsc and every file it lists, matching its sums; and the jlink command that reduced it"
+basis = ["docs/SNAP.md"]
+
+[[obligation]]
+id = "appimage-gtk-changes"
+component = "GTK 4.16.13, LGPL-2.1-or-later, built from a changed source"
+formats = ["appimage"]
+missing = "build-appimage.sh changes GTK's meson.build, but the AppImage only points to the original source and does not say that it was changed"
+needed = "The original source with its sum, the patch, the notice of the change and the build options"
+basis = ["packaging/build-appimage.sh"]
+
+[[obligation]]
+id = "appimage-library-sources"
+component = "libadwaita and the other LGPL libraries in the AppImage, most of them from Ubuntu"
+formats = ["appimage"]
+missing = "library-sources.txt has the name and version of each one, but the sources are only links to Launchpad and GNOME, which this project does not control"
+needed = "The source packages of the versions in library-sources.txt that have to be offered, each with its sum. Not the permissive ones, which only ask for their notices, already in the AppImage"
+basis = ["packaging/licenses/appimage-libraries.tsv"]
+
+[[obligation]]
+id = "appimage-runtime"
+component = "The static runtime of the AppImage (type2-runtime 20251108): musl, libfuse (LGPL), squashfuse, zstd, zlib, mimalloc"
+formats = ["appimage"]
+missing = "It is outside the inventory: build-appimage.sh only reviews .so files. It carries links instead of license texts, and does not mention mimalloc"
+needed = "The version and origin of each part, their license texts and, for libfuse, the source and what is needed to link the runtime again with a changed one"
+basis = ["packaging/licenses/appimage-runtime.tsv"]
+
+[[obligation]]
+id = "crate-attribution"
+component = "The Rust crates alloc-stdlib and brotli-decompressor"
+formats = ["deb", "rpm", "appimage", "flatpak", "tarball", "snap"]
+missing = "third-party.txt has the model of the license, with <year> and <copyright holders> or <owner>, instead of their real notices"
+needed = "The notice of each one, from its author, in the third-party.txt of every package, and no model left in place of a name"
+basis = ["packaging/licenses/about.toml"]
+
+[[obligation]]
+id = "installed-notices"
+component = "The third-party notices, once installed"
+formats = ["flatpak", "tarball"]
+missing = "The tarball has them, but install-release.sh does not install them; the Flatpak has third-party.txt, but not the copyright file that the other formats have"
+needed = "copyright and third-party.txt in the installed files of every format"
+basis = ["install-release.sh", "packaging/flatpak"]

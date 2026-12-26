@@ -1,0 +1,27 @@
+changelog:
+  categories:
+    - title: "New features"
+      labels:
+        - enhancement
+        - feature
+    - title: "Fixes"
+      labels:
+        - bug
+        - fix
+    - title: "Documentation"
+      labels:
+        - documentation
+        - docs
+    - title: "Maintenance"
+      labels:
+        - maintenance
+        - dependencies
+    - title: "Other changes"
+      labels:
+        - "*"
+  exclude:
+    labels:
+      - skip-changelog
+      - duplicate
+      - invalid
+      - wontfix

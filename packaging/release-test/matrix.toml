@@ -1,0 +1,174 @@
+# Compatibility matrix of the release tests. Adding, removing or updating a
+# distribution only needs a change here, as long as its package manager is one of
+# the [families]. See README.md.
+
+[app]
+repo = "iandark/traco-manga"
+id = "io.github.iandark.Traco"
+binary = "traco"
+package = "traco"
+window_title = "Traçô"
+min_java = 21
+
+[limits]
+timeout = 3600    # seconds per environment
+memory = "3g"     # the most that a container may use
+expected = 1024   # MiB that one does use: with the free memory and the processors, decides how
+                  # many run at the same time (--jobs, --vm-jobs)
+
+# Formats that containers cannot test: snapd needs systemd, AppArmor and mounts. They run
+# in a virtual machine (packaging/vm), inside a container of its own, in the
+# distributions with "vm", the Ubuntu release of the machine.
+[vm]
+formats = ["snap"]
+cpus = 4          # or all of them, in a computer with fewer
+memory = 4096     # MiB
+disk = 8192       # MiB free that "preflight" asks for: images, and what the machine writes (an estimate)
+
+# Formats that versions up to 0.1.3, from before this repository, do not have: tested when anything in the release says
+# that they should be there, or when asked for by name. Only then their absence is a failure, so
+# release.yml asks for all six by name.
+[optional]
+formats = ["snap"]
+
+# checks: what guest.sh must prove about the Snap in each Ubuntu, all of it: one that is missing, or
+# has any result but "pass", fails the environment and refuses the release. The only list: both
+# release_test.py and packaging/release_files.py read it.
+# plugs: the interfaces a Snap must have connected right after its installation, no more, no less.
+[snap]
+checks = ["environment", "metadata", "install", "permissions", "libraries", "java", "tools", "desktop", "launch",
+          "open-file", "open-pdf", "runtime-log", "server", "confinement", "wayland", "uninstall", "residue", "upgrade"]
+plugs = ["desktop", "desktop-legacy", "gnome-core26", "gpu-2604", "gtk-3-themes", "home", "icon-themes", "network", "network-bind", "opengl", "sound-themes", "wayland", "x11"]
+
+# Names that --distro accepts for several distributions.
+#   pre-release: what release.yml requires before publishing. Covers every format, on the
+#       system with the oldest libraries and on one that uses RPM, and the Snap on both LTS
+#       releases. packaging/release_files.py refuses to publish without all of these.
+[groups]
+pre-release = ["ubuntu", "ubuntu2404", "mint", "fedora"]
+
+# Every format here is expected in a release: a missing one is a failure.
+[formats]
+deb = ["*.deb"]
+rpm = ["*.rpm"]
+appimage = ["*.AppImage"]
+flatpak = ["*.flatpak"]
+tarball = ["*.tar.gz", "*.tar.xz", "*.tar.zst"]
+snap = ["*.snap"]
+
+# Packages per package manager:
+#   base: command-line utilities the test script needs and some images lack.
+#   tarball/appimage/flatpak: what the README asks the user to have. The AppImage
+#       also needs the base desktop libraries that AppImages never bundle, and
+#       Flatpak needs the system bus that every desktop has.
+#   tools: used only by the tests, installed after the library check so that they
+#       cannot hide a missing dependency.
+[families.apt]
+base = ["procps"]
+tarball = ["tar", "gzip", "xz-utils", "zstd", "libgtk-4-1", "libadwaita-1-0", "libarchive13t64", "openjdk-21-jre"]
+appimage = ["openjdk-21-jre", "libgl1", "libegl1", "libgles2", "libfontconfig1", "libfreetype6", "libharfbuzz0b", "libfribidi0", "libx11-6", "libx11-xcb1", "libxcb1", "libwayland-client0", "libgbm1", "libdrm2", "libgpg-error0", "libgmp10", "libcom-err2", "zlib1g", "libstdc++6"]
+flatpak = ["flatpak", "ca-certificates", "dbus"]
+snap = ["snapd", "squashfs-tools"]
+tools = ["xvfb", "xdotool", "dbus", "dbus-daemon", "desktop-file-utils", "fonts-dejavu-core"]
+
+[families.dnf]
+base = ["util-linux", "findutils", "shadow-utils", "procps-ng"]
+# GTK loads libGLESv2 without declaring it; every desktop installation has it.
+rpm = ["libglvnd-gles"]
+tarball = ["tar", "gzip", "xz", "zstd", "gtk4", "libadwaita", "libarchive", "java-25-openjdk-headless", "libglvnd-gles"]
+appimage = ["java-25-openjdk-headless", "libglvnd-glx", "libglvnd-egl", "libglvnd-gles", "fontconfig", "freetype", "harfbuzz", "fribidi", "libX11", "libX11-xcb", "libxcb", "libwayland-client", "mesa-libgbm", "libdrm", "libgpg-error", "gmp", "libcom_err", "zlib-ng-compat", "libstdc++"]
+flatpak = ["flatpak", "dbus-daemon"]
+tools = ["xorg-x11-server-Xvfb", "xdotool", "dbus-daemon", "desktop-file-utils", "dejavu-sans-fonts"]
+
+[families.zypper]
+base = ["util-linux", "findutils", "shadow", "procps", "grep", "sed"]
+tarball = ["tar", "gzip", "xz", "zstd", "libgtk-4-1", "libadwaita-1-0", "libarchive13", "java-21-openjdk-headless"]
+appimage = ["java-21-openjdk-headless", "libglvnd", "Mesa-libGL1", "Mesa-libEGL1", "fontconfig", "libfreetype6", "libharfbuzz0", "libfribidi0", "libX11-6", "libX11-xcb1", "libxcb1", "libwayland-client0", "libgbm1", "libdrm2", "libgpg-error0", "libgmp10", "libcom_err2", "libz1", "libstdc++6"]
+flatpak = ["flatpak", "dbus-1-daemon"]
+tools = ["xorg-x11-server-Xvfb", "xdotool", "dbus-1-daemon", "desktop-file-utils", "dejavu-fonts"]
+
+[families.pacman]
+base = ["procps-ng"]
+tarball = ["tar", "gzip", "xz", "zstd", "gtk4", "libadwaita", "libarchive", "jre21-openjdk-headless"]
+appimage = ["jre21-openjdk-headless", "libglvnd", "mesa", "fontconfig", "freetype2", "harfbuzz", "fribidi", "libx11", "libxcb", "wayland", "libdrm", "libgpg-error", "gmp", "e2fsprogs", "zlib", "gcc-libs"]
+flatpak = ["flatpak", "dbus"]
+tools = ["xorg-server-xvfb", "xdotool", "dbus", "desktop-file-utils", "ttf-dejavu"]
+
+[distros.ubuntu]
+name = "Ubuntu 26.04 LTS"
+image = "docker.io/library/ubuntu:26.04"
+vm = "26.04"
+family = "apt"
+formats = ["deb", "appimage", "flatpak", "tarball", "snap"]
+server = ["snap"]
+
+# The system that builds the packages.
+[distros.ubuntu2404]
+name = "Ubuntu 24.04 LTS"
+image = "docker.io/library/ubuntu:24.04"
+vm = "24.04"
+family = "apt"
+formats = ["deb", "appimage", "flatpak", "tarball", "snap"]
+server = ["snap"]
+
+# server: formats also tested with the real Suwayomi-Server, which the app downloads
+# (180 MB) on a clean start. Once with the system's Java and once with the Flatpak's is
+# enough; Mint repeats it with the system's Java so that the pre-release group covers it.
+[distros.debian]
+server = ["deb", "flatpak"]
+name = "Debian Stable"
+image = "docker.io/library/debian:stable"
+family = "apt"
+formats = ["deb", "appimage", "flatpak", "tarball"]
+
+# The oldest glibc (2.39), GTK (4.14) and libadwaita (1.5) supported.
+[distros.mint]
+server = ["deb"]
+name = "Linux Mint"
+image = "docker.io/linuxmintd/mint22.3-amd64:latest"
+family = "apt"
+formats = ["deb", "appimage", "flatpak", "tarball"]
+
+[distros.fedora]
+name = "Fedora"
+image = "registry.fedoraproject.org/fedora:latest"
+family = "dnf"
+formats = ["rpm", "appimage", "flatpak", "tarball"]
+
+[distros.tumbleweed]
+name = "openSUSE Tumbleweed"
+image = "registry.opensuse.org/opensuse/tumbleweed:latest"
+family = "zypper"
+formats = ["rpm", "appimage", "flatpak", "tarball"]
+
+[distros.arch]
+name = "Arch Linux"
+image = "docker.io/library/archlinux:latest"
+family = "pacman"
+formats = ["appimage", "flatpak", "tarball"]
+
+# Format-specific linters, once per artifact. Advisory: findings become warnings.
+[lint.deb]
+image = "docker.io/library/debian:stable"
+family = "apt"
+packages = ["lintian"]
+
+[lint.rpm]
+image = "registry.fedoraproject.org/fedora:latest"
+family = "dnf"
+packages = ["rpmlint"]
+
+[lint.flatpak]
+image = "ghcr.io/flathub-infra/flatpak-builder-lint:latest"
+family = "none"
+packages = []
+
+[lint.snap]
+vm = "26.04"
+family = "apt"
+packages = ["snapd"]
+
+[lint.tarball]
+image = "docker.io/library/debian:stable"
+family = "apt"
+packages = ["tar", "gzip", "xz-utils", "zstd", "shellcheck", "appstream"]

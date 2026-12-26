@@ -1,0 +1,144 @@
+# Libraries the AppImage may bundle, by file name up to ".so". build-appimage.sh stops on
+# any bundled library not listed here, or listed as forbidden. Every one is loaded into
+# Traçô's own process, so what counts is the license of the library itself (not of the
+# tools or tests in the same Debian package) and whether it allows linking with a program
+# under the Traçô Community License: LGPL, with the library kept replaceable; permissive
+# licenses; GPL only with a linking exception. Reviewed from the copyright files of the
+# Ubuntu 24.04 packages, December 2026. Not legal advice.
+#
+# "source" in the last column: the license asks for the source code of the library, so
+# sources.py puts it in the file published with the AppImage, in the version that was
+# bundled. The others only ask for their notices, which are in the AppImage.
+#
+# name	decision	license or reason	source
+libLerc	allowed	Apache-2.0
+libX11	allowed	MIT
+libXau	allowed	MIT
+libXcursor	allowed	MIT
+libXdamage	allowed	MIT
+libXdmcp	allowed	MIT
+libXext	allowed	MIT
+libXfixes	allowed	MIT
+libXi	allowed	MIT
+libXinerama	allowed	MIT
+libXrandr	allowed	MIT
+libXrender	allowed	MIT
+libacl	allowed	LGPL-2.1-or-later (the library; the tools are GPL)	source
+libadwaita-1	allowed	LGPL-2.1-or-later	source
+libappstream	allowed	LGPL-2.1-or-later (the library; the tools are GPL)	source
+libarchive	allowed	BSD-2-Clause and similar permissive licenses
+libatomic	allowed	GPL-3.0-or-later WITH GCC-exception-3.1 (runtime library exception)	source
+libavahi-client	allowed	LGPL-2.1-or-later	source
+libavahi-common	allowed	LGPL-2.1-or-later	source
+libblkid	allowed	LGPL-2.1-or-later (the library)	source
+libbrotlicommon	allowed	MIT
+libbrotlidec	allowed	MIT
+libbsd	allowed	BSD-3-Clause, BSD-2-Clause, ISC, Expat and public domain (with FreeBSD attribution notices)
+libbz2	allowed	bzip2-1.0.6 (BSD-like)
+libcairo	allowed	LGPL-2.1-only OR MPL-1.1	source
+libcairo-gobject	allowed	LGPL-2.1-only OR MPL-1.1	source
+libcap	allowed	BSD-3-Clause OR GPL-2.0-only (BSD chosen)
+libcolord	allowed	LGPL-2.1-or-later (the library)	source
+libcrypto	allowed	Apache-2.0 (OpenSSL 3)
+libcups	allowed	Apache-2.0 WITH LLVM/GPL2-LGPL2 exceptions
+libcurl-gnutls	allowed	curl (MIT-like)
+libdatrie	allowed	LGPL-2.1-or-later	source
+libdbus-1	allowed	AFL-2.1 OR GPL-2.0-or-later (AFL chosen)
+libdeflate	allowed	MIT
+libepoxy	allowed	MIT
+libexpat	allowed	MIT
+libffi	allowed	MIT
+libfontconfig	allowed	MIT-like (fontconfig)
+libfreetype	allowed	FTL OR GPL-2.0-or-later (FTL chosen)	source
+libfribidi	allowed	LGPL-2.1-or-later	source
+libfyaml	allowed	MIT
+libgcrypt	allowed	LGPL-2.1-or-later (the library; its tools are GPL and not bundled)	source
+libgdk_pixbuf-2.0	allowed	LGPL-2.1-or-later	source
+libgio-2.0	allowed	LGPL-2.1-or-later	source
+libglib-2.0	allowed	LGPL-2.1-or-later	source
+libglycin-2	allowed	LGPL-2.1-or-later OR MPL-2.0	source
+libgmodule-2.0	allowed	LGPL-2.1-or-later	source
+libgnutls	allowed	LGPL-2.1-or-later (the library)	source
+libgobject-2.0	allowed	LGPL-2.1-or-later	source
+libgraphene-1.0	allowed	MIT
+libgraphite2	allowed	LGPL-2.1-or-later OR MPL-2.0 OR GPL-2.0-or-later (LGPL chosen)	source
+libgssapi_krb5	allowed	MIT (Kerberos)
+libgstallocators-1.0	allowed	LGPL-2.1-or-later	source
+libgstaudio-1.0	allowed	LGPL-2.1-or-later	source
+libgstbase-1.0	allowed	LGPL-2.1-or-later	source
+libgstgl-1.0	allowed	LGPL-2.1-or-later	source
+libgstpbutils-1.0	allowed	LGPL-2.1-or-later	source
+libgstplay-1.0	allowed	LGPL-2.1-or-later	source
+libgstreamer-1.0	allowed	LGPL-2.1-or-later	source
+libgsttag-1.0	allowed	LGPL-2.1-or-later	source
+libgstvideo-1.0	allowed	LGPL-2.1-or-later	source
+libgtk-4	allowed	LGPL-2.1-or-later	source
+libgudev-1.0	allowed	LGPL-2.1-or-later	source
+libharfbuzz	allowed	MIT
+libharfbuzz-subset	allowed	MIT
+libhogweed	allowed	LGPL-3.0-or-later OR GPL-2.0-or-later (LGPL chosen)	source
+libicudata	allowed	Unicode-3.0 (ICU)
+libicuuc	allowed	Unicode-3.0 (ICU)
+libidn2	allowed	LGPL-3.0-or-later OR GPL-2.0-or-later (LGPL chosen)	source
+libjpeg	allowed	IJG AND BSD-3-Clause AND Zlib (libjpeg-turbo)
+libk5crypto	allowed	MIT (Kerberos)
+libkeyutils	allowed	LGPL-2.1-or-later (the library)	source
+libkrb5	allowed	MIT (Kerberos)
+libkrb5support	allowed	MIT (Kerberos)
+liblber	allowed	OLDAP-2.8
+liblcms2	allowed	MIT
+libldap	allowed	OLDAP-2.8
+liblz4	allowed	BSD-2-Clause (the library)
+liblzma	allowed	0BSD (the library)
+libmd	allowed	BSD-3-Clause, BSD-2-Clause, ISC, Beerware and public domain
+libmount	allowed	LGPL-2.1-or-later (the library)	source
+libnettle	allowed	LGPL-3.0-or-later OR GPL-2.0-or-later (LGPL chosen)	source
+libnghttp2	allowed	MIT
+liborc-0.4	allowed	BSD-2-Clause
+libp11-kit	allowed	BSD-3-Clause
+libpango-1.0	allowed	LGPL-2.1-or-later	source
+libpangocairo-1.0	allowed	LGPL-2.1-or-later	source
+libpangoft2-1.0	allowed	LGPL-2.1-or-later	source
+libpcre2-8	allowed	BSD-3-Clause WITH PCRE2-exception
+libpixbufloader-svg	allowed	LGPL-2.1-or-later (librsvg's loader)	source
+libpixman-1	allowed	MIT
+libpng16	allowed	libpng-2.0
+libpsl	allowed	MIT
+librsvg-2	allowed	LGPL-2.1-or-later	source
+librtmp	allowed	LGPL-2.1-or-later (the library; rtmpdump is GPL)	source
+libsasl2	allowed	BSD-3-Clause-Attribution (Cyrus SASL; attribution notice in THIRD_PARTY_NOTICES)
+libseccomp	allowed	LGPL-2.1-only	source
+libselinux	allowed	public domain (the library)
+libsharpyuv	allowed	BSD-3-Clause
+libssh	allowed	LGPL-2.1-or-later with an OpenSSL exception	source
+libssh2	allowed	BSD-3-Clause
+libssl	allowed	Apache-2.0 (OpenSSL 3)
+libstemmer	allowed	BSD-3-Clause
+libsystemd	allowed	LGPL-2.1-or-later	source
+libtasn1	allowed	LGPL-2.1-or-later (the library)	source
+libthai	allowed	LGPL-2.1-or-later	source
+libtiff	allowed	libtiff (BSD-like); built from source without JBIG
+libudev	allowed	LGPL-2.1-or-later	source
+libunistring	allowed	LGPL-3.0-or-later OR GPL-2.0-or-later (LGPL chosen)	source
+libvulkan	allowed	Apache-2.0
+libwayland-cursor	allowed	MIT
+libwayland-egl	allowed	MIT
+libwebp	allowed	BSD-3-Clause
+libwebpdemux	allowed	BSD-3-Clause
+libwebpmux	allowed	BSD-3-Clause
+libxcb	allowed	MIT
+libxcb-render	allowed	MIT
+libxcb-shm	allowed	MIT
+libxcb-xfixes	allowed	MIT
+libxkbcommon	allowed	MIT
+libxml2	allowed	MIT
+libxmlb	allowed	LGPL-2.1-or-later	source
+libxxhash	allowed	BSD-2-Clause (the library)
+libyaml-0	allowed	MIT
+libz	allowed	Zlib
+libzstd	allowed	BSD-3-Clause OR GPL-2.0-only (BSD chosen)
+libcairo-script-interpreter	forbidden	its only use is debugging, and it brings LZO
+libjbig	forbidden	GPL-2.0-or-later, linked into Traçô's process: incompatible with the Traçô Community License
+liblzo2	forbidden	GPL-2.0-or-later, linked into Traçô's process: incompatible with the Traçô Community License
+libpoppler	forbidden	GPL-2.0-only OR GPL-3.0-only, linked into Traçô's process: incompatible with the Traçô Community License
+libpoppler-glib	forbidden	GPL-2.0-only OR GPL-3.0-only, linked into Traçô's process: incompatible with the Traçô Community License

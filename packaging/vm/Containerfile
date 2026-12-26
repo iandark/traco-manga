@@ -1,0 +1,8 @@
+# QEMU and what vm.sh needs. Built by packaging/vm/build-image.sh.
+FROM docker.io/library/ubuntu:24.04
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install --yes --no-install-recommends \
+        ca-certificates cloud-image-utils curl openssh-client qemu-system-x86 qemu-utils \
+    && rm -rf /var/lib/apt/lists/*
+COPY vm.sh /vm.sh
+ENTRYPOINT ["/bin/bash", "/vm.sh"]

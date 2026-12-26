@@ -1,0 +1,9 @@
+#!/bin/sh
+# Runs after the GNOME extension's launcher, which puts XDG_DATA_HOME in SNAP_USER_DATA. snapd
+# copies that folder at every update, and "snap revert" goes back to the old copy: neither
+# suits the server, its database and the downloaded chapters. The preferences stay there.
+export XDG_DATA_HOME="$SNAP_USER_COMMON/.local/share"
+# Java takes the home folder from the system's user list instead of $HOME: its preferences
+# would go to ~/.java, which the confinement refuses.
+export JAVA_TOOL_OPTIONS="-Duser.home=$SNAP_USER_COMMON"
+exec "$@"

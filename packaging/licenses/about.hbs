@@ -1,0 +1,17 @@
+Third-party software in Traçô
+
+The program contains the Rust crates below, under the licenses that follow, and the
+Rust standard library, under MIT OR Apache-2.0 (https://github.com/rust-lang/rust).
+The source code of each crate is at https://crates.io.
+
+{{#each licenses}}
+================================================================================
+{{{name}}} ({{{id}}})
+
+{{#each used_by}}
+  {{{crate.name}}} {{{crate.version}}}
+{{/each}}
+
+{{{text}}}
+
+{{/each}}

@@ -1,0 +1,78 @@
+# Built by packaging/build-snap.sh, in a disposable virtual machine. The version comes from
+# Cargo.toml and the texts from the AppStream metadata, so nothing is written twice.
+name: traco
+base: core26
+grade: devel
+confinement: strict
+license: Apache-2.0
+adopt-info: traco
+platforms:
+  amd64:
+
+apps:
+  traco:
+    command: usr/bin/traco
+    command-chain: [bin/launch]
+    extensions: [gnome]
+    desktop: usr/share/applications/io.github.iandark.Traco.desktop
+    common-id: io.github.iandark.Traco
+    environment:
+      JAVA_HOME: $SNAP/jre
+      PATH: $SNAP/jre/bin:$SNAP/usr/bin:$SNAP/bin:$PATH
+    plugs:
+      - home              # comics opened from the command line or the file manager
+      - removable-media   # the same on other disks; only once the user connects it
+      - network           # remote server, server download, sources
+      - network-bind      # the local server listens on 127.0.0.1
+
+# GTK takes the application ID as a name on the session bus, which strict confinement
+# otherwise refuses, and the app exits.
+slots:
+  dbus-traco:
+    interface: dbus
+    bus: session
+    name: io.github.iandark.Traco
+
+lint:
+  ignore:
+    - library:
+        - jre/lib/**   # Java loads its own libraries by name, when it needs them
+
+parts:
+  traco:
+    # Not the rust plugin, which wants the version of Rust written here: it comes from the
+    # release workflow, like in build-local.sh.
+    plugin: nil
+    source: .
+    build-snaps: [rustup]
+    build-packages: [build-essential, curl, libarchive-dev, pkg-config]
+    parse-info: [usr/share/metainfo/io.github.iandark.Traco.metainfo.xml]
+    override-build: |
+      rustup default "$(sed -n 's/^  RUST_VERSION: "\(.*\)"/\1/p' .github/workflows/release.yml)"
+      # The toolchain itself: through the snap's commands, output sent to a file is lost.
+      PATH="$(rustc --print sysroot)/bin:$PATH"
+      cargo build --release --locked
+      install -Dm755 target/release/traco "$CRAFT_PART_INSTALL/usr/bin/traco"
+      packaging/third-party-notices.sh target/licenses/third-party.txt
+      share="$CRAFT_PART_INSTALL/usr/share"
+      install -Dm644 -t "$share/applications" data/io.github.iandark.Traco.desktop
+      install -Dm644 -t "$share/metainfo" data/io.github.iandark.Traco.metainfo.xml
+      install -Dm644 -t "$share/doc/traco" CHANGELOG.md LICENSE NOTICE packaging/licenses/copyright target/licenses/third-party.txt
+      cp -r --no-preserve=mode data/icons "$share/icons"
+      install -Dm755 -t "$CRAFT_PART_INSTALL/bin" snap/local/launch
+      craftctl set version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)"
+
+  # The notices of the scripts that the GNOME extension puts in the package.
+  snapcraft-notices:
+    plugin: nil
+    override-build: |
+      doc="$CRAFT_PART_INSTALL/usr/share/doc/snapcraft"
+      install -Dm644 /snap/snapcraft/current/share/snapcraft/extensions/desktop/LICENSE "$doc/desktop-LICENSE"
+      install -Dm644 /usr/share/common-licenses/GPL-3 "$doc/gpu-wrapper-GPL-3"
+
+  # The same Java as in the Flatpak: strict confinement does not see the system's.
+  java-runtime:
+    plugin: nil
+    build-packages: [openjdk-21-jdk-headless]
+    override-build: |
+      "$CRAFT_PROJECT_DIR/packaging/java-runtime.sh" /usr/lib/jvm/java-21-openjdk-amd64 "$CRAFT_PART_INSTALL/jre"

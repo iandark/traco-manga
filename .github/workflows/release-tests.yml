@@ -1,0 +1,194 @@
+name: Release tests
+
+# Tests the Linux artifacts in clean environments. It only reports: it has no
+# permission to change a release. The logic is all in packaging/release-test, the
+# same used locally.
+#
+# release.yml calls it twice, before publishing (with the files it built) and after
+# (with the published ones). The releases it publishes do not trigger "release",
+# because GitHub ignores events created with GITHUB_TOKEN, so nothing runs twice.
+
+on:
+  workflow_call:
+    inputs:
+      built:
+        description: Test the release-files artifact of this run instead of a release
+        type: boolean
+        default: false
+      release:
+        type: string
+        default: ""
+      formats:
+        type: string
+        default: all
+      distros:
+        type: string
+        default: all
+  # Releases published by a person.
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Release tag (empty for the latest stable one)
+        type: string
+      formats:
+        description: "Formats of packaging/release-test/matrix.toml, separated by commas"
+        type: string
+        default: all
+      distros:
+        description: "Environments or groups of packaging/release-test/matrix.toml, separated by commas"
+        type: string
+        default: all
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash   # with pipefail, which the default one does not have
+
+concurrency:
+  group: release-tests-${{ inputs.built && github.run_id || github.event.release.tag_name || inputs.release || 'latest' }}
+
+env:
+  FORMATS: ${{ inputs.formats || 'all' }}
+  DISTROS: ${{ inputs.distros || 'all' }}
+  # Names the artifacts of this workflow: release.yml calls it twice in one run.
+  STAGE: ${{ inputs.built && 'pre-release' || 'post-release' }}
+
+jobs:
+  plan:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    outputs:
+      tag: ${{ steps.plan.outputs.tag }}
+      distros: ${{ steps.plan.outputs.distros }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # "release" checks out the tag, which may predate these tests.
+          ref: ${{ github.event_name == 'release' && github.event.repository.default_branch || '' }}
+          persist-credentials: false
+      - name: Test the test tool
+        run: python3 -m unittest discover --start-directory packaging/release-test
+      - name: Resolve release and matrix
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILT: ${{ inputs.built }}
+          TAG: ${{ github.event.release.tag_name || inputs.release }}
+        run: |
+          # Resolved once: every job tests the same release, even if another comes out.
+          if [ "$BUILT" != true ] && [ -z "$TAG" ]; then
+            TAG="$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)"
+          fi
+          distros="$(packaging/release-test/release_test.py list --json --format "$FORMATS" --distro "$DISTROS")"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "distros=$distros" >> "$GITHUB_OUTPUT"
+
+  test:
+    needs: plan
+    name: test (${{ matrix.distro }})
+    runs-on: ubuntu-26.04
+    # The longest took 6 minutes without the Snap and with two containers at a time; now there is
+    # one at a time and, after them, the virtual machine. One that hangs loses 30, and the others
+    # still report.
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        distro: ${{ fromJSON(needs.plan.outputs.distros) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event_name == 'release' && github.event.repository.default_branch || '' }}
+          persist-credentials: false
+      # The rule GitHub documents for its runners. Without the device, the next step says so.
+      - name: Allow the use of KVM
+        run: |
+          if [ -e /dev/kvm ]; then
+            echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+            sudo udevadm control --reload-rules
+            sudo udevadm trigger --name-match=kvm --settle
+          fi
+      # Fails here if the Snap was asked for and its virtual machine cannot run. There is no
+      # other way to test it: a runner without KVM fails the validation, and so the publication.
+      - name: Check KVM, memory and disk
+        env:
+          DISTRO: ${{ matrix.distro }}
+        run: |
+          packaging/release-test/release_test.py preflight --format "$FORMATS" --distro "$DISTRO" \
+            --output diagnostics/before.txt
+      - name: Download the built packages
+        if: inputs.built
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: release-files
+          path: built
+      - name: Check the built packages
+        if: inputs.built
+        run: packaging/release_files.py verify built
+      - name: Test built packages
+        if: inputs.built
+        env:
+          GH_TOKEN: ${{ github.token }} # to download the previous release
+          DISTRO: ${{ matrix.distro }}
+        run: |
+          packaging/release-test/release_test.py run --repo "$GITHUB_REPOSITORY" --artifacts built \
+            --format "$FORMATS" --distro "$DISTRO" --timeout 1800 --output results
+      - name: Test published artifacts
+        if: ${{ !inputs.built }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.plan.outputs.tag }}
+          DISTRO: ${{ matrix.distro }}
+        run: |
+          packaging/release-test/release_test.py run --repo "$GITHUB_REPOSITORY" --release "$TAG" \
+            --format "$FORMATS" --distro "$DISTRO" --timeout 1800 --output results
+      - name: Record what was left of the computer
+        if: always()
+        run: |
+          mkdir -p diagnostics
+          { free -m; df -h; sudo dmesg | tail -n 200; } > diagnostics/after.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: ${{ env.STAGE }}-results-${{ matrix.distro }}
+          path: |
+            results
+            diagnostics
+          if-no-files-found: warn
+          overwrite: true
+          retention-days: 30   # half a megabyte each
+
+  report:
+    needs: [plan, test]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event_name == 'release' && github.event.repository.default_branch || '' }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: ${{ env.STAGE }}-results-*
+          path: results
+      # Fails if any environment failed or did not report.
+      - name: Consolidate reports
+        run: |
+          packaging/release-test/release_test.py merge results --output report \
+            --format "$FORMATS" --distro "$DISTROS"
+      - name: Publish summary
+        if: always()
+        run: if [ -f report/report.md ]; then cat report/report.md >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: ${{ env.STAGE }}-report
+          path: report
+          if-no-files-found: warn
+          overwrite: true
+          retention-days: 90
