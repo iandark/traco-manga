@@ -1,11 +1,14 @@
 """Tests of the checks that the builds do on what they made: snap_cpu.py, appimage-libraries.sh and
-java-info.sh, with stand-ins for the files and for APT. The builds themselves run the real thing.
+java-info.sh, and of third-party-notices.sh, with stand-ins for the files, APT and downloads. The
+builds themselves run the real thing.
 
     python3 packaging/test_build_checks.py
 """
 
 import hashlib
+import json
 import os
+import shutil
 import struct
 import subprocess
 import tempfile
@@ -192,6 +195,44 @@ class Java(Commands):
     def test_without_the_version_it_fails(self):
         self.java("java.vendor = Vendor")
         self.assertNotEqual(self.run_script("java-info.sh", self.home, self.embedded)[0], 0)
+
+
+class Notices(unittest.TestCase):
+    def test_the_tool_stays_out_of_the_project(self):
+        """cargo-about reads the licenses in the project's folder: its own, unpacked there, became one of
+        Traçô in the Snap, which is built without Git, and its notices were not the ones of the others."""
+        with tempfile.TemporaryDirectory() as folder:
+            root, commands = Path(folder, "project"), Path(folder, "bin")
+            (root / "packaging").mkdir(parents=True)
+            commands.mkdir()
+            shutil.copy(HERE / "third-party-notices.sh", root / "packaging")
+            crates = []
+            for name, file in (("hayro-font", "LICENSE_FOXIT"), ("hayro-cmap", "LICENSE.txt"), ("hayro-interpret", "CGATS_LICENSE.txt")):
+                notice = Path(folder, name, "assets", file)
+                notice.parent.mkdir(parents=True)
+                notice.write_text(f"notice of {name}\n")
+                crates.append({"name": name, "version": "1.0.0", "manifest_path": str(Path(folder, name, "Cargo.toml"))})
+            Path(folder, "metadata.json").write_text(json.dumps({"packages": crates}))
+            # The archive has a license, as the real one; the tool lists the ones that it sees in the project.
+            scripts = {
+                root / "packaging/download.sh": f"""dir="$(basename "$3" .tar.gz)"; mkdir -p "{folder}/$dir"
+                    cp "{folder}/tool" "{folder}/$dir/cargo-about"; touch "{folder}/$dir/LICENSE-APACHE"
+                    tar -czf "$3" -C "{folder}" "$dir" """,
+                Path(folder, "tool"): f"""while [ "$1" != --output-file ]; do shift; done
+                    find "{root}" -name 'LICENSE*' > "$2" """,
+                commands / "cargo": f'cat "{folder}/metadata.json"',
+            }
+            for path, script in scripts.items():
+                path.write_text(f"#!/bin/sh\nset -eu\n{script}\n")
+                path.chmod(0o755)
+            temporary = Path(folder, "tmp")
+            temporary.mkdir()
+            out = root / "target/licenses/third-party.txt"
+            subprocess.run([root / "packaging/third-party-notices.sh", out], check=True, capture_output=True,
+                           env={**os.environ, "PATH": f"{commands}:{os.environ['PATH']}", "TMPDIR": str(temporary)})
+            self.assertNotIn("LICENSE-APACHE", out.read_text())
+            self.assertIn("notice of hayro-interpret", out.read_text())
+            self.assertEqual(list(temporary.iterdir()), [])   # nothing is left behind
 
 
 if __name__ == "__main__":

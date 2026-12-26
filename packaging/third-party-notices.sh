@@ -10,8 +10,12 @@ work="$root/target/licenses"
 mkdir -p "$work" "$(dirname "$out")"
 "$root/packaging/download.sh" "https://github.com/EmbarkStudios/cargo-about/releases/download/0.9.3/$tool.tar.gz" \
     3ad1e94ea1e63d69d1961f4fb15ccbbe9575d906111f96d2cb4dce6df48f71b4 "$work/$tool.tar.gz"
-tar -xzf "$work/$tool.tar.gz" -C "$work"
-"$work/$tool/cargo-about" generate --locked --fail --manifest-path "$root/Cargo.toml" \
+# Outside the project: cargo-about looks for licenses in its folder too and, where there is no Git to
+# say that target/ is ignored, as in the build of the Snap, it would take its own for one of Traçô.
+unpacked="$(mktemp -d)"
+trap 'rm -rf "$unpacked"' EXIT
+tar -xzf "$work/$tool.tar.gz" -C "$unpacked"
+"$unpacked/$tool/cargo-about" generate --locked --fail --manifest-path "$root/Cargo.toml" \
     --config "$root/packaging/licenses/about.toml" --output-file "$out" "$root/packaging/licenses/about.hbs"
 
 # Data that crates embed under a license of its own, which cargo-about does not see in
