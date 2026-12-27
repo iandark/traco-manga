@@ -158,6 +158,7 @@ def command_inspect(args):
 
 USER, HOME, WIDTH, HEIGHT = 1000, "/home/tester", 1000, 700
 HELPER_LIMIT = 1024   # MiB
+NAME = "traco-manga"   # of the Snap and of its command: "traco" is the program inside
 QEMU = "/run/emulator"   # inside the root of the Snap: the emulator and what replaces the programs
 
 
@@ -234,11 +235,11 @@ class Machine:
         for inside in ("/tmp", "/run", "/home", "/snap"):
             self.mount("tmpfs", inside, "-t", "tmpfs", "-o", "mode=755")
         os.chmod(self.root / "tmp", 0o1777)
-        self.snap = "/snap/traco/x1"
-        for inside in (self.snap, "/snap/traco/original", QEMU, HOME, "/run/user/1000", "/tmp/.X11-unix"):
+        self.snap = f"/snap/{NAME}/x1"
+        for inside in (self.snap, f"/snap/{NAME}/original", QEMU, HOME, "/run/user/1000", "/tmp/.X11-unix"):
             (self.root / inside.lstrip("/")).mkdir(parents=True)
         os.chown(self.root / "run/user/1000", USER, USER)
-        for inside in (self.snap, "/snap/traco/original"):
+        for inside in (self.snap, f"/snap/{NAME}/original"):
             self.mount(self.folder, inside, "--bind")
         for name, inside in (("gnome-core26", "gnome-platform"), ("mesa-2604", "gpu-2604")):
             self.mount(self.platform / name / "current", f"{self.snap}/{inside}", "--bind")
@@ -248,7 +249,7 @@ class Machine:
         # emulator ignores the limits that a program asks for: this one, below what it asks, is real.
         for name, program, limit in (("java", "jre/bin/java", ""), ("traco", "usr/bin/traco", f"ulimit -v {HELPER_LIMIT << 10}\n")):
             wrapper = self.root / QEMU.lstrip("/") / name
-            wrapper.write_text(f"#!/bin/sh\n{limit}exec {self.emulator()} /snap/traco/original/{program} \"$@\"\n")
+            wrapper.write_text(f"#!/bin/sh\n{limit}exec {self.emulator()} /snap/{NAME}/original/{program} \"$@\"\n")
             wrapper.chmod(0o755)
         self.replace("java", "jre/bin/java")
         # The launcher of the GNOME extension asks snapd whether the other Snaps are connected.
@@ -276,13 +277,13 @@ class Machine:
 
     def snap_environment(self, metadata):
         """What snapd and the Snap itself define, read from the Snap."""
-        app = metadata["apps"]["traco"]
+        app = metadata["apps"][NAME]
         self.chain = [f"{self.snap}/{program}" for program in app["command-chain"]]
         environment = {
-            "SNAP": self.snap, "SNAP_NAME": "traco", "SNAP_INSTANCE_NAME": "traco", "SNAP_REVISION": "x1", "SNAP_ARCH": "amd64",
-            "SNAP_VERSION": str(metadata["version"]), "SNAP_REAL_HOME": HOME, "SNAP_USER_DATA": f"{HOME}/snap/traco/x1",
-            "SNAP_USER_COMMON": f"{HOME}/snap/traco/common", "SNAP_DATA": "/tmp/data", "SNAP_COMMON": "/tmp/common",
-            "SNAP_LIBRARY_PATH": "/var/lib/snapd/lib/gl", "HOME": f"{HOME}/snap/traco/x1", "USER": "tester", "LANG": "C.UTF-8",
+            "SNAP": self.snap, "SNAP_NAME": NAME, "SNAP_INSTANCE_NAME": NAME, "SNAP_REVISION": "x1", "SNAP_ARCH": "amd64",
+            "SNAP_VERSION": str(metadata["version"]), "SNAP_REAL_HOME": HOME, "SNAP_USER_DATA": f"{HOME}/snap/{NAME}/x1",
+            "SNAP_USER_COMMON": f"{HOME}/snap/{NAME}/common", "SNAP_DATA": "/tmp/data", "SNAP_COMMON": "/tmp/common",
+            "SNAP_LIBRARY_PATH": "/var/lib/snapd/lib/gl", "HOME": f"{HOME}/snap/{NAME}/x1", "USER": "tester", "LANG": "C.UTF-8",
             "PATH": "/run/services:/usr/sbin:/usr/bin:/sbin:/bin", "XDG_RUNTIME_DIR": "/run/user/1000", "DISPLAY": ":97", "GDK_BACKEND": "x11",
             "GTK_A11Y": "none", "GSK_RENDERER": "cairo", "DBUS_SESSION_BUS_ADDRESS": "unix:path=/run/user/1000/bus"}
         for name in ("SNAP_USER_DATA", "SNAP_USER_COMMON"):
@@ -406,7 +407,7 @@ class Machine:
 
     def server(self, jar):
         """The real server, started by the app, answers."""
-        folder = self.root / f"{HOME}/snap/traco/common/.local/share/traco/server".lstrip("/")
+        folder = self.root / f"{HOME}/snap/{NAME}/common/.local/share/traco/server".lstrip("/")
         folder.mkdir(parents=True)
         shutil.copy(jar, folder / "Suwayomi-Server.jar")
         for path in (*list(folder.parents)[:4], folder, folder / "Suwayomi-Server.jar"):

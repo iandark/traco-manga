@@ -112,7 +112,7 @@ class Env:
         # A Snap only runs in the user's own session, with its own folders: see snap.sh.
         self.snap = args.bin.startswith("/snap/bin/")
         if self.snap:
-            self.config = Path.home() / "snap/traco/current/.config/traco/config.json"
+            self.config = Path.home() / "snap/traco-manga/current/.config/traco/config.json"
         self.server_root = self.work / "server"
         self.files = self.work / "files"
         self.data = self.home / ".local/share/traco"

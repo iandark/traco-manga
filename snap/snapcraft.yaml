@@ -1,16 +1,17 @@
 # Built by packaging/build-snap.sh, in a disposable virtual machine. The version comes from
 # Cargo.toml and the texts from the AppStream metadata, so nothing is written twice.
-name: traco
+name: traco-manga   # the one registered in the Snap Store
 base: core26
 grade: devel
 confinement: strict
 license: Apache-2.0
+icon: data/icons/hicolor/512x512/apps/io.github.iandark.Traco.png   # the Store shows it; at most 256 KB
 adopt-info: traco
 platforms:
   amd64:
 
 apps:
-  traco:
+  traco-manga:   # the same as the Snap, for the command not to need a prefix
     command: usr/bin/traco
     command-chain: [bin/launch]
     extensions: [gnome]

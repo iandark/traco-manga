@@ -4,10 +4,10 @@
 
 <h1 align="center">Traçô</h1>
 
-Native manga reader for Linux (GTK4 + libadwaita, in Rust), inspired by
-[Mihon](https://github.com/mihonapp/mihon) and compatible with its extensions.
+Native manga and comic reader for Linux (GTK4 + libadwaita, in Rust), with
+online sources through extensions. Website: <https://traco-manga.pages.dev>.
 
-Mihon extensions are Android APKs and do not run in native code, so Traçô uses
+The extensions are Android APKs and do not run in native code, so Traçô uses
 [Suwayomi-Server](https://github.com/Suwayomi/Suwayomi-Server) as its backend.
 It runs the extensions on the JVM and exposes a GraphQL API. Traçô starts and
 stops the server by itself; the interface is 100% native.
@@ -138,14 +138,14 @@ The base, the GNOME platform and the graphics drivers are downloaded from the St
 
 ```sh
 sudo snap install --dangerous ./traco-v1.0.0-x86_64.snap
-snap run traco
+snap run traco-manga
 ```
 
 The app sees the files in your home folder, except hidden ones; anything else opens
 through the file dialog. To open comics on other disks from the file manager or the
-command line: `sudo snap connect traco:removable-media`. To update, install the new file
-the same way. To remove: `sudo snap remove traco`, which keeps a copy of your data
-(`snap saved`), or `sudo snap remove --purge traco`, which does not.
+command line: `sudo snap connect traco-manga:removable-media`. To update, install the new file
+the same way. To remove: `sudo snap remove traco-manga`, which keeps a copy of your data
+(`snap saved`), or `sudo snap remove --purge traco-manga`, which does not.
 
 ### Tarball (prebuilt binary)
 
@@ -175,8 +175,8 @@ not removed: Java reports the problem.
 | `~/.config/traco/config.json` | reader preferences |
 
 In the Flatpak, these folders are in `~/.var/app/io.github.iandark.Traco/`. In the Snap, the
-first three are in `~/snap/traco/common/.local/share/traco/`, and the preferences in
-`~/snap/traco/current/.config/`.
+first three are in `~/snap/traco-manga/common/.local/share/traco/`, and the preferences in
+`~/snap/traco-manga/current/.config/`.
 
 Traçô starts the server listening only on `127.0.0.1:4567`, without WebUI, tray
 or browser. These options are passed as JVM properties (`-D`), apply only to that
@@ -210,7 +210,7 @@ For developers: the texts are written in English in the code, inside `t("…")` 
 - **Extensions**: install, update and remove, with a filter by name. The available
   ones follow the chosen languages and the 18+ content filter (side panel, from
   the button at the top right); the installed ones always appear.
-- **Repositories**: extensions come from Mihon community repositories; add the
+- **Repositories**: extensions come from community repositories; add the
   index URL (`index.min.json` or `index.pb`) in *Extensions → Repositories*.
 
 The default source languages are the interface language and English (plus the
@@ -232,7 +232,7 @@ system language, if different).
 ## Settings
 
 Library update filters (skip manga with unread chapters, not started or
-completed; all three are on by default, as in Mihon), automatic update interval,
+completed; all three are on by default), automatic update interval,
 automatic download of new chapters and CBZ format. These options are stored on
 the server.
 
@@ -333,7 +333,7 @@ Clicking the left or right third of the screen turns the page in paged mode.
 - [x] Stage 2: manga details and reader (single page, double page, webtoon)
 - [x] Stage 3: browse sources, global search, extensions and repositories
 - [x] Stage 4: updates, history, downloads and settings
-- [x] Stage 5: categories, Mihon backup and tracking
+- [x] Stage 5: categories, backup and tracking
 
 ## Releases and changelog
 

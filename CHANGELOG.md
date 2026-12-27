@@ -25,7 +25,7 @@ Initial public release of Traçô, a native manga reader for Linux made with GTK
 - Page fit as in YACReader and MComix: page, width, height or original size (Z key).
 - Reading progress saved as you read. A position that the server has not confirmed is kept and sent again when the chapter is reopened.
 - Updates grouped by day, reading history and a download queue that can be paused and resumed.
-- Mihon extensions, through Suwayomi-Server, which Traçô downloads, checks, starts and stops by itself. A remote server also works, with `TRACO_SERVER`.
+- Extensions, through Suwayomi-Server, which Traçô downloads, checks, starts and stops by itself. A remote server also works, with `TRACO_SERVER`.
 - Browse sources by language, with popular, latest and search, and manage extensions and their repositories.
 - Global search in all sources at once, with sorting, an 18+ filter and the reason for each source that fails.
 - CBZ, CBR, CB7, CBT, ZIP, RAR, 7z, TAR, PDF, image folders and single images, opened from the app, the file manager or the command line, also without the server. Traçô remembers the page of each file.
