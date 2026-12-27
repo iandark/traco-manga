@@ -5,6 +5,7 @@ base: core26
 grade: devel
 confinement: strict
 license: Apache-2.0
+icon: data/icons/hicolor/512x512/apps/io.github.iandark.Traco.png   # the Store shows it; at most 256 KB
 adopt-info: traco
 platforms:
   amd64:
