@@ -279,7 +279,8 @@ left it.
 
 The open button in the library (`Ctrl+O`, or `Ctrl+Shift+O` for a folder) opens a
 comic from disk in the reader, even with the server starting or down. You can
-also open files from the file manager ("Open with") or the command line:
+also open files from the file manager ("Open with") or the command line, and then the
+server, with its Java, only starts when you leave the reader for the library:
 `traco file.cbz` (in the Flatpak,
 `flatpak run --file-forwarding io.github.iandark.Traco @@ file.cbz @@`).
 
