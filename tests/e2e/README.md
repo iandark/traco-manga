@@ -45,6 +45,8 @@ at-spi2-core python-gobject jre21-openjdk`.
 ## Isolation
 
 Everything belongs to the test itself: a temporary folder with HOME and the XDG folders, a server on a free port
+(s30 to s33 test the server that the app itself starts, always on port 4567: they fail if it is taken, so
+they cannot run with Traçô open nor side by side, and the Snap, with its own Java, skips them)
 with new data, an X display chosen by Xvfb and a D-Bus session with the accessibility
 bus. Nothing of the user's is read or changed, and the test only stops the processes that it started, also when
 it receives SIGINT or SIGTERM. Runs side by side need an `--output` each.
