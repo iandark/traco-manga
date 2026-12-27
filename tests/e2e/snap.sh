@@ -39,9 +39,9 @@ sum="$(sed -n 's/^ *sha256: "\(.*\)",$/\1/p' /src/src/server.rs)"
 curl --fail --silent --show-error --location --retry 3 --connect-timeout 30 --speed-limit 10000 --speed-time 60 --output server.jar "$url"
 echo "$sum  server.jar" | sha256sum --check
 mkdir -p files results
-snap run --shell traco -c true   # creates the Snap's folders
+snap run --shell traco-manga -c true   # creates the Snap's folders
 # TMPDIR: the Snap has a /tmp of its own; the comics must be in the user's folder.
-TMPDIR="$HOME/files" python3 /src/tests/e2e/run.py --jar server.jar --bin /snap/bin/traco --output results "$@"
+TMPDIR="$HOME/files" python3 /src/tests/e2e/run.py --jar server.jar --bin /snap/bin/traco-manga --output results "$@"
 USER
 code=0
 runuser -u tester -- env -i HOME=/home/tester USER=tester PATH=/usr/bin:/bin:/snap/bin \

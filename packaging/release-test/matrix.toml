@@ -36,6 +36,7 @@ formats = ["snap"]
 # release_test.py and packaging/release_files.py read it.
 # plugs: the interfaces a Snap must have connected right after its installation, no more, no less.
 [snap]
+name = "traco-manga"   # of the Snap and of its command: "traco" is the program inside
 checks = ["environment", "metadata", "install", "permissions", "libraries", "java", "tools", "desktop", "launch",
           "open-file", "open-pdf", "runtime-log", "server", "confinement", "wayland", "uninstall", "residue", "upgrade"]
 plugs = ["desktop", "desktop-legacy", "gnome-core26", "gpu-2604", "gtk-3-themes", "home", "icon-themes", "network", "network-bind", "opengl", "sound-themes", "wayland", "x11"]

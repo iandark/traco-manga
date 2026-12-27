@@ -138,14 +138,14 @@ The base, the GNOME platform and the graphics drivers are downloaded from the St
 
 ```sh
 sudo snap install --dangerous ./traco-v1.0.0-x86_64.snap
-snap run traco
+snap run traco-manga
 ```
 
 The app sees the files in your home folder, except hidden ones; anything else opens
 through the file dialog. To open comics on other disks from the file manager or the
-command line: `sudo snap connect traco:removable-media`. To update, install the new file
-the same way. To remove: `sudo snap remove traco`, which keeps a copy of your data
-(`snap saved`), or `sudo snap remove --purge traco`, which does not.
+command line: `sudo snap connect traco-manga:removable-media`. To update, install the new file
+the same way. To remove: `sudo snap remove traco-manga`, which keeps a copy of your data
+(`snap saved`), or `sudo snap remove --purge traco-manga`, which does not.
 
 ### Tarball (prebuilt binary)
 
@@ -175,8 +175,8 @@ not removed: Java reports the problem.
 | `~/.config/traco/config.json` | reader preferences |
 
 In the Flatpak, these folders are in `~/.var/app/io.github.iandark.Traco/`. In the Snap, the
-first three are in `~/snap/traco/common/.local/share/traco/`, and the preferences in
-`~/snap/traco/current/.config/`.
+first three are in `~/snap/traco-manga/common/.local/share/traco/`, and the preferences in
+`~/snap/traco-manga/current/.config/`.
 
 Traçô starts the server listening only on `127.0.0.1:4567`, without WebUI, tray
 or browser. These options are passed as JVM properties (`-D`), apply only to that

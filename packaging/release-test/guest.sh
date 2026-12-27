@@ -124,7 +124,7 @@ app() {
         # /work: there is no document portal here to forward the test file.
         flatpak) as_user dbus-run-session -- flatpak run --user --filesystem="$work":ro "$RT_APP_ID" "$@" ;;
         # snapd needs the session of the user's systemd, to track the app.
-        snap) as_user DBUS_SESSION_BUS_ADDRESS="unix:path=$runtime_dir/bus" "$RT_BINARY" "$@" ;;
+        snap) as_user DBUS_SESSION_BUS_ADDRESS="unix:path=$runtime_dir/bus" "$RT_SNAP_NAME" "$@" ;;
     esac
 }
 
@@ -159,7 +159,7 @@ in_flatpak() { command="$1"; shift; as_user flatpak run --user --command="$comma
 
 # in_snap COMMAND: a shell command with the Snap's confinement and environment.
 in_snap() {
-    as_user DBUS_SESSION_BUS_ADDRESS="unix:path=$runtime_dir/bus" snap run --shell "$RT_BINARY" -c "$1"
+    as_user DBUS_SESSION_BUS_ADDRESS="unix:path=$runtime_dir/bus" snap run --shell "$RT_SNAP_NAME" -c "$1"
 }
 
 # Suwayomi-Server is not part of the release. With a FIFO in place of its jar, the app
@@ -210,7 +210,7 @@ button() {
 # Where the app keeps the user's files.
 case "$format" in
     flatpak) data="$home/.var/app/$RT_APP_ID/data/$RT_BINARY"; config="$home/.var/app/$RT_APP_ID/config/$RT_BINARY" ;;
-    snap) data="$home/snap/$RT_BINARY/common/.local/share/$RT_BINARY"; config="$home/snap/$RT_BINARY/current/.config/$RT_BINARY" ;;
+    snap) data="$home/snap/$RT_SNAP_NAME/common/.local/share/$RT_BINARY"; config="$home/snap/$RT_SNAP_NAME/current/.config/$RT_BINARY" ;;
     *) data="$home/.local/share/$RT_BINARY"; config="$home/.config/$RT_BINARY" ;;
 esac
 
@@ -222,10 +222,10 @@ case "$format" in
     flatpak)
         deployed="$home/.local/share/flatpak/app/$RT_APP_ID/current/active"
         binary="$deployed/files/bin/$RT_BINARY"; share="$deployed/export/share" ;;
-    snap) binary="/snap/$RT_BINARY/current/usr/bin/$RT_BINARY"; share="/snap/$RT_BINARY/current/usr/share" ;;
+    snap) binary="/snap/$RT_SNAP_NAME/current/usr/bin/$RT_BINARY"; share="/snap/$RT_SNAP_NAME/current/usr/share" ;;
 esac
 desktop="$share/applications/$RT_APP_ID.desktop"
-[ "$format" != snap ] || desktop="/var/lib/snapd/desktop/applications/${RT_BINARY}_$RT_BINARY.desktop"
+[ "$format" != snap ] || desktop="/var/lib/snapd/desktop/applications/${RT_SNAP_NAME}_$RT_SNAP_NAME.desktop"
 case "$format" in
     flatpak) metainfo="$deployed/files/share/metainfo/$RT_APP_ID.metainfo.xml" ;;
     *) metainfo="$share/metainfo/$RT_APP_ID.metainfo.xml" ;;
@@ -239,7 +239,7 @@ installed_paths() {
         tarball) find "$home/.local" ;;
         appimage) echo "$home/app.AppImage"; find "$extracted" ;;
         flatpak) find "$deployed/" ;;
-        snap) echo "$desktop"; find "/snap/$RT_BINARY/current/" ;;
+        snap) echo "$desktop"; find "/snap/$RT_SNAP_NAME/current/" ;;
     esac
 }
 
@@ -307,7 +307,7 @@ check_metadata() {
             unsquashfs -cat "$artifact" meta/snap.yaml > "$work/snap.yaml" || fail "Cannot read the package"
             cat "$work/snap.yaml"
             got="$(sed -n 's/^\(name\|version\|confinement\): //p' "$work/snap.yaml" | sort | paste -sd ' ' -) $(sed -n '/^architectures:/{n;s/^- //p}' "$work/snap.yaml")"
-            want="$(printf '%s\n' "$RT_PACKAGE" "$RT_VERSION" strict | sort | paste -sd ' ' -) amd64" ;;
+            want="$(printf '%s\n' "$RT_SNAP_NAME" "$RT_VERSION" strict | sort | paste -sd ' ' -) amd64" ;;
     esac
     [ "$got" = "$want" ] || fail "Expected '$want', got '$got'"
 }
@@ -772,9 +772,9 @@ check_sandbox() {
 process_confinement() {
     for pid in $(pgrep -u "$user" -x "$RT_BINARY|java"); do
         case "$(readlink "/proc/$pid/exe") $(tr '\0' ' ' < "/proc/$pid/cmdline")" in
-            "/snap/$RT_BINARY/"*/java*) name=java ;;
-            "/snap/$RT_BINARY/"*--pdf-worker*) name=helper ;;
-            "/snap/$RT_BINARY/"*) name=app ;;
+            "/snap/$RT_SNAP_NAME/"*/java*) name=java ;;
+            "/snap/$RT_SNAP_NAME/"*--pdf-worker*) name=helper ;;
+            "/snap/$RT_SNAP_NAME/"*) name=app ;;
             *) continue ;;
         esac
         label="$(tr -d '\0' < "/proc/$pid/attr/current")" && seccomp="$(awk '/^Seccomp:/ { print $2 }' "/proc/$pid/status")" \
@@ -784,9 +784,9 @@ process_confinement() {
 
 # What strict confinement lets the app do, tried from inside it, and what it must not.
 check_confinement() {
-    snap list "$RT_BINARY"
-    snap connections "$RT_BINARY" | tee "$work/connections"
-    snap list "$RT_BINARY" | tail -n 1 | grep -qE 'devmode|classic|jailmode' && fail "Not installed with strict confinement"
+    snap list "$RT_SNAP_NAME"
+    snap connections "$RT_SNAP_NAME" | tee "$work/connections"
+    snap list "$RT_SNAP_NAME" | tail -n 1 | grep -qE 'devmode|classic|jailmode' && fail "Not installed with strict confinement"
     connected="$(awk 'NR > 1 && $2 != "-" && $3 != "-" { sub(/.*:/, "", $2); print $2 }' "$work/connections" | sort | paste -sd ' ' -)"
     [ "$connected" = "$RT_SNAP_PLUGS" ] || fail "Connected by default: $connected; expected: $RT_SNAP_PLUGS"
 
@@ -803,7 +803,7 @@ check_confinement() {
     for name in app helper java; do
         grep -q "^$name " "$work/processes.unique" || fail "Did not see the process: $name"
     done
-    bad="$(grep -vE "^[a-z]+ snap\.$RT_BINARY\.$RT_BINARY \(enforce\) seccomp=2\$" "$work/processes.unique")"
+    bad="$(grep -vE "^[a-z]+ snap\.$RT_SNAP_NAME\.$RT_SNAP_NAME \(enforce\) seccomp=2\$" "$work/processes.unique")"
     [ -z "$bad" ] || fail "Not confined: $bad"
 
     as_user mkdir -p "$home/.ssh" && echo secret | as_user tee "$home/.ssh/id_test" > /dev/null
@@ -813,9 +813,9 @@ check_confinement() {
         "touch /usr/bin/x" "touch \$SNAP/x" "ls /root" "cat /etc/shadow"; do
         in_snap "$denied" > /dev/null 2>&1 && fail "Allowed inside the Snap: $denied"
     done
-    snap connect "$RT_BINARY:removable-media" || fail "Could not connect removable-media"
+    snap connect "$RT_SNAP_NAME:removable-media" || fail "Could not connect removable-media"
     in_snap "cat /media/$user/disk/comic" || fail "removable-media connected, but the disk is not readable"
-    snap disconnect "$RT_BINARY:removable-media"
+    snap disconnect "$RT_SNAP_NAME:removable-media"
     rm -rf "/media/${user:?}" "$home/.ssh"
     say "Strict: the app, Java and the PDF helper run under AppArmor and seccomp; hidden files, other folders and disks refused. Connected: $connected"
 }
@@ -823,7 +823,7 @@ check_confinement() {
 # What the confinement refused in the whole test, for whoever reads the log.
 denials() {
     journalctl --boot --no-pager --output cat _TRANSPORT=audit + _TRANSPORT=kernel 2> /dev/null \
-        | grep -E "(DENIED|type=1326).*snap\.$RT_BINARY\." \
+        | grep -E "(DENIED|type=1326).*snap\.$RT_SNAP_NAME\." \
         | sed -E 's/.*(apparmor="DENIED".*|type=1326.*)/\1/; s/ (pid|ino|ses|auid|fsuid|ouid|uid|gid|ip|peer_pid)=[^ ]*//g; s#/proc/[0-9]+#/proc/PID#g; s/audit\([^)]*\): //' \
         | sort | uniq -c | sort -rn | head -n 60
 }
@@ -838,7 +838,7 @@ check_wayland() {
     as_user env -u DISPLAY WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 sway -c "$work/sway.conf" > "$work/sway.log" 2>&1 &
     for _ in $(seq 50); do [ -S "$runtime_dir/wayland-1" ] && break; sleep 0.2; done
     [ -S "$runtime_dir/wayland-1" ] || { cat "$work/sway.log"; error "The compositor did not start"; }
-    wayland "$RT_BINARY" "$files/sample.cbz" > "$work/wayland.log" 2>&1 &
+    wayland "$RT_SNAP_NAME" "$files/sample.cbz" > "$work/wayland.log" 2>&1 &
     app_pid=$!
     shown=0
     for _ in $(seq 30); do
@@ -870,7 +870,7 @@ check_uninstall() {
             ~/.local/share/metainfo/$RT_APP_ID.metainfo.xml ~/.local/share/icons/hicolor/*/apps/$RT_APP_ID.png && rm -rf ~/.local/share/doc/traco" && rm -rf "$home/bundle" ;;
         appimage) rm -f "$home/app.AppImage" && rm -rf "$extracted" ;;
         flatpak) as_user dbus-run-session -- flatpak uninstall --user --noninteractive --delete-data "$RT_APP_ID" || fail "flatpak uninstall failed" ;;
-        snap) snap remove --purge "$RT_BINARY" || fail "snap remove failed" ;;
+        snap) snap remove --purge "$RT_SNAP_NAME" || fail "snap remove failed" ;;
     esac
 }
 
@@ -935,7 +935,7 @@ ask() {
         && grep -q '"data":{' "$work/answer"
 }
 
-# For when no release has a Snap yet: an older revision made from the artifact, with another
+# For when no previous release has a Snap with this name: an older revision made from the artifact, with another
 # version and a program that differs only in bytes after its end.
 older_snap() {
     RT_PREVIOUS="$work/${RT_BINARY}-0.0.1-local.snap"
@@ -948,9 +948,14 @@ older_snap() {
 check_upgrade() {
     [ -n "${RT_UPGRADE:-}" ] || skip "Not requested: --no-upgrade"
     made=
+    # The Snap of 1.0.0 is called "traco": to snapd, it is another program, and not an older revision.
+    if [ "$format" = snap ] && [ -n "${RT_PREVIOUS:-}" ] \
+        && ! unsquashfs -cat "$RT_PREVIOUS" meta/snap.yaml | grep -qx "name: $RT_SNAP_NAME"; then
+        RT_PREVIOUS=
+    fi
     if [ "$format" = snap ] && [ -z "${RT_PREVIOUS:-}" ]; then
         older_snap > "$work/older.log" 2>&1 || { cat "$work/older.log"; error "Could not make an older revision"; }
-        made=" (made from this file: no previous release has a Snap)"
+        made=" (made from this file: no previous release has a Snap with this name)"
     fi
     [ -n "${RT_PREVIOUS:-}" ] || skip "No previous release has this format"
     from="$(basename "$RT_PREVIOUS")"
