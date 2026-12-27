@@ -50,6 +50,7 @@ APP_ID = "io.github.iandark.Traco"
 SERVER_START = 180
 DISPLAY_START = 10
 MANAGED_PORT = 4567  # where the app starts its own server: fixed in src/server.rs
+HOLD_LIMIT = 60  # s a server is held back (see held_servers); less than the app waits for one to start
 PAGE = re.compile(r"^(\d+)(?:–\d+)? / (\d+)$")  # "13 / 20", or a pair in double page: "17–18 / 20"
 
 # The local manga: name -> pages of each chapter, in order; each page's size when it is not
@@ -119,7 +120,7 @@ class Env:
         self.server_root = self.work / "server"
         self.files = self.work / "files"
         self.data = self.home / ".local/share/traco"
-        self.java = self.work / "java"  # see managed_server
+        self.java = self.work / "java"  # see record_java
         for d in (self.home, self.server_root / "local", self.files):
             d.mkdir(parents=True)
         self.port = free_port()
@@ -309,38 +310,63 @@ class Env:
 
     def managed_server(self):
         """Prepares what the app needs to start a server of its own: the jar in its place, and
-        a Java that writes down each time it is run, before being the real one. The server goes
-        without its WebView, which it would download."""
+        the Java of `record_java`."""
         with socket.socket() as s:
             if s.connect_ex(("127.0.0.1", MANAGED_PORT)) == 0:
                 raise ui.UiError(f"port {MANAGED_PORT} is in use: the app would take that server for its own")
         shutil.rmtree(self.data, ignore_errors=True)
         (self.data / "server").mkdir(parents=True)
         (self.data / "server/Suwayomi-Server.jar").symlink_to(Path(self.args.jar).resolve())
+        self.record_java()
+
+    def record_java(self):
+        """Gives the app, from its next start, a Java that writes down each time it is run,
+        before being the real one. The server goes without its WebView, which it would download."""
         shutil.rmtree(self.java, ignore_errors=True)
         (self.java / "bin").mkdir(parents=True)
+        (self.java / "runs").touch()
         program = self.java / "bin/java"
         program.write_text(f"""#!/bin/sh
-echo "$$ $*" >> '{self.java}/runs'
-[ "$1" = -version ] || [ ! -e '{self.java}/broken' ] || exit 1
+echo "$$ $*" >> '{self.java}/runs' || exit 1
+if [ "$1" != -version ]; then
+    [ ! -e '{self.java}/broken' ] || exit 1
+    tries=0
+    while [ -e '{self.java}/hold' ]; do
+        [ $((tries += 1)) -le {HOLD_LIMIT * 10} ] || exit 1
+        sleep 0.1
+    done
+fi
 exec '{Path(shutil.which("java")).resolve()}' -Dsuwayomi.tachidesk.config.server.kcefEnabled=false "$@"
 """)
         program.chmod(0o755)
 
     def java_runs(self):
-        """(PID, arguments) of every Java the app ran since `managed_server`."""
-        runs = self.java / "runs"
-        return [(int(line.split()[0]), line) for line in runs.read_text().splitlines()] if runs.exists() else []
+        """(PID, arguments) of every Java the app ran since `record_java`, ended or not. Without
+        a record it fails, instead of saying that there was none."""
+        return [(int(line.split()[0]), line) for line in (self.java / "runs").read_text().splitlines()]
 
     def server_starts(self):
         """The PIDs of the servers among them; the others only ask for the version."""
         return [pid for pid, line in self.java_runs() if " -jar " in line]
 
+    @contextlib.contextmanager
+    def held_servers(self):
+        """The servers the app starts meanwhile are processes that do not become Java yet: for
+        the app, still starting. After HOLD_LIMIT they fail."""
+        hold = self.java / "hold"
+        hold.touch()
+        try:
+            yield
+        finally:
+            hold.unlink()
+
     def app_env(self, server, language):
         env = {**self.base_env(), "LANGUAGE": language}
-        if server == "managed":
-            return {**env, "JAVA_HOME": str(self.java)}
-        return {**env, "TRACO_SERVER": server or self.url}
+        if self.java.exists():
+            env["JAVA_HOME"] = str(self.java)
+        if server != "managed":
+            env["TRACO_SERVER"] = server or self.url
+        return env
 
     def hand_over(self, *args):
         """Runs the app again: this second instance gives its files to the open one and ends."""
@@ -1218,12 +1244,17 @@ def s19_offline_portuguese(env, w, c):
     quit_app(w)
 
 
+def running(pid):
+    return Path(f"/proc/{pid}").exists()
+
+
 def quit_from(env, w, c, *keys):
     """Quits with Ctrl+Q, right after `keys`; no Java the app ran may outlive it."""
-    w.key(*keys, "ctrl+q")
+    with env.paused("app"):  # they reach the app together: apart, a Ctrl+Q while the screen changes may be lost
+        w.key(*keys, "ctrl+q")
     c.equal(env.app.wait(15), 0, "exit code")
     env.procs.pop("app", None)
-    ui.wait(lambda: not [pid for pid, _ in env.java_runs() if Path(f"/proc/{pid}").exists()], 15, "every Java to end")
+    ui.wait(lambda: not [pid for pid, _ in env.java_runs() if running(pid)], 15, "every Java to end")
 
 
 def library_ready(w):
@@ -1276,26 +1307,32 @@ def s31_local_to_library(env, w, c):
     w = env.start_app(env.files / "mixed.cbz", server="managed")
     wait_page(w, (1, 2))
     c.equal(env.java_runs(), [], "Java run while reading")
-    # Everything that asks for the server, while it starts.
-    w.key("Escape")
-    w.wait_text("Starting server…")
-    for _ in range(2):
-        env.hand_over(env.files / "mixed.cbz")
-        wait_page(w, (1, 2))
+    # Everything that asks for the server, while it starts: it cannot be ready before the end.
+    with env.held_servers():
         w.key("Escape")
-        env.hand_over()
+        w.wait_text("Starting server…")
+        servers = ui.wait(env.server_starts, 15, "the server's process")
+        runs = env.java_runs()
+        for _ in range(2):
+            env.hand_over(env.files / "mixed.cbz")
+            wait_page(w, (1, 2))
+            w.key("Escape")
+            w.wait_text("Starting server…")
+            env.hand_over()
+            w.wait_text("Starting server…")
+        c.true(running(servers[0]), "server still starting after every request")
     library_ready(w)
-    servers = env.server_starts()
+    c.equal(env.java_runs(), runs, "Java run for the first request and for all of them")
     c.equal(len(servers), 1, "servers started")
     section(w, "Browse")
     w.wait_text("No sources")  # it answers: none installed
     env.hand_over(env.files / "mixed.cbz")
     wait_page(w, (1, 2))
     time.sleep(2)
-    c.true(Path(f"/proc/{servers[0]}").exists(), "server kept while reading a local file")
+    c.true(running(servers[0]), "server kept while reading a local file")
     w.key("Escape")
     w.wait_text("No sources")
-    c.equal(env.server_starts(), servers, "servers started after going back")
+    c.equal(env.java_runs(), runs, "Java run after going back")
     quit_from(env, w, c)
 
 
@@ -1316,6 +1353,17 @@ def s32_quit_while_starting(env, w, c):
         w.key("Escape")
         time.sleep(delay)
         quit_from(env, w, c)
+    # And with the server certainly starting: its process exists and has not become Java.
+    before = env.server_starts()
+    w = env.start_app(env.files / "simple.pdf", server="managed")
+    reader_page(w)
+    with env.held_servers():
+        w.key("Escape")
+        started = ui.wait(lambda: env.server_starts()[len(before):], 15, "the server's process")
+        w.wait_text("Starting server…")
+        c.true(running(started[0]), "server still starting when quitting")
+        quit_from(env, w, c)
+        c.equal(env.server_starts(), before + started, "servers started by the time it quit")
 
 
 @scenario("A server that fails to start: local files still open, and trying again works", snap=False)
