@@ -77,7 +77,7 @@ What the app does, section by section, and how each feature is checked. The user
 | Damaged PDF | Error message, without bringing the app down | E2E s15 (message, and another file opens afterwards), P (open-damaged-pdf) |
 | Image folder and single image | Natural order of the names (2 before 10); an image opens its folder, starting from it | U (`book`), E2E s15 (order of the pages of the folder) |
 | Remembered page | Last page of each file, in `~/.config/traco/config.json` | E2E s14, s19 |
-| Without a server | A local file opens without starting the server, while it starts or when it is unavailable | E2E s19, s30, s31, s33, P (open-file-no-server) |
+| Without a server | A local file opens without starting the server, while it starts or when it is unavailable | E2E s19, s30, s31, s33, P (open-file-no-server); a file that arrives while another closes: E2E s35 |
 | Command line and "Open with" | `traco file.cbz`; in the Flatpak, `--file-forwarding` | E2E s19, P |
 
 ## 6. Updates, history and downloads

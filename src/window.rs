@@ -576,7 +576,7 @@ fn open_reader(ui: &Rc<Ui>, from: Weak<DetailsPage>, source: reader::Source) {
     }
     let reader = Reader::new(source);
     let manga_id = reader.manga_id();
-    let weak = Rc::downgrade(ui);
+    let (weak, closed) = (Rc::downgrade(ui), Rc::downgrade(&reader));
     reader.connect_close(move || {
         let Some(ui) = weak.upgrade() else { return };
         ui.root.set_visible_child_name(ui.screen.get());
@@ -615,11 +615,16 @@ fn open_reader(ui: &Rc<Ui>, from: Weak<DetailsPage>, source: reader::Source) {
             ui.history.reload();
             ui.updates.reload();
         });
-        // The reader is still on the call stack; release it on the next cycle.
+        // The reader is still on the call stack; release it on the next cycle. A file that
+        // arrives before that already replaced it, and its reader is not this one's to remove.
+        let closed = closed.clone();
         glib::idle_add_local_once(move || {
-            ui.reader.take();
-            if let Some(old) = ui.root.child_by_name("reader") {
-                ui.root.remove(&old);
+            let old = ui
+                .reader
+                .borrow_mut()
+                .take_if(|current| closed.ptr_eq(&Rc::downgrade(current)));
+            if let Some(old) = old {
+                ui.root.remove(&old.widget);
             }
         });
     });

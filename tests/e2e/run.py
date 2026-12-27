@@ -40,10 +40,13 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(ROOT / "packaging" / "release-test"))
 
+from gi.repository import Gio, GLib  # noqa: E402
+
 import proxy  # noqa: E402
 import release_test as samples  # noqa: E402  (images, PDFs and comics)
 import ui  # noqa: E402
 
+APP_ID = "io.github.iandark.Traco"
 SERVER_START = 180
 DISPLAY_START = 10
 MANAGED_PORT = 4567  # where the app starts its own server: fixed in src/server.rs
@@ -343,6 +346,13 @@ exec '{Path(shutil.which("java")).resolve()}' -Dsuwayomi.tachidesk.config.server
         """Runs the app again: this second instance gives its files to the open one and ends."""
         subprocess.run([os.path.abspath(self.args.bin), *map(str, args)], env=self.app_env("managed", "en"),
                        cwd=self.work, check=True, timeout=20, capture_output=True)
+
+    def send_file(self, path):
+        """Gives the open app a file as `hand_over` does, but without waiting for it to answer."""
+        bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+        bus.call(APP_ID, "/" + APP_ID.replace(".", "/"), "org.freedesktop.Application", "Open",
+                 GLib.Variant("(asa{sv})", ([path.as_uri()], {})), None, Gio.DBusCallFlags.NO_AUTO_START, -1, None, None)
+        bus.flush_sync()
 
     def start_app(self, *args, server=None, language="en", log="app.log"):
         """`server`: its address, or "managed" for the one the app starts (see managed_server)."""
@@ -1357,6 +1367,22 @@ def s34_external_server(env, w, c):
     finally:
         env.stop_app()
         between.close()
+
+
+@scenario("A file that arrives while the reader closes stays open")
+def s35_file_while_closing(env, w, c):
+    comic(env.files / "closing.cbz", 2)
+    comic(env.files / "arriving.cbz", 3)
+    for _ in range(5):
+        env.send_file(env.files / "closing.cbz")
+        wait_page(w, (1, 2))
+        with env.paused("app"):  # the key and the file reach the app together
+            w.key("Escape")
+            env.send_file(env.files / "arriving.cbz")
+        time.sleep(1)
+        wait_page(w, (1, 3))
+        w.key("Escape")
+        w.find("button", "Manage categories")
 
 
 # --- Runner ------------------------------------------------------------------
