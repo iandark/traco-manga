@@ -28,6 +28,7 @@ class Proxy:
     def __init__(self, server):
         self.server = server
         self.rules = []
+        self.received = []  # every request, in order, as soon as it arrives
         self.answered = []  # GraphQL requests answered, in order
         self.lock = threading.Lock()
         self.http = ThreadingHTTPServer(("127.0.0.1", 0), self._handler())
@@ -90,6 +91,8 @@ class Proxy:
                 self.answer(query, variables, "POST", body)
 
             def answer(self, query, variables, method, body):
+                with proxy.lock:
+                    proxy.received.append(query)
                 rule = proxy._take(query, variables)
                 if rule and rule.fail:
                     answer = 200, "application/json", b'{"errors":[{"message":"refused by the test"}]}'

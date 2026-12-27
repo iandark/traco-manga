@@ -1397,12 +1397,14 @@ def s33_failure_and_retry(env, w, c):
 @scenario("External server: no request while reading a local file, used after it, and not stopped")
 def s34_external_server(env, w, c):
     env.stop_app()
+    if not env.snap:  # it brings its Java inside
+        env.record_java()
     between = proxy.Proxy(env.url)
     try:
         w = env.start_app(env.files / "simple.pdf", server=between.url)
         reader_page(w)
         time.sleep(2)
-        c.equal(between.answered, [], "requests while reading")
+        c.equal(between.received, [], "requests while reading")
         w.key("Escape")
         card(w, "Alpha")
         w.key("ctrl+q")
@@ -1410,8 +1412,9 @@ def s34_external_server(env, w, c):
         env.procs.pop("app", None)
         c.true(env.server_up(), "external server still answering")
         if not env.snap:
-            children = subprocess.run(["pgrep", "-f", f"rootDir={env.data}"], capture_output=True, text=True).stdout
-            c.equal(children, "", "servers of the app's own")
+            c.equal(env.java_runs(), [], "Java run with an external server")
+            found = subprocess.run(["pgrep", "-f", f"rootDir={env.data}"], capture_output=True, text=True)
+            c.equal((found.returncode, found.stdout), (1, ""), "servers of the app's own (1: none; more: pgrep failed)")
     finally:
         env.stop_app()
         between.close()

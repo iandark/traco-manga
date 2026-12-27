@@ -4,11 +4,15 @@ import os
 import signal
 import subprocess
 import tempfile
+import threading
 import time
 import unittest
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest import mock
 
+import proxy
 import run
 import ui
 
@@ -143,6 +147,27 @@ class RecordedJava(unittest.TestCase):
             self.env.record_java()
         with self.env.held_servers():
             self.assertEqual(self.java("-jar", "x").wait(10), 1)
+
+
+class Requests(unittest.TestCase):
+    def test_a_request_without_an_answer_yet_was_received(self):
+        between = proxy.Proxy("http://127.0.0.1:1")  # nobody is asked
+        self.addCleanup(between.close)
+        answer = threading.Event()
+
+        def forward(*_):
+            self.assertTrue(answer.wait(10))
+            return 200, "text/plain", b"page"
+
+        with mock.patch.object(between, "_forward", forward), ThreadPoolExecutor(1) as pool:
+            asking = pool.submit(lambda: urllib.request.urlopen(between.url + "/page", timeout=20).read())
+            try:
+                ui.wait(lambda: between.received, 5, "the request")
+                self.assertEqual((between.received, between.answered), (["GET /page"], []))
+            finally:
+                answer.set()
+            self.assertEqual(asking.result(20), b"page")
+        self.assertEqual(between.answered, ["GET /page"])
 
 
 if __name__ == "__main__":
