@@ -114,15 +114,21 @@ as_user() {
         DISPLAY=:99 GDK_BACKEND=x11 GTK_A11Y=none "$@"
 }
 
+# A D-Bus session for one run of the app, with its address left for hand_over.
+in_session() {
+    # shellcheck disable=SC2016 # expanded inside the session
+    as_user dbus-run-session -- sh -c 'echo "$DBUS_SESSION_BUS_ADDRESS" > "$XDG_RUNTIME_DIR/app-bus"; exec "$@"' sh "$@"
+}
+
 # Runs the installed app the way the user would, with the given arguments.
 app() {
     case "$format" in
-        deb|rpm) as_user dbus-run-session -- "$RT_BINARY" "$@" ;;
-        tarball) as_user dbus-run-session -- "$home/.local/bin/$RT_BINARY" "$@" ;;
+        deb|rpm) in_session "$RT_BINARY" "$@" ;;
+        tarball) in_session "$home/.local/bin/$RT_BINARY" "$@" ;;
         # There is no FUSE here; see check_fuse.
-        appimage) as_user dbus-run-session -- "$home/app.AppImage" --appimage-extract-and-run "$@" ;;
+        appimage) in_session "$home/app.AppImage" --appimage-extract-and-run "$@" ;;
         # /work: there is no document portal here to forward the test file.
-        flatpak) as_user dbus-run-session -- flatpak run --user --filesystem="$work":ro "$RT_APP_ID" "$@" ;;
+        flatpak) in_session flatpak run --user --filesystem="$work":ro "$RT_APP_ID" "$@" ;;
         # snapd needs the session of the user's systemd, to track the app.
         snap) as_user DBUS_SESSION_BUS_ADDRESS="unix:path=$runtime_dir/bus" "$RT_BINARY" "$@" ;;
     esac
@@ -533,6 +539,28 @@ main_process() {
     return 0
 }
 
+# hand_over FILE: opens it in the app already running, as the file manager does: a second
+# instance, on the same D-Bus session, gives it the file and ends.
+hand_over() {
+    if [ "$format" = snap ]; then bus="unix:path=$runtime_dir/bus"; else bus="$(cat "$runtime_dir/app-bus")" || return 1; fi
+    case "$format" in
+        tarball) set -- "$home/.local/bin/$RT_BINARY" "$1" ;;
+        # Not the AppImage itself: on ending, it deletes the extracted files the first one uses.
+        appimage) set -- "$extracted/AppRun" "$1" ;;
+        flatpak) set -- flatpak run --user --filesystem="$work":ro "$RT_APP_ID" "$1" ;;
+        *) set -- "$RT_BINARY" "$1" ;;
+    esac
+    as_user DBUS_SESSION_BUS_ADDRESS="$bus" timeout 30 "$@" >> "$app_log" 2>&1
+}
+
+java_runs() { pgrep -u "$user" -x java > /dev/null; }
+
+# leave_reader: closes the document; the library needs the server, so Java starts.
+leave_reader() {
+    as_user xdotool windowfocus "$(window)" key --clearmodifiers Escape
+    wait_for 20 java_runs
+}
+
 stop_app() {
     # The whole tree, whatever the names: the app, its PDF helper, dbus-run-session.
     tree="$(descendants "$app_pid")"
@@ -605,6 +633,8 @@ wait_page() {
     done
 }
 
+page_gone() { ! shows ff00ff; }
+
 next_page() { as_user xdotool windowfocus "$(window)" key --clearmodifiers Page_Down; }
 
 check_open_file() {
@@ -622,12 +652,19 @@ check_open_file() {
         cat "$work/open.log"
         fail "The comic page did not appear ($magenta pixels)"
     fi
-    # A local file does not depend on the server: it stays open when Java dies.
-    pkill -KILL -u "$user" -x java || {
+    # A local file does not depend on the server, which only starts once the file is closed.
+    sleep 3
+    if java_runs; then stop_app; cat "$work/open.log"; fail "Java was started to read a local file"; fi
+    leave_reader || {
         ps -u "$user" -o pid,etime,stat,args; ls -l "$data/server"   # not there yet, or not any more?
         stop_app; cat "$work/open.log"
-        fail "Java was not running with a file open"
+        fail "Java did not start after closing the file"
     }
+    # Opened over a server already running, it stays open when Java dies.
+    wait_for 10 page_gone || { stop_app; cat "$work/open.log"; fail "The comic did not close with Escape"; }
+    hand_over "$files/sample.cbz" || { stop_app; cat "$work/open.log"; error "Could not run the app a second time"; }
+    wait_page ff00ff || { stop_app; cat "$work/open.log"; fail "The comic did not open in the running app ($found pixels)"; }
+    pkill -KILL -u "$user" -x java || { stop_app; cat "$work/open.log"; fail "Java stopped when a local file was opened"; }
     sleep 3
     left="$(pixels | grep -c 'ff00ff$')"
     cp "$framebuffer" "$out/open-file-no-server.xwd"
@@ -649,7 +686,7 @@ check_open_file() {
     stop_app
     cat "$work/rar.log"
     [ "$rar" = 0 ] || fail "The page of the RAR (.cbr) did not appear ($found pixels)"
-    say "Comic page drawn ($magenta pixels), still open without the server; TIFF page after Page Down; RAR (.cbr) page"
+    say "Comic page drawn ($magenta pixels) without starting Java, which starts on closing it; still open when the server fails; TIFF page after Page Down; RAR (.cbr) page"
 }
 
 # The PDF has one page for each kind of content (RT_PDF_PAGES: name=color, or name=!reason
@@ -797,6 +834,8 @@ check_confinement() {
     start_app "$work/confined.log" "$files/sample.pdf"
     wait_page ff00ff
     sleep 2
+    leave_reader
+    sleep 1
     kill "$watcher"
     stop_app
     sort -u "$work/processes" | tee "$work/processes.unique"

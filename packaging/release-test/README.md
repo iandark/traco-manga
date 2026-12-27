@@ -107,7 +107,7 @@ In JUnit, which has no warnings, `warn` is a passing test with a `WARNING:` outp
 | java | Java 21+ runs |
 | desktop | valid shortcut, existing command, icons with the right size, AppStream metadata of this version |
 | launch | the window is drawn, Java is started, `Ctrl+Q` exits with code 0 and leaves no Java behind |
-| open-file | a CBZ opens, its page appears on the screen and stays there when the server fails; its second page, a TIFF, appears with Page Down; a RAR (`.cbr`) opens |
+| open-file | a CBZ opens and its page appears on the screen, without Java; closing it starts Java; opened again over the running server, it stays there when the server fails; its second page, a TIFF, appears with Page Down; a RAR (`.cbr`) opens |
 | open-pdf | a damaged PDF shows an error and leaves the app open; then, with Page Down, each page of an eight-page PDF: vector, CMYK JPEG, JPEG 2000, CCITT scan, a 200-inch page, two malicious pages that must fail alone, and one after them; the app's own memory stays under 1 GiB |
 | runtime-log | panics and loader errors fail; so do the app's GLib warnings and criticals, found by the name of its process whatever the format, except the ones the containers cause (no D-Bus machine ID, no desktop portal), which are warnings |
 | confinement | Snap only: strict, exactly the interfaces in `matrix.toml` connected, the app, Java and the PDF helper under AppArmor and seccomp, hidden files, other folders and disks refused, disks readable once `removable-media` is connected. The log lists everything the confinement refused |
