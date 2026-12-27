@@ -45,6 +45,8 @@ at-spi2-core python-gobject jre21-openjdk`.
 ## Isolation
 
 Everything belongs to the test itself: a temporary folder with HOME and the XDG folders, a server on a free port
+(s30 to s33 test the server that the app itself starts, always on port 4567: they fail if it is taken, so
+they cannot run with Traçô open nor side by side, and the Snap, with its own Java, skips them)
 with new data, an X display chosen by Xvfb and a D-Bus session with the accessibility
 bus. Nothing of the user's is read or changed, and the test only stops the processes that it started, also when
 it receives SIGINT or SIGTERM. Runs side by side need an `--output` each.
@@ -56,6 +58,10 @@ the sample files (CBZ with PNG and TIFF, PDFs) come from `packaging/release-test
 `proxy.py` stands between the app and the server in the scenarios that have to refuse or hold back an
 answer at an exact moment. `Env.paused` suspends a process of the test itself (the server,
 or the app, so that several keys arrive in the same frame).
+
+`Env.record_java` gives the app a Java that writes down each run before being the real one: a
+scenario sees even the runs that already ended. Inside `Env.held_servers`, a server that the app
+starts stays pending until the scenario lets it go, for at most 60 s.
 
 Xvfb has 10 s to say which display it uses; after that, or if it exits or answers something
 else, the preparation fails and points to `xvfb.log`. The tests of this part run without X or a server:

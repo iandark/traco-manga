@@ -68,7 +68,7 @@ fn main() -> glib::ExitCode {
         theme::init();
         book::clean_temp();
     });
-    app.connect_activate(window::build);
+    app.connect_activate(window::activate);
     app.connect_open(|app, files, _| window::open_files(app, files));
     app.run()
 }

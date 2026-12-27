@@ -20,12 +20,13 @@ What the app does, section by section, and how each feature is checked. The user
 | Feature | Behavior | Validation |
 |---|---|---|
 | Managed server | On the first run, it downloads the tested Suwayomi-Server from GitHub (`src/server.rs`), checks its size and SHA-256 and starts it only on `127.0.0.1:4567`, without WebUI, tray icon or browser. A jar cut short is downloaded again; an existing one is kept | U (`server`: size and digest, jar cut short, Java version), P (clean start of Suwayomi) |
-| Server already running | If the port already answers, that server is used and is not stopped on exit | E2E (all of them use an external server); that it goes on after the exit: Inspection |
-| Remote server | `TRACO_SERVER=https://host`. `http://` only for the same computer, or with `TRACO_ALLOW_HTTP=1` | U (`server`), E2E (all of them use `TRACO_SERVER`) |
-| Failure to start | "Could not start the server" screen, with the reason and the "Try again" button | E2E s19 |
+| Start on demand | Opening a local file starts neither the server nor Java, and downloads nothing. The server starts once, on the first screen that needs it (at once when the app opens without a file), and stays until the app quits. Its scheduled tasks do not run before that | E2E s30 to s34, P (open-file) |
+| Server already running | If the port already answers, that server is used and is not stopped on exit | E2E (all but s30 to s33 use an external server); that it goes on after the exit: E2E s34 |
+| Remote server | `TRACO_SERVER=https://host`. `http://` only for the same computer, or with `TRACO_ALLOW_HTTP=1` | U (`server`), E2E (all but s30 to s33 use `TRACO_SERVER`) |
+| Failure to start | "Could not start the server" screen, with the reason and the "Try again" button; local files still open | E2E s19, s33 |
 | CEF without X11 | Without `DISPLAY`, the WebView of the extensions is turned off, because CEF would bring the server down | Inspection |
 | Language | English, Portuguese and Spanish, from the system's language or `LANGUAGE`. `cargo test` fails if a translation is missing | U (`i18n`), E2E s19 (Portuguese) |
-| Quit | `Ctrl+Q` closes the app, sends what is left of the progress (up to 5 s) and stops the server that it started | E2E s18 and P (`Ctrl+Q exits cleanly`): exit with code 0; pending progress and stopping its own server: Inspection |
+| Quit | `Ctrl+Q` closes the app, sends what is left of the progress (up to 5 s) and stops the server that it started | E2E s18 and P (`Ctrl+Q exits cleanly`): exit with code 0; E2E s31 and s32: its own server stops, also while starting; pending progress: Inspection |
 
 ## 2. Library
 
@@ -76,7 +77,7 @@ What the app does, section by section, and how each feature is checked. The user
 | Damaged PDF | Error message, without bringing the app down | E2E s15 (message, and another file opens afterwards), P (open-damaged-pdf) |
 | Image folder and single image | Natural order of the names (2 before 10); an image opens its folder, starting from it | U (`book`), E2E s15 (order of the pages of the folder) |
 | Remembered page | Last page of each file, in `~/.config/traco/config.json` | E2E s14, s19 |
-| Without a server | A local file opens while the server starts or is unavailable | E2E s19, P (open-file-no-server) |
+| Without a server | A local file opens without starting the server, while it starts or when it is unavailable | E2E s19, s30, s31, s33, P (open-file-no-server); a file that arrives while another closes: E2E s35 |
 | Command line and "Open with" | `traco file.cbz`; in the Flatpak, `--file-forwarding` | E2E s19, P |
 
 ## 6. Updates, history and downloads

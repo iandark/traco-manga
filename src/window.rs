@@ -41,6 +41,17 @@ const PAGES: &[(&str, &str, &str)] = &[
     ("settings", mark("Settings"), "emblem-system-symbolic"),
 ];
 
+/// The server runs once at a time, and only from the first screen that needs it.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ServerState {
+    /// Nothing needed it yet: only local files were opened.
+    NotStarted,
+    /// Starting or in use; an external one too.
+    Active,
+    /// Failed or exited: only the "Try again" button starts it. Also while quitting.
+    Stopped,
+}
+
 struct Ui {
     root: gtk::Stack,
     /// Screen the server's state asks for; a local file may be open over it.
@@ -66,6 +77,7 @@ struct Ui {
     /// Keeps the other stacked pages (sources, search) alive until they leave the stack.
     pushed: RefCell<Vec<(adw::NavigationPage, Rc<dyn Any>)>>,
     reader: RefCell<Option<Rc<Reader>>>,
+    server: Cell<ServerState>,
     server_pid: Cell<Option<u32>>,
     /// Counts navigations (opening a page or the reader, changing section): an
     /// answer that arrives after a newer one is dropped instead of replacing it.
@@ -89,8 +101,16 @@ thread_local! {
     static UI: RefCell<Weak<Ui>> = RefCell::new(Weak::new());
 }
 
+/// Opened without a file: shows the window, with the library and the server it needs.
+pub fn activate(app: &adw::Application) {
+    build(app);
+    if let Some(ui) = UI.with_borrow(Weak::upgrade) {
+        ensure_server(&ui);
+    }
+}
+
 /// Opens the first file received (command line or file manager) in the reader,
-/// creating the window if needed.
+/// creating the window if needed. The server waits until the reader is closed.
 pub fn open_files(app: &adw::Application, files: &[gio::File]) {
     build(app);
     let Some(ui) = UI.with_borrow(Weak::upgrade) else {
@@ -99,9 +119,11 @@ pub fn open_files(app: &adw::Application, files: &[gio::File]) {
     if let Some(path) = files.iter().find_map(|f| f.path()) {
         open_file(&ui, path);
     }
+    // Without a local path among them, the window is on the library.
+    ensure_server(&ui);
 }
 
-pub fn build(app: &adw::Application) {
+fn build(app: &adw::Application) {
     if let Some(window) = app.active_window() {
         window.present();
         return;
@@ -246,6 +268,7 @@ pub fn build(app: &adw::Application) {
         details: RefCell::default(),
         pushed: RefCell::default(),
         reader: RefCell::default(),
+        server: Cell::new(ServerState::NotStarted),
         server_pid: Cell::new(None),
         navigation: Cell::new(0),
     });
@@ -401,6 +424,8 @@ pub fn build(app: &adw::Application) {
     let ui_owner = ui.clone();
     app.connect_shutdown(move |_| {
         let ui = &ui_owner;
+        // Closing the reader below must not start the server now.
+        ui.server.set(ServerState::Stopped);
         if let Some(reader) = ui.reader.take() {
             reader.close();
         }
@@ -432,7 +457,6 @@ pub fn build(app: &adw::Application) {
         dialog.add_response("close", t("Close"));
         dialog.present(parent.upgrade().as_ref());
     });
-    start_server(&ui);
 }
 
 fn push(ui: &Ui, nav: &adw::NavigationView, page: &adw::NavigationPage, owner: Rc<dyn Any>) {
@@ -552,10 +576,11 @@ fn open_reader(ui: &Rc<Ui>, from: Weak<DetailsPage>, source: reader::Source) {
     }
     let reader = Reader::new(source);
     let manga_id = reader.manga_id();
-    let weak = Rc::downgrade(ui);
+    let (weak, closed) = (Rc::downgrade(ui), Rc::downgrade(&reader));
     reader.connect_close(move || {
         let Some(ui) = weak.upgrade() else { return };
         ui.root.set_visible_child_name(ui.screen.get());
+        ensure_server(&ui);
         // The progress saved on closing is already queued: the screens reload once the
         // server has it, or they would show the state from before.
         // Asked about this manga only: a failure in another one is not this reader's.
@@ -590,11 +615,16 @@ fn open_reader(ui: &Rc<Ui>, from: Weak<DetailsPage>, source: reader::Source) {
             ui.history.reload();
             ui.updates.reload();
         });
-        // The reader is still on the call stack; release it on the next cycle.
+        // The reader is still on the call stack; release it on the next cycle. A file that
+        // arrives before that already replaced it, and its reader is not this one's to remove.
+        let closed = closed.clone();
         glib::idle_add_local_once(move || {
-            ui.reader.take();
-            if let Some(old) = ui.root.child_by_name("reader") {
-                ui.root.remove(&old);
+            let old = ui
+                .reader
+                .borrow_mut()
+                .take_if(|current| closed.ptr_eq(&Rc::downgrade(current)));
+            if let Some(old) = old {
+                ui.root.remove(&old.widget);
             }
         });
     });
@@ -909,7 +939,19 @@ fn show_screen(ui: &Ui, name: &'static str) {
     }
 }
 
+/// Starts the server the first time a screen other than the reader is shown: a local
+/// file does not need it, and a chapter only opens with it already running.
+fn ensure_server(ui: &Rc<Ui>) {
+    let reading = ui.root.visible_child_name().as_deref() == Some("reader");
+    if ui.server.get() == ServerState::NotStarted && !reading {
+        start_server(ui);
+    }
+}
+
 fn start_server(ui: &Rc<Ui>) {
+    if ui.server.replace(ServerState::Active) == ServerState::Active {
+        return;
+    }
     show_screen(ui, "loading");
     ui.loading.set_description(Some(t("Starting server…")));
     ui.progress.set_visible(false);
@@ -937,11 +979,13 @@ fn start_server(ui: &Rc<Ui>) {
                     show_screen(&ui, "main");
                 }
                 Event::Failed(msg) => {
+                    ui.server.set(ServerState::Stopped);
                     ui.error
                         .set_description(Some(&glib::markup_escape_text(&msg)));
                     show_screen(&ui, "error");
                 }
                 Event::Exited(status) => {
+                    ui.server.set(ServerState::Stopped);
                     ui.server_pid.set(None);
                     ui.error.set_title(t("The server has stopped"));
                     ui.error

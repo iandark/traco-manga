@@ -7,6 +7,16 @@ when clicking the version, in Settings → About. When preparing a release, rena
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- Opening a local file no longer starts Suwayomi-Server: it starts when you leave the reader for the library, and uses no memory before that.
+
+### Fixed
+
+- A file opened right after closing another one could be closed too.
+
 ## [1.0.0] - 2026-12-26
 
 Initial public release of Traçô, a native manga reader for Linux made with GTK 4 and libadwaita.

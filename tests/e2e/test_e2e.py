@@ -1,11 +1,20 @@
 """Tests of the end-to-end test's own tools: python3 -m unittest discover tests/e2e"""
 
 import os
+import signal
 import subprocess
+import tempfile
+import threading
 import time
 import unittest
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from unittest import mock
 
+import proxy
 import run
+import ui
 
 
 class DisplayNumber(unittest.TestCase):
@@ -57,9 +66,6 @@ class StartDisplay(unittest.TestCase):
             bin = "target/release/traco"
             output = keep = None
 
-        import tempfile
-        from unittest import mock
-
         with tempfile.TemporaryDirectory() as folder:
             Args.output = folder
             env = run.Env(Args)
@@ -79,6 +85,89 @@ class StartDisplay(unittest.TestCase):
             self.assertEqual([p.poll() is None for p in started], [False])
             self.assertEqual(set(os.listdir("/proc/self/fd")), before)
             env.close()
+
+
+class RecordedJava(unittest.TestCase):
+    """The Java that the app is given, with a shell script as the real one."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        real = Path(folder.name, "java")
+        real.write_text("#!/bin/sh\necho real\n")
+        real.chmod(0o755)
+
+        class Args:
+            bin = "target/release/traco"
+            output = folder.name
+            keep = None
+
+        self.env = run.Env(Args)
+        self.addCleanup(self.env.close)
+        with mock.patch.dict(os.environ, PATH=f"{folder.name}:{os.environ['PATH']}"):
+            self.env.record_java()
+
+    def java(self, *args):
+        proc = subprocess.Popen([self.env.java / "bin/java", *args], stdout=subprocess.PIPE, text=True)
+        self.addCleanup(proc.stdout.close)
+        self.addCleanup(proc.wait)
+        self.addCleanup(proc.kill)
+        return proc
+
+    def test_a_run_that_ended_is_recorded(self):
+        self.assertEqual(self.env.java_runs(), [])
+        proc = self.java("-version")
+        self.assertEqual(proc.communicate(timeout=10)[0], "real\n")
+        self.assertEqual(self.env.java_runs(), [(proc.pid, f"{proc.pid} -version")])
+
+    def test_without_a_record_it_does_not_say_there_was_no_run(self):
+        (self.env.java / "runs").unlink()
+        with self.assertRaises(FileNotFoundError):
+            self.env.java_runs()
+
+    def test_a_held_server_waits_to_be_released(self):
+        with self.env.held_servers():
+            self.assertEqual(self.java("-version").wait(10), 0)
+            proc = self.java("-jar", "x")
+            ui.wait(self.env.server_starts, 10, "the server's process")
+            with self.assertRaises(subprocess.TimeoutExpired):
+                proc.wait(0.5)
+        self.assertEqual(proc.communicate(timeout=10)[0], "real\n")
+
+    def test_a_held_server_ends_when_told_to(self):
+        with self.env.held_servers():
+            proc = self.java("-jar", "x")
+            ui.wait(self.env.server_starts, 10, "the server's process")
+            proc.terminate()
+            self.assertEqual(proc.wait(10), -signal.SIGTERM)
+
+    def test_a_server_held_for_too_long_fails(self):
+        with mock.patch.object(run, "HOLD_LIMIT", 0), \
+                mock.patch.object(run.shutil, "which", return_value="/bin/true"):
+            self.env.record_java()
+        with self.env.held_servers():
+            self.assertEqual(self.java("-jar", "x").wait(10), 1)
+
+
+class Requests(unittest.TestCase):
+    def test_a_request_without_an_answer_yet_was_received(self):
+        between = proxy.Proxy("http://127.0.0.1:1")  # nobody is asked
+        self.addCleanup(between.close)
+        answer = threading.Event()
+
+        def forward(*_):
+            self.assertTrue(answer.wait(10))
+            return 200, "text/plain", b"page"
+
+        with mock.patch.object(between, "_forward", forward), ThreadPoolExecutor(1) as pool:
+            asking = pool.submit(lambda: urllib.request.urlopen(between.url + "/page", timeout=20).read())
+            try:
+                ui.wait(lambda: between.received, 5, "the request")
+                self.assertEqual((between.received, between.answered), (["GET /page"], []))
+            finally:
+                answer.set()
+            self.assertEqual(asking.result(20), b"page")
+        self.assertEqual(between.answered, ["GET /page"])
 
 
 if __name__ == "__main__":

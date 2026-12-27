@@ -27,12 +27,15 @@ import signal
 import socket
 import subprocess
 import sys
+import tarfile
 import tempfile
 import time
 import traceback
 import urllib.request
 import zipfile
 from pathlib import Path
+
+from gi.repository import Gio, GLib
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -43,8 +46,11 @@ import proxy  # noqa: E402
 import release_test as samples  # noqa: E402  (images, PDFs and comics)
 import ui  # noqa: E402
 
+APP_ID = "io.github.iandark.Traco"
 SERVER_START = 180
 DISPLAY_START = 10
+MANAGED_PORT = 4567  # where the app starts its own server: fixed in src/server.rs
+HOLD_LIMIT = 60  # s a server is held back (see held_servers); less than the app waits for one to start
 PAGE = re.compile(r"^(\d+)(?:–\d+)? / (\d+)$")  # "13 / 20", or a pair in double page: "17–18 / 20"
 
 # The local manga: name -> pages of each chapter, in order; each page's size when it is not
@@ -113,6 +119,8 @@ class Env:
             self.config = Path.home() / "snap/traco-manga/current/.config/traco/config.json"
         self.server_root = self.work / "server"
         self.files = self.work / "files"
+        self.data = self.home / ".local/share/traco"
+        self.java = self.work / "java"  # see record_java
         for d in (self.home, self.server_root / "local", self.files):
             d.mkdir(parents=True)
         self.port = free_port()
@@ -300,9 +308,82 @@ class Env:
             "LANG": "C.UTF-8",
         }
 
+    def managed_server(self):
+        """Prepares what the app needs to start a server of its own: the jar in its place, and
+        the Java of `record_java`."""
+        with socket.socket() as s:
+            if s.connect_ex(("127.0.0.1", MANAGED_PORT)) == 0:
+                raise ui.UiError(f"port {MANAGED_PORT} is in use: the app would take that server for its own")
+        shutil.rmtree(self.data, ignore_errors=True)
+        (self.data / "server").mkdir(parents=True)
+        (self.data / "server/Suwayomi-Server.jar").symlink_to(Path(self.args.jar).resolve())
+        self.record_java()
+
+    def record_java(self):
+        """Gives the app, from its next start, a Java that writes down each time it is run,
+        before being the real one. The server goes without its WebView, which it would download."""
+        shutil.rmtree(self.java, ignore_errors=True)
+        (self.java / "bin").mkdir(parents=True)
+        (self.java / "runs").touch()
+        program = self.java / "bin/java"
+        program.write_text(f"""#!/bin/sh
+echo "$$ $*" >> '{self.java}/runs' || exit 1
+if [ "$1" != -version ]; then
+    [ ! -e '{self.java}/broken' ] || exit 1
+    tries=0
+    while [ -e '{self.java}/hold' ]; do
+        [ $((tries += 1)) -le {HOLD_LIMIT * 10} ] || exit 1
+        sleep 0.1
+    done
+fi
+exec '{Path(shutil.which("java")).resolve()}' -Dsuwayomi.tachidesk.config.server.kcefEnabled=false "$@"
+""")
+        program.chmod(0o755)
+
+    def java_runs(self):
+        """(PID, arguments) of every Java the app ran since `record_java`, ended or not. Without
+        a record it fails, instead of saying that there was none."""
+        return [(int(line.split()[0]), line) for line in (self.java / "runs").read_text().splitlines()]
+
+    def server_starts(self):
+        """The PIDs of the servers among them; the others only ask for the version."""
+        return [pid for pid, line in self.java_runs() if " -jar " in line]
+
+    @contextlib.contextmanager
+    def held_servers(self):
+        """The servers the app starts meanwhile are processes that do not become Java yet: for
+        the app, still starting. After HOLD_LIMIT they fail."""
+        hold = self.java / "hold"
+        hold.touch()
+        try:
+            yield
+        finally:
+            hold.unlink()
+
+    def app_env(self, server, language):
+        env = {**self.base_env(), "LANGUAGE": language}
+        if self.java.exists():
+            env["JAVA_HOME"] = str(self.java)
+        if server != "managed":
+            env["TRACO_SERVER"] = server or self.url
+        return env
+
+    def hand_over(self, *args):
+        """Runs the app again: this second instance gives its files to the open one and ends."""
+        subprocess.run([os.path.abspath(self.args.bin), *map(str, args)], env=self.app_env("managed", "en"),
+                       cwd=self.work, check=True, timeout=20, capture_output=True)
+
+    def send_file(self, path):
+        """Gives the open app a file as `hand_over` does, but without waiting for it to answer."""
+        bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+        bus.call(APP_ID, "/" + APP_ID.replace(".", "/"), "org.freedesktop.Application", "Open",
+                 GLib.Variant("(asa{sv})", ([path.as_uri()], {})), None, Gio.DBusCallFlags.NO_AUTO_START, -1, None, None)
+        bus.flush_sync()
+
     def start_app(self, *args, server=None, language="en", log="app.log"):
+        """`server`: its address, or "managed" for the one the app starts (see managed_server)."""
         (self.work / "runtime").mkdir(mode=0o700, exist_ok=True)
-        env = {**self.base_env(), "TRACO_SERVER": server or self.url, "LANGUAGE": language}
+        env = self.app_env(server, language)
         self.app = self.spawn("app", [os.path.abspath(self.args.bin), *map(str, args)], log, env=env)
         w = ui.Window(self.display)
         w.find("frame", "Traçô", timeout=30)
@@ -315,10 +396,13 @@ class Env:
 # --- Scenarios ---------------------------------------------------------------
 
 SCENARIOS = []
+NOT_IN_SNAP = set()  # they replace Java, which a Snap brings inside
 
 
-def scenario(title):
+def scenario(title, snap=True):
     def register(fn):
+        if not snap:
+            NOT_IN_SNAP.add(fn.__name__)
         SCENARIOS.append((fn.__name__, title, fn))
         return fn
 
@@ -1160,6 +1244,198 @@ def s19_offline_portuguese(env, w, c):
     quit_app(w)
 
 
+def running(pid):
+    return Path(f"/proc/{pid}").exists()
+
+
+def quit_from(env, w, c, *keys):
+    """Quits with Ctrl+Q, right after `keys`; no Java the app ran may outlive it."""
+    with env.paused("app"):  # they reach the app together: apart, a Ctrl+Q while the screen changes may be lost
+        w.key(*keys, "ctrl+q")
+    c.equal(env.app.wait(15), 0, "exit code")
+    env.procs.pop("app", None)
+    ui.wait(lambda: not [pid for pid, _ in env.java_runs() if running(pid)], 15, "every Java to end")
+
+
+def library_ready(w):
+    w.find("button", "Manage categories", timeout=90)
+
+
+@scenario("Only local files: no server, no Java and no download, whatever the file", snap=False)
+def s30_local_only(env, w, c):
+    env.stop_app()
+    env.managed_server()
+    (env.data / "server/Suwayomi-Server.jar").unlink()  # needed, it would be downloaded
+    with tarfile.open(env.files / "local.cbt", "w") as tar:
+        for i in (1, 2, 10):
+            tar.add(env.files / f"images/{i}.png", f"{i}.png")
+    comic(env.files / "local.cbz", 3)
+    shutil.copy(env.files / "simple.pdf", env.files / "local.pdf")
+    shutil.copytree(env.files / "images", env.files / "local images")
+    opened = {"local.cbz": 3, "local.cbt": 3, "sample.cbr": 1, "local.pdf": 2, "local images": 3,
+              "images/1.png": 3, "damaged.pdf": None}
+    for name, pages in opened.items():
+        w = env.start_app(env.files / name, server="managed")
+        if pages is None:
+            w.wait_text("Could not open the file")
+        else:
+            wait_page(w, (1, pages))
+            w.key("End")
+            wait_page(w, (pages, pages))
+        time.sleep(1)
+        quit_from(env, w, c)  # from the reader: closing it must not start the server either
+        c.equal(env.java_runs(), [], f"Java run with {name}")
+    c.true("local.cbz" in env.config.read_text(), "page of the file in config.json")
+    # In the same session: remembered page, another file, and the app opened again without one.
+    w = env.start_app(env.files / "local.cbz", server="managed")
+    wait_page(w, (3, 3))
+    env.hand_over(env.files / "local.pdf")
+    wait_page(w, (2, 2))
+    env.hand_over()
+    time.sleep(2)
+    wait_page(w, (2, 2))
+    quit_from(env, w, c)
+    c.equal(env.java_runs(), [], "Java run after several files")
+    c.equal([p.name for p in env.data.rglob("*")], ["server"], "what is in the data folder")
+
+
+@scenario("From a local file to the library and back: one server, started once and kept", snap=False)
+def s31_local_to_library(env, w, c):
+    env.stop_app()
+    env.managed_server()
+    comic(env.files / "mixed.cbz", 2)
+    w = env.start_app(env.files / "mixed.cbz", server="managed")
+    wait_page(w, (1, 2))
+    c.equal(env.java_runs(), [], "Java run while reading")
+    # Everything that asks for the server, while it starts: it cannot be ready before the end.
+    with env.held_servers():
+        w.key("Escape")
+        w.wait_text("Starting server…")
+        servers = ui.wait(env.server_starts, 15, "the server's process")
+        runs = env.java_runs()
+        for _ in range(2):
+            env.hand_over(env.files / "mixed.cbz")
+            wait_page(w, (1, 2))
+            w.key("Escape")
+            w.wait_text("Starting server…")
+            env.hand_over()
+            w.wait_text("Starting server…")
+        c.true(running(servers[0]), "server still starting after every request")
+    library_ready(w)
+    c.equal(env.java_runs(), runs, "Java run for the first request and for all of them")
+    c.equal(len(servers), 1, "servers started")
+    section(w, "Browse")
+    w.wait_text("No sources")  # it answers: none installed
+    env.hand_over(env.files / "mixed.cbz")
+    wait_page(w, (1, 2))
+    time.sleep(2)
+    c.true(running(servers[0]), "server kept while reading a local file")
+    w.key("Escape")
+    w.wait_text("No sources")
+    c.equal(env.java_runs(), runs, "Java run after going back")
+    quit_from(env, w, c)
+
+
+@scenario("Opened without a file, the app starts its server; quitting while it starts leaves none", snap=False)
+def s32_quit_while_starting(env, w, c):
+    env.stop_app()
+    env.managed_server()
+    w = env.start_app(server="managed")
+    ui.wait(env.server_starts, 15, "the server to start by itself")
+    quit_from(env, w, c)
+    # Leaving a local file starts it: quit at once, and at several moments of the start.
+    for delay in (None, 0, 0.3, 0.8, 1.5):
+        w = env.start_app(env.files / "simple.pdf", server="managed")
+        reader_page(w)
+        if delay is None:
+            quit_from(env, w, c, "Escape")
+            continue
+        w.key("Escape")
+        time.sleep(delay)
+        quit_from(env, w, c)
+    # And with the server certainly starting: its process exists and has not become Java.
+    before = env.server_starts()
+    w = env.start_app(env.files / "simple.pdf", server="managed")
+    reader_page(w)
+    with env.held_servers():
+        w.key("Escape")
+        started = ui.wait(lambda: env.server_starts()[len(before):], 15, "the server's process")
+        w.wait_text("Starting server…")
+        c.true(running(started[0]), "server still starting when quitting")
+        quit_from(env, w, c)
+        c.equal(env.server_starts(), before + started, "servers started by the time it quit")
+
+
+@scenario("A server that fails to start: local files still open, and trying again works", snap=False)
+def s33_failure_and_retry(env, w, c):
+    env.stop_app()
+    env.managed_server()
+    (env.java / "broken").touch()
+    comic(env.files / "failure.cbz", 2)
+    w = env.start_app(env.files / "failure.cbz", server="managed")
+    wait_page(w, (1, 2))
+    w.key("Escape")
+    w.wait_text("Could not start the server")
+    env.hand_over(env.files / "failure.cbz")
+    wait_page(w, (1, 2))
+    w.key("Escape")
+    w.wait_text("Could not start the server")
+    c.equal(len(env.server_starts()), 1, "starts before asking to try again")
+    (env.java / "broken").unlink()
+    w.press(w.find("button", "Try again"))
+    library_ready(w)
+    c.equal(len(env.server_starts()), 2, "starts after trying again")
+    # Once it was in use: it stops, and trying again brings it back.
+    os.kill(env.server_starts()[-1], signal.SIGKILL)
+    w.wait_text("The server has stopped")
+    w.press(w.find("button", "Try again"))
+    library_ready(w)
+    c.equal(len(env.server_starts()), 3, "starts after the server stopped")
+    quit_from(env, w, c)
+
+
+@scenario("External server: no request while reading a local file, used after it, and not stopped")
+def s34_external_server(env, w, c):
+    env.stop_app()
+    if not env.snap:  # it brings its Java inside
+        env.record_java()
+    between = proxy.Proxy(env.url)
+    try:
+        w = env.start_app(env.files / "simple.pdf", server=between.url)
+        reader_page(w)
+        time.sleep(2)
+        c.equal(between.received, [], "requests while reading")
+        w.key("Escape")
+        card(w, "Alpha")
+        w.key("ctrl+q")
+        c.equal(env.app.wait(15), 0, "exit code")
+        env.procs.pop("app", None)
+        c.true(env.server_up(), "external server still answering")
+        if not env.snap:
+            c.equal(env.java_runs(), [], "Java run with an external server")
+            found = subprocess.run(["pgrep", "-f", f"rootDir={env.data}"], capture_output=True, text=True)
+            c.equal((found.returncode, found.stdout), (1, ""), "servers of the app's own (1: none; more: pgrep failed)")
+    finally:
+        env.stop_app()
+        between.close()
+
+
+@scenario("A file that arrives while the reader closes stays open")
+def s35_file_while_closing(env, w, c):
+    comic(env.files / "closing.cbz", 2)
+    comic(env.files / "arriving.cbz", 3)
+    for _ in range(5):
+        env.send_file(env.files / "closing.cbz")
+        wait_page(w, (1, 2))
+        with env.paused("app"):  # the key and the file reach the app together
+            w.key("Escape")
+            env.send_file(env.files / "arriving.cbz")
+        time.sleep(1)
+        wait_page(w, (1, 3))
+        w.key("Escape")
+        w.find("button", "Manage categories")
+
+
 # --- Runner ------------------------------------------------------------------
 
 
@@ -1201,6 +1477,9 @@ def main():
             return 0
         for key, title, fn in SCENARIOS:
             if args.only and not any(key.startswith(o) for o in args.only):
+                continue
+            if env.snap and key in NOT_IN_SNAP:
+                print(f"➖ {key} {title}: not with the Snap", flush=True)
                 continue
             if env.procs.get("app") is None or env.app.poll() is not None:
                 if key != "s19_offline_portuguese":

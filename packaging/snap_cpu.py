@@ -401,6 +401,7 @@ class Machine:
         limits = set(re.findall(r"PDF helper started, address space limited to (\d+) MiB", self.log.read_text(errors="replace")))
         if limits != {str(HELPER_LIMIT)}:   # outside the emulator, it would have another one
             raise Problem(f"The PDF helper did not run in the emulator, so nothing was proved about it: {limits or 'not seen'}")
+        self.key("Escape")   # reading a local file starts no server: the library, behind it, does
         self.until(lambda: hello.received, 60, "The app did not begin the TLS connection of the server's download", app)
         return f"PDF pages {', '.join(name for name, _ in pages)}; TLS keys created"
 
