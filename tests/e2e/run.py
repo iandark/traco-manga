@@ -35,12 +35,12 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
+from gi.repository import Gio, GLib
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(ROOT / "packaging" / "release-test"))
-
-from gi.repository import Gio, GLib  # noqa: E402
 
 import proxy  # noqa: E402
 import release_test as samples  # noqa: E402  (images, PDFs and comics)
