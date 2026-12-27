@@ -3,7 +3,7 @@ name = "traco"
 version = "1.0.0"
 repository = "https://github.com/iandark/traco-manga"
 edition = "2024"
-description = "Native manga reader for Linux, using Mihon extensions through Suwayomi-Server"
+description = "Native manga reader for Linux, with extensions through Suwayomi-Server"
 license = "Apache-2.0"
 
 [dependencies]

@@ -22,7 +22,7 @@ The Rust code is the same as in the other formats.
 ```sh
 packaging/build-local.sh dist snap          # needs Podman and /dev/kvm
 sudo snap install --dangerous dist/traco-v1.0.0-x86_64.snap
-snap run traco
+snap run traco-manga
 ```
 
 The Snap Store signs what it distributes, and `snap` refuses a file without that signature.
@@ -37,7 +37,7 @@ The package includes neither GTK nor drivers. On installation, snapd downloads f
 up to date, the `core26` base and the Snaps `gnome-core26` (GTK, libadwaita, libarchive; about
 500 MB, shared with other apps), `mesa-2604` (GPU) and `gtk-common-themes`. That is why the
 first installation needs the internet, even with the local file, and fails if the Store does not
-answer. `snap connections traco` shows the connections.
+answer. `snap connections traco-manga` shows the connections.
 
 ## Confinement and permissions
 
@@ -61,8 +61,8 @@ The file dialog uses the portal and opens any place that the user chooses.
 `removable-media` gives access to `/media`, `/run/media` and `/mnt`. Only the user connects it:
 
 ```sh
-sudo snap connect traco:removable-media
-sudo snap disconnect traco:removable-media
+sudo snap connect traco-manga:removable-media
+sudo snap disconnect traco-manga:removable-media
 ```
 
 ## Processors
@@ -95,10 +95,10 @@ package and source package, and the sums of `libjvm.so`, which tell two builds o
 
 | Folder | Content | On an update | On a `snap revert` |
 |---|---|---|---|
-| `SNAP_USER_DATA`: `~/snap/traco/<revision>/`, with the shortcut `current` | `.config/traco/config.json`: preferences and the last page read of each local file | copied to the new revision | the copy of the previous revision is back |
-| `SNAP_USER_COMMON`: `~/snap/traco/common/` | `.local/share/traco/`: server, database, downloads, backups | the same folder, without a copy | **does not go back**: it stays as the new revision left it |
+| `SNAP_USER_DATA`: `~/snap/traco-manga/<revision>/`, with the shortcut `current` | `.config/traco/config.json`: preferences and the last page read of each local file | copied to the new revision | the copy of the previous revision is back |
+| `SNAP_USER_COMMON`: `~/snap/traco-manga/common/` | `.local/share/traco/`: server, database, downloads, backups | the same folder, without a copy | **does not go back**: it stays as the new revision left it |
 
-`snap remove traco` first keeps a snapshot of both folders, for 31 days (`snap saved`,
+`snap remove traco-manga` first keeps a snapshot of both folders, for 31 days (`snap saved`,
 `snap restore <number>`); `--purge` does not.
 
 ### `snap revert` and the progress of local files
@@ -126,7 +126,7 @@ been migrated in the meantime:
   it does not know and goes on **without a warning**; the result depends on what changed, from nothing to errors
   or data stored in the wrong way. This was read in Suwayomi's code, not tested.
 
-Before updating, with the app closed, `sudo snap save traco` keeps both folders together, and
+Before updating, with the app closed, `sudo snap save traco-manga` keeps both folders together, and
 `sudo snap restore <number>` brings them back. The backup in Settings also works: restored
 to a new database, it does not depend on the format of the database. When a version of Traçô changes the
 server, its notes should warn about this.

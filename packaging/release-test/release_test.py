@@ -713,6 +713,7 @@ def run_cell(config, engine, distro, artifact, folder, previous, sample, version
         "RT_FORBIDDEN_LIBRARIES": " ".join(forbidden_libraries()),
         "RT_PDF_PAGES": " ".join(f"{name}={expected}" for name, expected in PDF_PAGES),
         "RT_TIFF_COLOR": TIFF_PAGE_COLOR, "RT_RAR_COLOR": RAR_PAGE_COLOR,
+        "RT_SNAP_NAME": config["snap"]["name"],
         "RT_SNAP_PLUGS": " ".join(sorted(config["snap"]["plugs"])),
         "UBUNTU_MIRROR": os.environ.get("UBUNTU_MIRROR", ""),
     }

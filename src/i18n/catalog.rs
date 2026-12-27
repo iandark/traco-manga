@@ -283,7 +283,7 @@ pub const CATALOG: &[(&str, &str, &str)] = &[
     ("{n} updates available", "{n} atualizações disponíveis", "{n} actualizaciones disponibles"),
     ("Could not list the extensions", "Não foi possível listar as extensões", "No se pudieron listar las extensiones"),
     ("No repositories", "Nenhum repositório", "Ningún repositorio"),
-    ("Extensions come from repositories maintained by the Mihon community. Add a repository's index URL to get started.", "As extensões vêm de repositórios mantidos pela comunidade do Mihon. Adicione a URL do índice de um repositório para começar.", "Las extensiones provienen de repositorios mantenidos por la comunidad de Mihon. Añade la URL del índice de un repositorio para empezar."),
+    ("Extensions come from repositories maintained by the community. Add a repository's index URL to get started.", "As extensões vêm de repositórios mantidos pela comunidade. Adicione a URL do índice de um repositório para começar.", "Las extensiones provienen de repositorios mantenidos por la comunidad. Añade la URL del índice de un repositorio para empezar."),
     ("Installed", "Instaladas", "Instaladas"),
     ("Available", "Disponíveis", "Disponibles"),
     ("No extensions", "Nenhuma extensão", "Ninguna extensión"),

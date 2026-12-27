@@ -581,7 +581,7 @@ impl BrowsePage {
             self.show_ext_status(
                 "folder-remote-symbolic",
                 t("No repositories"),
-                t("Extensions come from repositories maintained by the Mihon community. Add a repository's index URL to get started."),
+                t("Extensions come from repositories maintained by the community. Add a repository's index URL to get started."),
                 true,
             );
             return;

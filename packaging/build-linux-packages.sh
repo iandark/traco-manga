@@ -54,7 +54,7 @@ package() {
     (cd "$stage" && fpm -s dir -t "$type" -n traco -v "$version" \
         --license Apache-2.0 \
         --description "Native manga reader for Linux
-Reads manga, manhwa and webtoons with Mihon extensions, through
+Reads manga, manhwa, webtoons and comics, with extensions through
 Suwayomi-Server, and opens comics from disk (CBZ, CBR, CB7, CBT, PDF)." \
         --maintainer "Derkian Souza" \
         --url "$homepage" \
