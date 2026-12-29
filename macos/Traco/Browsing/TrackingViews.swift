@@ -11,23 +11,18 @@ struct MangaTracking: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Tracking").font(.headline)
+        Dialog(title: Text("Tracking"), width: 480, height: 480) {
+            FailureText(failure: failure)
             if let trackers {
                 if trackers.isEmpty {
-                    ContentUnavailableView("No service connected", systemImage: "arrow.triangle.2.circlepath",
-                                           description: Text("Connect AniList, MyAnimeList or another service in Settings → Tracking."))
+                    StatusPage("No service connected", icon: "arrow.triangle.2.circlepath", "Connect AniList, MyAnimeList or another service in Settings → Tracking.")
                 } else {
-                    Form { ForEach(trackers) { tracker in Section { content(tracker) } header: { Text(verbatim: tracker.name) } } }.formStyle(.grouped)
+                    ScrollView {
+                        VStack(spacing: 24) { ForEach(trackers) { tracker in BoxGroup(Text(verbatim: tracker.name)) { content(tracker) } } }
+                    }
                 }
-            } else if failure == nil {
-                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else { Spacer() }
-            FailureText(failure: failure)
-            Button("Close") { dismiss() }.keyboardShortcut(.cancelAction).frame(maxWidth: .infinity, alignment: .trailing)
+            } else if failure == nil { LoadingPage() }
         }
-        .padding()
-        .frame(width: 480, height: 460)
         .task { await load() }
         .sheet(item: $linking) { tracker in
             LinkManga(api: api, tracker: tracker, text: manga.title) { result in change { try await api.bind(manga.id, to: result.remoteId, in: tracker.id) } }
@@ -36,26 +31,23 @@ struct MangaTracking: View {
 
     @ViewBuilder private func content(_ tracker: Tracker) -> some View {
         if let record = records.first(where: { $0.trackerId == tracker.id }) {
-            LabeledContent {
-                if let page = record.webPage { Link(destination: page) { Image(systemName: "safari") }.help("Open on the site").accessibilityLabel("Open on the site") }
-                Button("Unlink", systemImage: "trash") { change { try await api.unbind(record.id) } }.labelStyle(.iconOnly).buttonStyle(.borderless).help("Unlink")
-            } label: { Text(verbatim: record.title) }
-            Picker("Status", selection: Binding { record.status } set: { status in change { try await api.change(record.id, .status(status)) } }) {
+            Row(Text(verbatim: record.title)) {
+                if let page = record.webPage {
+                    Link(destination: page) { Label("Open on the site", systemImage: "safari") }.labelStyle(.iconOnly).buttonStyle(FlatButton(isRound: true)).help("Open on the site")
+                }
+                IconButton("Unlink", "trash", isRound: true) { change { try await api.unbind(record.id) } }
+            }
+            PickerRow("Status", value: Binding { record.status } set: { status in change { try await api.change(record.id, .status(status)) } }) {
                 ForEach(tracker.statuses, id: \.value) { Text(verbatim: Self.name($0.name)).tag($0.value) }
             }
             ChaptersRead(record: record) { count in change { try await api.change(record.id, .chapter(count)) } }.id(record.lastChapterRead)
-            Picker("Score", selection: Binding { record.displayScore } set: { score in change { try await api.change(record.id, .score(score)) } }) {
+            PickerRow("Score", value: Binding { record.displayScore } set: { score in change { try await api.change(record.id, .score(score)) } }) {
                 // Without a score, some services say it in a way of their own.
                 if !tracker.scores.contains(record.displayScore) { Text(verbatim: record.displayScore).tag(record.displayScore) }
                 ForEach(tracker.scores, id: \.self) { Text(verbatim: $0) }
             }
         } else {
-            LabeledContent {
-                Button("Find…") { linking = tracker }
-            } label: {
-                Text("Not linked")
-                Text("Find the title on the service to sync your progress")
-            }
+            ActionRow("Not linked", "Find the title on the service to sync your progress", icon: "magnifyingglass") { linking = tracker }
         }
     }
 
@@ -96,12 +88,9 @@ private struct ChaptersRead: View {
     @State private var count = 0.0
 
     var body: some View {
-        LabeledContent {
+        Row(Text("Chapters read"), record.totalChapters > 0 ? Text("of \(record.totalChapters)") : nil) {
             TextField("Chapters read", value: $count, format: .number).labelsHidden().multilineTextAlignment(.trailing).frame(width: 70)
             Stepper("Chapters read", value: $count, in: 0...(record.totalChapters > 0 ? Double(record.totalChapters) : 100_000)).labelsHidden()
-        } label: {
-            Text("Chapters read")
-            if record.totalChapters > 0 { Text("of \(record.totalChapters)") }
         }
         .onAppear { count = record.lastChapterRead }
         .task(id: count) {
@@ -122,24 +111,24 @@ private struct LinkManga: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Link on \(tracker.name)").font(.headline)
-            TextField("Search", text: $text).onSubmit { searched = text }
-            List(results ?? []) { result in
-                Button {
-                    link(result)
-                    dismiss()
-                } label: { MangaRow(title: result.title, subtitle: subtitle(result), cover: result.coverUrl ?? "", api: result.coverUrl == nil ? nil : api) }
-                    .buttonStyle(.plain)
-            }
-            .overlay {
-                if results == nil, failure == nil { ProgressView() } else if results?.isEmpty == true { Text("Nothing found").foregroundStyle(.secondary) }
-            }
+        Dialog(title: Text("Link on \(tracker.name)"), width: 480, height: 480) {
+            SearchField(prompt: "Search", text: $text) { searched = text }
             FailureText(failure: failure)
-            Button("Cancel", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction).frame(maxWidth: .infinity, alignment: .trailing)
+            if let results {
+                if results.isEmpty { StatusPage("Nothing found", icon: "magnifyingglass") } else {
+                    ScrollView {
+                        Box {
+                            ForEach(results) { result in
+                                MangaRow(title: result.title, subtitle: subtitle(result), cover: result.coverUrl ?? "", api: result.coverUrl == nil ? nil : api) {
+                                    link(result)
+                                    dismiss()
+                                } trailing: {}
+                            }
+                        }
+                    }
+                }
+            } else if failure == nil { LoadingPage() }
         }
-        .padding()
-        .frame(width: 480, height: 460)
         .onAppear { searched = text }
         // A new search cancels the one before.
         .task(id: searched) {
@@ -165,28 +154,22 @@ struct TrackingSettings: View {
     @State private var failure: String?
 
     var body: some View {
-        Form {
-            Section {
-                ForEach(trackers ?? []) { tracker in
-                    LabeledContent {
-                        if tracker.isLoggedIn { Button("Log out") { logOut(tracker) } } else { Button("Log in") { connecting = tracker } }
-                    } label: {
-                        HStack {
-                            IconView(path: tracker.icon, api: api)
-                            VStack(alignment: .leading) {
-                                Text(verbatim: tracker.name)
-                                Text(tracker.isLoggedIn ? "Connected" : "Not connected").font(.caption).foregroundStyle(.secondary)
-                            }
-                        }
+        BoxGroup("Tracking", "Syncs your reading progress with external services. Link each manga from its own page.") {
+            ForEach(trackers ?? []) { tracker in
+                HStack(spacing: 12) {
+                    IconView(path: tracker.icon, api: api)
+                    RowText(title: Text(verbatim: tracker.name), details: Text(tracker.isLoggedIn ? "Connected" : "Not connected"))
+                    if tracker.isLoggedIn {
+                        Button("Log out") { logOut(tracker) }.buttonStyle(PillButton(isSmall: true))
+                    } else {
+                        Button("Log in") { connecting = tracker }.buttonStyle(PillButton(kind: .main, isSmall: true))
                     }
                 }
-                if trackers == nil, failure == nil { ProgressView().frame(maxWidth: .infinity) }
-                FailureText(failure: failure)
-            } footer: {
-                Text("Syncs your reading progress with external services. Link each manga from its own page.").font(.caption).foregroundStyle(.secondary)
+                .modifier(RowSpace())
             }
+            if trackers == nil, failure == nil { ProgressView().controlSize(.small).modifier(RowSpace()) }
+            if failure != nil { FailureText(failure: failure).modifier(RowSpace()) }
         }
-        .formStyle(.grouped)
         .task { await load() }
         .sheet(item: $connecting) { tracker in
             LogIn(api: api, tracker: tracker) {
@@ -221,28 +204,23 @@ private struct LogIn: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Log in to \(tracker.name)").font(.headline)
+        Dialog(title: Text("Log in to \(tracker.name)"), width: 380) {
             if tracker.authUrl != nil {
                 Text("Authorize access on the page that opened in your browser. This window closes by itself when you are done.")
                     .fixedSize(horizontal: false, vertical: true)
-                if failure == nil { ProgressView().controlSize(.small) }
+                if failure == nil { ProgressView().controlSize(.small).frame(maxWidth: .infinity) }
             } else {
-                TextField("Username or email", text: $user)
-                SecureField("Password", text: $password)
-            }
-            FailureText(failure: failure)
-            HStack {
-                Spacer()
-                Button("Cancel", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
-                if tracker.authUrl == nil {
-                    Button("Log in") { send { try await api.logIn(to: tracker.id, user: user, password: password) } }
-                        .keyboardShortcut(.defaultAction).disabled(isSending || user.isEmpty || password.isEmpty)
+                Box {
+                    FieldRow(name: "Username or email", text: $user)
+                    FieldRow(name: "Password", text: $password, isSecret: true)
                 }
             }
+            FailureText(failure: failure)
+            if tracker.authUrl == nil {
+                Button("Log in") { send { try await api.logIn(to: tracker.id, user: user, password: password) } }
+                    .buttonStyle(PillButton(kind: .main, fills: true)).keyboardShortcut(.defaultAction).disabled(isSending || user.isEmpty || password.isEmpty)
+            }
         }
-        .padding()
-        .frame(width: 380)
         .task { if let page = tracker.authUrl { await logIn(page) } }
     }
 

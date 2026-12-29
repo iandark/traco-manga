@@ -323,7 +323,8 @@ extension ServiceTests {
             #expect(await !details.toggleLibrary())
             #expect(model.library.content.mangas.map(\.title) == ["Test manga"] && model.library.content.mangas[0].unreadCount == 2)
             let cover = try await Covers.load(model.library.content.mangas[0].cover, api)
-            #expect(cover.width == 480 && cover.height == 720)
+            // Those of a card on a Retina screen, and what rounding adds.
+            #expect((336...337).contains(cover.width) && (504...505).contains(cover.height), "\(cover.width)×\(cover.height)")
 
             // Categories.
             try await api.createCategory("One")

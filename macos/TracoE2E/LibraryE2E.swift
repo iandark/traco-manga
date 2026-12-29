@@ -10,7 +10,7 @@ import XCTest
         try gone(button("Alpha"))
         try see(button("Beta"))
         for (section, seen) in [("Files", "Open a comic"), ("Browse", "Sources"), ("Downloads", "No downloads in the queue"), ("Updates", "Check for new chapters"),
-                                ("History", "Clear history"), ("Library", "Beta")] {
+                                ("History", "Clear history"), ("Settings", "Appearance"), ("Library", "Beta")] {
             choose(section, in: "View")
             try see(named(seen), "\(seen) in \(section)")
         }
@@ -107,8 +107,8 @@ import XCTest
         try launch()
         try see(button("Alpha"))
         key(",", .command)
-        try see(named("Backup")).click()
-        try click("Create…")
+        try see(button("Create backup"))
+        try click("Create backup")
         pause(1)
         // The panel starts on the name.
         paste(name)
@@ -118,7 +118,7 @@ import XCTest
         // What the backup has and the server no longer does.
         try await setPosition("Alpha", "Chapter 2", page: 0, isRead: false)
         try await setInLibrary("Beta", false)
-        try click("Restore…")
+        try click("Restore backup")
         try choosePath(variable("FILES") + "/" + name)
         try see(containing("Restore “\(name)”?"))
         try click("Restore")
@@ -132,7 +132,6 @@ import XCTest
         try launch()
         try see(button("Alpha"))
         key(",", .command)
-        try see(app.windows.toolbars.buttons["Library"].firstMatch).click()
         let toggle = try see(app.windows.switches.matching(NSPredicate(format: "label BEGINSWITH 'Save as CBZ'")).firstMatch, "the setting")
         let before = try await isOn()
         try await rule("setSettings", fail: true)

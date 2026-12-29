@@ -26,11 +26,17 @@ import SwiftUI
 
 struct NoticeView: View {
     let notices: Notices
+    @Environment(\.palette) private var palette
 
     var body: some View {
-        if let text = notices.text {
-            Text(verbatim: text).padding(.horizontal, 14).padding(.vertical, 8).background(.regularMaterial, in: .capsule)
-                .allowsHitTesting(false)
+        ZStack {
+            if let text = notices.text {
+                Text(verbatim: text).font(.strong).multilineTextAlignment(.center).padding(.horizontal, 20).padding(.vertical, 11)
+                    .background(palette.popover, in: .rect(cornerRadius: 21)).shadow(color: .black.opacity(0.3), radius: 6, y: 2)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
         }
+        .animation(.easeOut(duration: 0.2), value: notices.text)
+        .allowsHitTesting(false)
     }
 }

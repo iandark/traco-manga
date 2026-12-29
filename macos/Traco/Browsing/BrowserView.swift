@@ -4,59 +4,134 @@ import SwiftUI
 struct BrowserView: View {
     let model: AppModel
     @Environment(\.palette) private var palette
+    @State private var isNarrow = false
+    @State private var showsSidebar = false
 
     var body: some View {
-        NavigationSplitView {
-            List(selection: Binding { model.section } set: { if let section = $0 { model.section = section } }) {
-                ForEach(AppSection.allCases, id: \.self) { Label($0.name, systemImage: $0.symbol) }
+        HStack(spacing: 0) {
+            if !isNarrow { Sidebar(model: model) {} }
+            SectionView(model: model, section: model.section, destination: model.path(of: model.section).last)
+                .environment(\.sidebar, isNarrow ? $showsSidebar : nil)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .overlay(alignment: .leading) {
+            if isNarrow, showsSidebar {
+                ZStack(alignment: .leading) {
+                    Color.black.opacity(0.3).onTapGesture { showsSidebar = false }.accessibilityHidden(true)
+                    Sidebar(model: model) { showsSidebar = false }.transition(.move(edge: .leading))
+                }
             }
-            .themed(palette, isSidebar: true)
-            .navigationSplitViewColumnWidth(min: 150, ideal: 190, max: 260)
-        } detail: {
-            if model.section == .files { FilesView(model: model).themed(palette) } else {
-                SectionView(model: model, section: model.section).id(model.section)
-            }
+        }
+        .animation(.easeOut(duration: 0.2), value: showsSidebar)
+        .onGeometryChange(for: Bool.self) { $0.size.width < 860 } action: {
+            isNarrow = $0
+            showsSidebar = false
         }
         // The server may be updating by itself since it started.
         .onChange(of: model.server.api?.base, initial: true) { if model.server.api != nil { model.updates.watch() } }
-        .overlay(alignment: .bottom) { NoticeView(notices: model.notices).padding() }
+        .overlay(alignment: .bottom) { NoticeView(notices: model.notices).padding(24) }
     }
 }
 
-/// A section of the server, and what is open over it.
-private struct SectionView: View {
+private struct Sidebar: View {
     let model: AppModel
-    let section: AppSection
+    let chosen: () -> Void
     @Environment(\.palette) private var palette
 
     var body: some View {
-        NavigationStack(path: Binding { model.path(of: section) } set: { model.setPath($0, of: section) }) {
-            ServerGate(model.server) { root }
-                .themed(palette)
-                .navigationTitle(section.name)
-                .navigationDestination(for: Destination.self) { destination in
-                    ServerGate(model.server) { view(destination) }.themed(palette)
+        VStack(spacing: 0) {
+            HStack(spacing: 8) {
+                Image(.brand).resizable().frame(width: 26, height: 26)
+                Text(verbatim: "traçô").font(.system(size: 19, weight: .black)).tracking(1).foregroundStyle(palette.accentText)
+                    // Its letters have no height above but the accent: without this they look lower than the icon.
+                    .offset(y: -1.5)
+            }
+            // At the height of the buttons of the window.
+            .offset(y: -1)
+            .accessibilityHidden(true)
+            .allowsHitTesting(false)
+            // At the middle of what the buttons of the window leave.
+            .frame(maxWidth: .infinity)
+            .padding(.leading, windowButtonsWidth - 6)
+            .frame(height: headerHeight)
+            .background { WindowHandle() }
+            ScrollView {
+                VStack(spacing: 2) {
+                    ForEach(AppSection.allCases, id: \.self) { section in
+                        Button {
+                            // Chosen again, it goes back to its start.
+                            if model.section == section { model.setPath([], of: section) } else { model.section = section }
+                            chosen()
+                        } label: {
+                            HStack(spacing: 12) {
+                                Image(systemName: section.symbol).font(.icon).frame(width: 20)
+                                Text(section.name)
+                                Spacer(minLength: 0)
+                            }
+                        }
+                        .buttonStyle(SidebarButton(isOn: model.section == section))
+                        .accessibilityAddTraits(model.section == section ? .isSelected : [])
+                    }
                 }
+                .padding(6)
+            }
         }
+        .frame(width: 232)
+        .background(palette.sidebar)
+    }
+}
+
+private struct SidebarButton: ButtonStyle {
+    let isOn: Bool
+
+    func makeBody(configuration: Configuration) -> some View { Look(isOn: isOn, configuration: configuration) }
+
+    private struct Look: View {
+        let isOn: Bool
+        let configuration: Configuration
+        @State private var isOver = false
+        @Environment(\.palette) private var palette
+
+        var body: some View {
+            configuration.label
+                .foregroundStyle(isOn ? palette.accentText : palette.text)
+                .padding(.horizontal, 12)
+                .frame(height: 54)
+                .background(isOn ? palette.accent.opacity(0.22) : palette.text.opacity(configuration.isPressed ? 0.1 : isOver ? 0.06 : 0), in: .rect(cornerRadius: 8))
+                .contentShape(.rect)
+                .onHover { isOver = $0 }
+        }
+    }
+}
+
+/// A section, or what is open over it.
+private struct SectionView: View {
+    let model: AppModel
+    let section: AppSection
+    let destination: Destination?
+
+    var body: some View {
+        // Each one starts anew: what it must keep is in the models.
+        if let destination { view(destination).id(destination) } else { root }
     }
 
     @ViewBuilder private var root: some View {
         switch section {
-        case .files: EmptyView()
         case .library: LibraryView(model: model, library: model.library)
         case .updates: UpdatesView(model: model, updates: model.updates)
         case .history: HistoryView(model: model, history: model.history)
         case .browse: SourcesView(model: model, sources: model.sources)
         case .downloads: DownloadsView(model: model, downloads: model.downloads)
+        case .files: FilesView(model: model)
+        case .settings: SettingsView(model: model)
         }
     }
 
     @ViewBuilder private func view(_ destination: Destination) -> some View {
         switch destination {
-        case .manga(let link): DetailsView(model: model, details: model.details(of: link)).navigationTitle(Text(verbatim: link.title))
-        case .source(let source, let search):
-            SourceView(model: model, list: model.list(of: source, search: search)).navigationTitle(Text(verbatim: source.name))
-        case .search(let text): SearchView(model: model, search: model.search(text)).navigationTitle(Text("Search: \(text)"))
+        case .manga(let link): DetailsView(model: model, details: model.details(of: link))
+        case .source(let source, let search): SourceView(model: model, list: model.list(of: source, search: search))
+        case .search(let text): SearchView(model: model, search: model.search(text))
         }
     }
 }
@@ -66,14 +141,11 @@ private struct FilesView: View {
     let model: AppModel
 
     var body: some View {
-        ContentUnavailableView {
-            Label("Open a comic", systemImage: "book")
-        } description: {
-            Text("Drop here a CBZ, CBR, CB7, CBT, PDF, image or folder of images.")
-        } actions: {
-            Button("Open…", action: model.chooseFile).prominent()
+        Page(model, Text("Files")) {
+            StatusPage("Open a comic", icon: "book", "Drop here a CBZ, CBR, CB7, CBT, PDF, image or folder of images.") {
+                Button("Open…", action: model.chooseFile).buttonStyle(PillButton(kind: .main))
+            }
         }
-        .navigationTitle(Text(verbatim: "Traçô"))
     }
 }
 
@@ -90,22 +162,36 @@ struct ServerGate<Content: View>: View {
     var body: some View {
         switch server.state {
         case .ready: content()
-        case .stopped: ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity).onAppear(perform: server.start)
-        case .stopping: ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+        case .stopped: LoadingPage().onAppear(perform: server.start)
+        case .stopping: LoadingPage()
         case .starting(let status, let fraction):
-            Group {
-                if let fraction {
-                    ProgressView(value: fraction) { Text(verbatim: status) } currentValueLabel: { Text(fraction, format: .percent.precision(.fractionLength(0))) }
-                        .frame(maxWidth: 320)
-                } else {
-                    ProgressView { Text(verbatim: status) }
-                }
-            }
-            .padding()
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            StartingView(status: status, fraction: fraction)
         case .failed(let title, let reason):
             FailureView(title: Text(verbatim: title), reason: reason, retry: server.start)
         }
+    }
+}
+
+/// The first screen of the Linux app.
+private struct StartingView: View {
+    let status: String
+    let fraction: Double?
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        VStack(spacing: 14) {
+            Image(.brand).resizable().frame(width: 112, height: 112).accessibilityHidden(true)
+            Text(verbatim: "Traçô").font(.system(size: 28, weight: .black)).tracking(2).foregroundStyle(palette.accentText)
+            Text(verbatim: status).multilineTextAlignment(.center)
+            if let fraction {
+                ProgressView(value: fraction).frame(maxWidth: 320)
+                Text(fraction, format: .percent.precision(.fractionLength(0))).font(.small.monospacedDigit()).foregroundStyle(.secondary)
+            } else {
+                ProgressView().controlSize(.small)
+            }
+        }
+        .padding(24)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 
@@ -115,12 +201,8 @@ struct FailureView: View {
     let retry: () -> Void
 
     var body: some View {
-        ContentUnavailableView {
-            Label { title } icon: { Image(systemName: "exclamationmark.triangle") }
-        } description: {
-            Text(verbatim: reason).textSelection(.enabled)
-        } actions: {
-            Button("Try again", action: retry).prominent()
+        StatusPage(title, icon: "exclamationmark.triangle", Text(verbatim: reason)) {
+            Button("Try again", action: retry).buttonStyle(PillButton(kind: .main))
         }
     }
 }
@@ -134,7 +216,7 @@ struct LoadedView<Content: View>: View {
     var body: some View {
         Group {
             switch loader.loading {
-            case .never, .loading: ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+            case .never, .loading: LoadingPage()
             case .failed(let reason): FailureView(reason: reason) { Task { await load() } }
             case .loaded: content
             }
@@ -146,23 +228,25 @@ struct LoadedView<Content: View>: View {
 extension AppSection {
     var name: LocalizedStringKey {
         switch self {
-        case .files: "Files"
         case .library: "Library"
         case .updates: "Updates"
         case .history: "History"
         case .browse: "Browse"
         case .downloads: "Downloads"
+        case .files: "Files"
+        case .settings: "Settings"
         }
     }
 
     var symbol: String {
         switch self {
-        case .files: "folder"
-        case .library: "books.vertical"
-        case .updates: "bell"
+        case .library: "square.grid.2x2.fill"
+        case .updates: "arrow.triangle.2.circlepath"
         case .history: "clock"
-        case .browse: "globe"
-        case .downloads: "arrow.down.circle"
+        case .browse: "magnifyingglass"
+        case .downloads: "arrow.down.to.line"
+        case .files: "folder"
+        case .settings: "gearshape.fill"
         }
     }
 }

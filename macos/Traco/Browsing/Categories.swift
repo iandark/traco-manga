@@ -7,47 +7,41 @@ struct ManageCategories: View {
     @State private var categories: [Category]?
     @State private var newName = ""
     @State private var failure: String?
-    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Categories").font(.headline)
-            HStack {
-                TextField("New category", text: $newName).onSubmit(create)
-                Button("Add", action: create).disabled(name(newName).isEmpty)
+        Dialog(title: Text("Categories"), width: 420) {
+            Box {
+                HStack(spacing: 8) {
+                    TextField("New category", text: $newName).textFieldStyle(.plain).onSubmit(create)
+                    IconButton("Add", "plus", isRound: true, action: create).disabled(name(newName).isEmpty)
+                }
+                .modifier(RowSpace())
             }
             if let categories {
-                List {
-                    ForEach(Array(categories.enumerated()), id: \.element.id) { index, category in row(category, index, categories.count) }
-                        .onMove { from, to in
-                            guard let from = from.first else { return }
-                            move(categories[from], to: to > from ? to : to + 1)
-                        }
+                if categories.isEmpty { Text("No categories yet.").foregroundStyle(.secondary).frame(maxWidth: .infinity) } else {
+                    ScrollView {
+                        Box { ForEach(Array(categories.enumerated()), id: \.element.id) { index, category in row(category, index, categories.count) } }
+                    }
+                    .frame(maxHeight: 320).fixedSize(horizontal: false, vertical: true)
                 }
-                .frame(height: 240)
-                .overlay { if categories.isEmpty { Text("No categories yet.").foregroundStyle(.secondary) } }
             } else {
-                ProgressView().frame(maxWidth: .infinity, minHeight: 240)
+                ProgressView().frame(maxWidth: .infinity, minHeight: 60)
             }
             Text("Manga without a category appear under “Uncategorized”. Deleting a category does not remove its manga from the library.")
-                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                .font(.small).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             FailureText(failure: failure)
-            Button("Close") { dismiss() }.keyboardShortcut(.cancelAction).frame(maxWidth: .infinity, alignment: .trailing)
         }
-        .padding()
-        .frame(width: 420)
         .task { await load() }
     }
 
     private func row(_ category: Category, _ index: Int, _ count: Int) -> some View {
-        HStack {
+        HStack(spacing: 2) {
             CategoryName(name: category.name) { new in change { try await api.renameCategory(category.id, new) } }
-            Button("Move up", systemImage: "chevron.up") { move(category, to: index) }.disabled(index == 0)
-            Button("Move down", systemImage: "chevron.down") { move(category, to: index + 2) }.disabled(index == count - 1)
-            Button("Delete category", systemImage: "trash") { change { try await api.deleteCategory(category.id) } }
+            IconButton("Move up", "chevron.up", isRound: true) { move(category, to: index) }.disabled(index == 0)
+            IconButton("Move down", "chevron.down", isRound: true) { move(category, to: index + 2) }.disabled(index == count - 1)
+            IconButton("Delete category", "trash", isRound: true) { change { try await api.deleteCategory(category.id) } }
         }
-        .labelStyle(.iconOnly)
-        .buttonStyle(.borderless)
+        .modifier(RowSpace())
     }
 
     private func name(_ text: String) -> String { text.trimmingCharacters(in: .whitespaces) }
@@ -84,7 +78,7 @@ private struct CategoryName: View {
     @FocusState private var isFocused: Bool
 
     var body: some View {
-        TextField("Name", text: $text).labelsHidden().focused($isFocused)
+        TextField("Name", text: $text).labelsHidden().textFieldStyle(.plain).focused($isFocused)
             .onChange(of: name, initial: true) { text = name }
             .onSubmit(save)
             .onChange(of: isFocused) { if !isFocused { save() } }
@@ -109,29 +103,30 @@ struct ChooseCategories: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Manga categories").font(.headline)
+        Dialog(title: Text("Manga categories"), width: 380) {
             if let categories {
-                List(categories) { category in
-                    Toggle(isOn: Binding { chosen.contains(category.id) } set: { isOn in
-                        if isOn { chosen.insert(category.id) } else { chosen.remove(category.id) }
-                    }) { Text(verbatim: category.name) }
+                if categories.isEmpty { Text("No categories yet.").foregroundStyle(.secondary).frame(maxWidth: .infinity) } else {
+                    ScrollView {
+                        Box {
+                            ForEach(categories) { category in
+                                Toggle(isOn: Binding { chosen.contains(category.id) } set: { isOn in
+                                    if isOn { chosen.insert(category.id) } else { chosen.remove(category.id) }
+                                }) { RowText(title: Text(verbatim: category.name)).padding(.leading, 6).contentShape(.rect) }
+                                    .toggleStyle(.checkbox).modifier(RowSpace())
+                            }
+                        }
+                    }
+                    .frame(maxHeight: 320).fixedSize(horizontal: false, vertical: true)
                 }
-                .frame(height: 220)
-                .overlay { if categories.isEmpty { Text("No categories yet.").foregroundStyle(.secondary) } }
             } else {
-                ProgressView().frame(maxWidth: .infinity, minHeight: 220)
+                ProgressView().frame(maxWidth: .infinity, minHeight: 60)
             }
             FailureText(failure: failure)
-            HStack {
-                Button("Manage categories…") { manages = true }
-                Spacer()
-                Button("Cancel", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
-                Button("Save", action: save).keyboardShortcut(.defaultAction).disabled(categories == nil)
+            VStack(spacing: 8) {
+                Button("Manage categories…") { manages = true }.buttonStyle(PillButton(kind: .flat, isSmall: true, fills: true))
+                Button("Save", action: save).buttonStyle(PillButton(kind: .main, fills: true)).keyboardShortcut(.defaultAction).disabled(categories == nil)
             }
         }
-        .padding()
-        .frame(width: 420)
         .task { await load() }
         .sheet(isPresented: $manages) {
             ManageCategories(api: api) {
@@ -166,8 +161,9 @@ struct ChooseCategories: View {
 
 struct FailureText: View {
     let failure: String?
+    @Environment(\.palette) private var palette
 
     var body: some View {
-        if let failure { Text(verbatim: failure).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true) }
+        if let failure { Text(verbatim: failure).foregroundStyle(palette.red).textSelection(.enabled).fixedSize(horizontal: false, vertical: true) }
     }
 }

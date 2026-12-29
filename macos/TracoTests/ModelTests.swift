@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import Testing
 @testable import Traco
 
@@ -556,8 +556,39 @@ import Testing
         #expect(reason(CocoaError(.fileNoSuchFile)) == Traco.DecoderError.damaged.text)
     }
 
+    /// The settings are a section, but the app opens again where it was before them.
+    @Test func theSettingsAreNotWhereTheAppOpens() async throws {
+        let model = try await app()
+        model.section = .history
+        model.section = .settings
+        #expect(model.preferences.section == .history)
+        model.section = .downloads
+        #expect(model.preferences.section == .downloads)
+    }
+
+    @Test func backLeavesOneScreenAtATime() async throws {
+        let model = try await app()
+        let first = Destination.manga(MangaLink(id: 1, title: "A")), second = Destination.search("b")
+        model.open(first)
+        model.open(second)
+        model.back()
+        #expect(model.path(of: .library) == [first])
+        model.back()
+        model.back()
+        #expect(model.path(of: .library).isEmpty)
+    }
+
     @Test func themesHaveTheirColors() {
-        #expect(Palette.Name.allCases.filter { $0.colors == nil } == [.system])
+        func window(_ palette: Palette, _ appearance: NSAppearance.Name) -> NSColor? {
+            var color: NSColor?
+            NSAppearance(named: appearance)?.performAsCurrentDrawingAppearance { color = palette.window.usingColorSpace(.sRGB) }
+            return color
+        }
+        // Light and dark, of each theme, each its own.
+        let windows = Palette.Name.allCases.flatMap { [window($0.colors, .aqua), window($0.colors, .darkAqua)] }
+        #expect(Set(windows).count == 2 * Palette.Name.allCases.count && !windows.contains(nil))
+        // The pages have the same behind them in every one.
+        #expect(Palette.Name.allCases.allSatisfy { window($0.colors.forReader, .aqua) == window($0.colors.forReader, .darkAqua) })
         #expect(Language.name("all") != "all" && Language.name("fr").first?.isUppercase == true && Language.name("zz-nothing") != "")
         #expect(Language.initial.contains("en"))
     }

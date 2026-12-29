@@ -48,7 +48,9 @@ enum Loading {
 @MainActor @Observable final class LibraryModel: Loader {
     enum Filter: Hashable { case all, uncategorized, category(Int) }
 
-    private(set) var content = Library(categories: [], mangas: [])
+    private(set) var content = Library(categories: [], mangas: []) { didSet { ids = Set(content.mangas.map(\.id)) } }
+    /// Whether a result of a source is in the library: each card asks.
+    private(set) var ids: Set<Int> = []
     var search = ""
     var isSearching = false
     var filter = Filter.all
@@ -71,9 +73,6 @@ enum Loading {
             + content.categories.map { (.category($0.id), $0.name, count(.category($0.id))) }
             + (uncategorized > 0 ? [(.uncategorized, String(localized: "Uncategorized"), uncategorized)] : [])
     }
-
-    /// Whether a result of a source is in the library.
-    var ids: Set<Int> { Set(content.mangas.map(\.id)) }
 
     private func count(_ filter: Filter) -> Int { content.mangas.count { matches($0, filter) } }
 

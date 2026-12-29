@@ -65,6 +65,7 @@ import IOSurface
     @ObservationIgnored var pointerOverBar = false
     @ObservationIgnored private var barTimer: Task<Void, Never>?
     let notices = Notices()
+    var title: String { chapter.map { "\($0.manga.title) – \(book.title)" } ?? book.title }
 
     /// A file or folder, by its path, or a chapter of the server with this key.
     init(book: Book, path: String = "", chapter: ChapterReading? = nil, server: String = "", preferences: Preferences,
@@ -227,8 +228,17 @@ import IOSurface
         preferences.direction = direction
     }
 
-    func cycleMode() { mode = ReadingMode.allCases.after(mode) }
-    func cycleFit() { if mode != .webtoon { fit = PageFit.allCases.after(fit) } }
+    /// The bar tells which one it is now.
+    func cycleMode() {
+        mode = ReadingMode.allCases.after(mode)
+        showBar()
+    }
+
+    func cycleFit() {
+        guard mode != .webtoon else { return }
+        fit = PageFit.allCases.after(fit)
+        showBar()
+    }
 
     func zoom(to width: Double) {
         guard mode == .webtoon else { return }

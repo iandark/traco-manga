@@ -2,33 +2,67 @@ import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
 
+/// One page, as in Linux. The ones of the app need no server, and do not start it.
 struct SettingsView: View {
     let model: AppModel
-    @AppStorage(Palette.key) private var palette = Palette.Name.system
 
     var body: some View {
-        TabView {
-            Tab("General", systemImage: "gearshape") { GeneralSettings(model: model).frame(height: 420) }
-            Tab("Library", systemImage: "books.vertical") {
-                ServerGate(model.server) { LibrarySettings(settings: model.serverSettings) }.frame(height: 560)
-            }
-            Tab("Tracking", systemImage: "arrow.triangle.2.circlepath") {
-                ServerGate(model.server) { if let api = model.server.api { TrackingSettings(api: api, notices: model.notices) } }.frame(height: 480)
-            }
-            Tab("Backup", systemImage: "externaldrive") {
-                ServerGate(model.server) { BackupSettings(backup: model.backup) }.frame(height: 260)
+        Page(model, Text("Settings")) {
+            ScrollView {
+                VStack(spacing: 24) {
+                    Appearance()
+                    ServerChoice(model: model)
+                    switch model.server.state {
+                    case .ready:
+                        LibrarySettings(settings: model.serverSettings)
+                        if let api = model.server.api { TrackingSettings(api: api, notices: model.notices) }
+                        BackupSettings(backup: model.backup)
+                    case .stopped:
+                        Box {
+                            Row("Library, downloads, tracking and backup", "These settings are kept by the server.") {
+                                Button("Start the server", action: model.server.start).buttonStyle(PillButton(kind: .main, isSmall: true))
+                            }
+                        }
+                    case .starting(let status, _):
+                        Box { Row(Text(verbatim: status)) { ProgressView().controlSize(.small) } }
+                    case .stopping:
+                        ProgressView().controlSize(.small)
+                    case .failed(let title, let reason):
+                        Box {
+                            Row(Text(verbatim: title), Text(verbatim: reason)) {
+                                Button("Try again", action: model.server.start).buttonStyle(PillButton(kind: .main, isSmall: true))
+                            }
+                        }
+                    }
+                    BoxGroup("About") {
+                        Row(Text(verbatim: "Traçô"), Text(verbatim: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")) {}
+                        if !model.serverSettings.version.isEmpty { Row(Text(verbatim: "Suwayomi-Server"), Text(verbatim: model.serverSettings.version)) {} }
+                    }
+                }
+                .clamped(600)
+                .padding(.vertical, 24)
             }
         }
-        .frame(width: 500)
-        .overlay(alignment: .bottom) { NoticeView(notices: model.notices).padding() }
-        .tint(palette.colors?.accent)
     }
 }
 
-private struct GeneralSettings: View {
-    let model: AppModel
-    @AppStorage(Preferences.themeKey) private var theme = Theme.system
+private struct Appearance: View {
+    @AppStorage(Preferences.themeKey) private var theme = Preferences.initialTheme
     @AppStorage(Palette.key) private var palette = Palette.Name.system
+
+    var body: some View {
+        BoxGroup("Appearance") {
+            PickerRow("Style", "Light or dark", value: $theme) { ForEach(Theme.allCases, id: \.self) { Text($0.name) } }
+            PickerRow("Theme", "Interface colors, in the current style's variant", value: $palette) {
+                ForEach(Palette.Name.allCases, id: \.self) { Text($0.title) }
+            }
+        }
+    }
+}
+
+/// Where the library is.
+private struct ServerChoice: View {
+    let model: AppModel
     @State private var isOther = false
     @State private var url = ""
     @State private var user = ""
@@ -38,31 +72,24 @@ private struct GeneralSettings: View {
     @State private var isApplying = false
 
     var body: some View {
-        Form {
-            Section("Appearance") {
-                Picker("Style", selection: $theme) { ForEach(Theme.allCases, id: \.self) { Text($0.name) } }
-                Picker("Theme", selection: $palette) { ForEach(Palette.Name.allCases, id: \.self) { Text($0.title) } }
+        BoxGroup("Server") {
+            PickerRow("Library from", value: $isOther) {
+                Text("This Mac").tag(false)
+                Text("Another Suwayomi server").tag(true)
             }
-            Section("Server") {
-                Picker("Library from", selection: $isOther) {
-                    Text("This Mac").tag(false)
-                    Text("Another Suwayomi server").tag(true)
-                }
-                .pickerStyle(.radioGroup)
-                if isOther {
-                    TextField("Address", text: $url, prompt: Text(verbatim: "https://"))
-                    TextField("User", text: $user)
-                    SecureField("Password", text: $password)
-                } else if let folder = model.server.dataFolder {
-                    LabeledContent("Data folder") { Button("Show in Finder") { NSWorkspace.shared.open(folder) } }
-                }
-                FailureText(failure: failure)
-                if isOther || model.server.address != nil {
-                    Button("Use this server", action: apply).disabled(isApplying || !isChanged)
-                }
+            if isOther {
+                FieldRow(name: "Address", text: $url, prompt: "https://")
+                FieldRow(name: "User", text: $user)
+                FieldRow(name: "Password", text: $password, isSecret: true)
+            } else if let folder = model.server.dataFolder {
+                ActionRow("Data folder", "Show in Finder", icon: "folder") { NSWorkspace.shared.open(folder) }
+            }
+            if failure != nil { FailureText(failure: failure).modifier(RowSpace()) }
+            if isOther || model.server.address != nil {
+                Button("Use this server", action: apply).buttonStyle(PillButton(kind: .main, isSmall: true)).disabled(isApplying || !isChanged)
+                    .frame(maxWidth: .infinity, alignment: .trailing).modifier(RowSpace())
             }
         }
-        .formStyle(.grouped)
         .onAppear(perform: show)
     }
 
@@ -106,47 +133,38 @@ private struct LibrarySettings: View {
     ]
 
     var body: some View {
-        LoadedView(loader: settings, load: settings.load) {
-            if let values = settings.values { form(values) }
+        Group {
+            switch settings.loading {
+            case .never, .loading: ProgressView().controlSize(.small)
+            case .failed(let reason): Box { Row(Text("Could not load"), Text(verbatim: reason)) { Button("Try again") { Task { await settings.load() } }.buttonStyle(PillButton(isSmall: true)) } }
+            case .loaded: if let values = settings.values { groups(values) }
+            }
         }
+        .task { await settings.load() }
     }
 
-    private func form(_ values: ServerSettings) -> some View {
-        Form {
-            Section {
-                toggle("Skip manga with unread chapters", "Does not check for new chapters while there are some left to read", \.excludeUnreadChapters, "excludeUnreadChapters")
-                toggle("Skip manga you haven't started", "Manga of which you have not read any chapter yet", \.excludeNotStarted, "excludeNotStarted")
-                toggle("Skip completed manga", "Titles with “Completed” status on the source", \.excludeCompleted, "excludeCompleted")
-                Picker("Automatic update", selection: Binding {
-                    // The nearest, if it was changed elsewhere.
-                    Self.intervals.map(\.hours).min { abs($0 - values.globalUpdateInterval) < abs($1 - values.globalUpdateInterval) } ?? 0
-                } set: { settings.set(\.globalUpdateInterval, "globalUpdateInterval", $0) }) {
-                    ForEach(Self.intervals, id: \.hours) { Text($0.name).tag($0.hours) }
-                }
-                toggle("Update covers and details", "Along with the chapters (slower)", \.updateMangas, "updateMangas")
-            } header: {
-                Text("Library update")
-                Text("These apply to the refresh button and to the automatic update.")
+    @ViewBuilder private func groups(_ values: ServerSettings) -> some View {
+        BoxGroup("Library update", "These apply to the refresh button and to the automatic update.") {
+            toggle("Skip manga with unread chapters", "Does not check for new chapters while there are some left to read", \.excludeUnreadChapters, "excludeUnreadChapters")
+            toggle("Skip manga you haven't started", "Manga of which you have not read any chapter yet", \.excludeNotStarted, "excludeNotStarted")
+            toggle("Skip completed manga", "Titles with “Completed” status on the source", \.excludeCompleted, "excludeCompleted")
+            PickerRow("Automatic update", value: Binding {
+                // The nearest, if it was changed elsewhere.
+                Self.intervals.map(\.hours).min { abs($0 - values.globalUpdateInterval) < abs($1 - values.globalUpdateInterval) } ?? 0
+            } set: { settings.set(\.globalUpdateInterval, "globalUpdateInterval", $0) }) {
+                ForEach(Self.intervals, id: \.hours) { Text($0.name).tag($0.hours) }
             }
-            Section("Downloads") {
-                toggle("Download new chapters", "When an update finds new chapters", \.autoDownloadNewChapters, "autoDownloadNewChapters")
-                toggle("Save as CBZ", "One file per chapter instead of a folder of images", \.downloadAsCbz, "downloadAsCbz")
-            }
-            Section {
-                LabeledContent { Text(verbatim: settings.version) } label: { Text(verbatim: "Suwayomi-Server") }
-                FailureText(failure: settings.failure)
-            }
+            toggle("Update covers and details", "Along with the chapters (slower)", \.updateMangas, "updateMangas")
         }
-        .formStyle(.grouped)
+        BoxGroup("Downloads") {
+            toggle("Download new chapters", "When an update finds new chapters", \.autoDownloadNewChapters, "autoDownloadNewChapters")
+            toggle("Save as CBZ", "One file per chapter instead of a folder of images", \.downloadAsCbz, "downloadAsCbz")
+        }
+        FailureText(failure: settings.failure)
     }
 
     private func toggle(_ title: LocalizedStringKey, _ subtitle: LocalizedStringKey, _ path: WritableKeyPath<ServerSettings, Bool>, _ key: String) -> some View {
-        Toggle(isOn: Binding { settings.values?[keyPath: path] ?? false } set: { settings.set(path, key, $0) }) {
-            Text(title)
-            Text(subtitle)
-        }
-        // With two texts, the switch itself is left without a name.
-        .accessibilityLabel(Text(title))
+        SwitchRow(title, subtitle, isOn: Binding { settings.values?[keyPath: path] ?? false } set: { settings.set(path, key, $0) })
     }
 }
 
@@ -154,27 +172,23 @@ private struct BackupSettings: View {
     let backup: BackupModel
 
     var body: some View {
-        Form {
-            LabeledContent {
-                Button("Restore…") { Task { await backup.start() } }.disabled(backup.isBusy)
-            } label: {
-                Text("Restore backup")
-                Text("A .tachibk file from Mihon, Tachiyomi or Suwayomi")
-            }
+        BoxGroup("Backup") {
+            ActionRow("Restore backup", "A .tachibk file from Mihon, Tachiyomi or Suwayomi", icon: "folder") { Task { await backup.start() } }.disabled(backup.isBusy)
             switch backup.state {
             case .restoring(let step, let fraction):
-                if let fraction { ProgressView(value: fraction) { Text(verbatim: step) } } else { ProgressView { Text(verbatim: step) }.progressViewStyle(.linear) }
-            case .checking: ProgressView().controlSize(.small)
+                VStack(alignment: .leading) {
+                    Text(verbatim: step).font(.small)
+                    if let fraction { ProgressView(value: fraction) } else { ProgressView().progressViewStyle(.linear) }
+                }
+                .modifier(RowSpace())
+            case .checking: ProgressView().controlSize(.small).modifier(RowSpace())
             default: EmptyView()
             }
-            LabeledContent {
-                Button("Create…") { if let url = BackupPanels.save() { Task { await backup.create(at: url) } } }.disabled(backup.isCreating)
-            } label: {
-                Text("Create backup")
-                Text("Library, categories, progress, history and tracking")
+            ActionRow("Create backup", "Library, categories, progress, history and tracking", icon: "square.and.arrow.down") {
+                if let url = BackupPanels.save() { Task { await backup.create(at: url) } }
             }
+            .disabled(backup.isCreating)
         }
-        .formStyle(.grouped)
         .alert("Restore backup", isPresented: isUnsure) {
             Button("Restore anyway", role: .destructive) { Task { await backup.startAnyway() } }
             Button("Cancel", role: .cancel, action: backup.cancel)

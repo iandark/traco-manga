@@ -8,83 +8,82 @@ struct SourcesView: View {
     @State private var managesStores = false
 
     var body: some View {
-        Group {
-            switch sources.tab {
-            case .sources:
-                LoadedView(loader: sources, load: sources.load) { list }
-                    .searchable(text: $sources.search, isPresented: $sources.isSearching, prompt: "Search all sources")
-                    .onSubmit(of: .search, model.searchSources)
-            case .extensions:
-                ExtensionsView(model: model, sources: sources, extensions: sources.extensions, managesStores: $managesStores)
+        Page(model: model) {
+            HStack(spacing: 4) {
+                tab("Sources", "magnifyingglass", .sources)
+                tab("Extensions", "puzzlepiece.extension.fill", .extensions)
             }
-        }
-        .toolbar {
-            Picker("Section", selection: $sources.tab) {
-                Text("Sources").tag(SourcesModel.Tab.sources)
-                Text("Extensions").tag(SourcesModel.Tab.extensions)
+        } buttons: {
+            SearchField(prompt: "Search all sources", text: $sources.search, isAsked: sources.tab == .sources ? $sources.isSearching : .constant(false),
+                        submit: model.searchSources)
+                .frame(minWidth: 110, idealWidth: 280, maxWidth: 280)
+            IconButton("18+ content and languages", "sidebar.right", isOn: showsOptions) { showsOptions.toggle() }
+        } content: {
+            ServerGate(model.server) {
+                SidePanel(isShown: showsOptions) {
+                    switch sources.tab {
+                    case .sources: LoadedView(loader: sources, load: sources.load) { list }
+                    case .extensions: ExtensionsView(model: model, sources: sources, extensions: sources.extensions, managesStores: $managesStores)
+                    }
+                } options: {
+                    SourceOptions(sources: sources)
+                }
+                // For the results that are in it.
+                .task { if case .never = model.library.loading { await model.library.load() } }
             }
-            .pickerStyle(.segmented)
-            if sources.tab == .extensions {
-                Button("Check the repositories for updates", systemImage: "arrow.clockwise", action: model.refresh)
-                    .help("Check the repositories for updates").disabled(sources.extensions.isRefreshing)
-                Button("Repositories", systemImage: "shippingbox") { managesStores = true }.help("Repositories")
-            }
-            Button("18+ content and languages", systemImage: "line.3.horizontal.decrease.circle") { showsOptions.toggle() }
-                .help("18+ content and languages")
-                .popover(isPresented: $showsOptions, arrowEdge: .bottom) { SourceOptions(sources: sources) }
         }
         .sheet(isPresented: $managesStores) { ManageStores(extensions: sources.extensions) { await sources.load() } }
-        // For the results that are in it.
-        .task { if case .never = model.library.loading { await model.library.load() } }
+    }
+
+    private func tab(_ name: LocalizedStringKey, _ icon: String, _ tab: SourcesModel.Tab) -> some View {
+        Button { sources.tab = tab } label: { Label(name, systemImage: icon).font(.strong).padding(.horizontal, 12) }
+            .buttonStyle(FlatButton(isOn: sources.tab == tab)).accessibilityAddTraits(sources.tab == tab ? .isSelected : [])
     }
 
     private var list: some View {
-        List {
-            ForEach(sources.groups, id: \.language) { group in
-                Section { ForEach(group.sources, content: row) } header: { Text(verbatim: group.language) }
-            }
-            if sources.groups.allSatisfy({ $0.sources.allSatisfy(\.isLocal) }) {
-                ContentUnavailableView {
-                    Label("No sources", systemImage: "puzzlepiece.extension")
-                } description: {
-                    Text("Install extensions to get sources to read from.")
-                } actions: {
-                    Button("View extensions") { sources.tab = .extensions }.prominent()
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 18) {
+                ForEach(sources.groups, id: \.language) { group in
+                    BoxGroup(Text(verbatim: group.language)) { ForEach(group.sources, content: row) }
                 }
-                .listRowSeparator(.hidden)
+                if sources.groups.allSatisfy({ $0.sources.allSatisfy(\.isLocal) }) {
+                    StatusPage("No sources", icon: "puzzlepiece.extension.fill", "Install extensions to get sources to read from.") {
+                        Button("View extensions") { sources.tab = .extensions }.buttonStyle(PillButton(kind: .main))
+                    }
+                }
             }
+            .clamped(860)
+            .padding(.top, 18)
+            .padding(.bottom, 24)
         }
     }
 
     private func row(_ source: Source) -> some View {
-        HStack {
+        HStack(spacing: 0) {
             Button { model.open(.source(source, search: "")) } label: {
-                HStack {
+                HStack(spacing: 12) {
                     IconView(path: source.iconUrl, api: model.server.api, size: 32)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: source.name)
-                        if source.supportsLatest { Text("Popular and latest").font(.caption).foregroundStyle(.secondary) }
-                    }
-                    Spacer()
+                    RowText(title: Text(verbatim: source.name), details: source.supportsLatest ? Text("Popular and latest") : nil)
                     if source.isNsfw { AdultTag() }
+                    Image(systemName: "chevron.right").font(.icon)
                 }
-                .contentShape(.rect)
+                .modifier(RowSpace())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(RowButton())
             // Where the files of the local source go. The one of another server is not in this computer.
             if source.isLocal, let folder = model.server.localFolder {
-                Button("Show in Finder", systemImage: "folder") { NSWorkspace.shared.open(folder) }
-                    .labelStyle(.iconOnly).buttonStyle(.borderless).help("Show in Finder")
+                IconButton("Show in Finder", "folder") { NSWorkspace.shared.open(folder) }.padding(.trailing, 8)
             }
         }
-        .padding(.vertical, 2)
     }
 }
 
 struct AdultTag: View {
+    @Environment(\.palette) private var palette
+
     var body: some View {
-        Text(verbatim: "18+").font(.caption.bold()).foregroundStyle(.red).padding(.horizontal, 6).padding(.vertical, 1)
-            .overlay { Capsule().stroke(.red.opacity(0.6)) }
+        Text(verbatim: "18+").font(.system(size: 11, weight: .heavy)).foregroundStyle(palette.red).padding(.horizontal, 6).padding(.vertical, 1)
+            .background(palette.red.opacity(0.18), in: .rect(cornerRadius: 6))
     }
 }
 
@@ -94,28 +93,15 @@ private struct SourceOptions: View {
     @State private var languages: [String] = []
 
     var body: some View {
-        Form {
-            Section {
-                Toggle(isOn: $sources.showsAdult) {
-                    Text("Show 18+ content")
-                    Text("Sources and extensions marked as 18+")
-                }
-            }
-            Section {
-                ForEach(languages, id: \.self) { language in
-                    Toggle(isOn: Binding { sources.languages.contains(language) } set: { isOn in
-                        if isOn { sources.languages.insert(language) } else { sources.languages.remove(language) }
-                    }) { Text(verbatim: Language.name(language)) }
-                }
-            } header: {
-                Text("Languages")
-                Text("Of the sources and extensions shown")
+        BoxGroup("Display") { SwitchRow("Show 18+ content", "Sources and extensions marked as 18+", isOn: $sources.showsAdult) }
+        BoxGroup("Languages", "Of the sources and extensions shown") {
+            ForEach(languages, id: \.self) { language in
+                Toggle(isOn: Binding { sources.languages.contains(language) } set: { isOn in
+                    if isOn { sources.languages.insert(language) } else { sources.languages.remove(language) }
+                }) { RowText(title: Text(verbatim: Language.name(language))) }
+                    .toggleStyle(.switch).modifier(RowSpace())
             }
         }
-        .toggleStyle(.switch)
-        .controlSize(.small)
-        .formStyle(.grouped)
-        .frame(width: 320, height: 420)
         .onAppear { languages = sources.knownLanguages }
     }
 }
@@ -127,48 +113,55 @@ private struct ExtensionsView: View {
     @Binding var managesStores: Bool
 
     var body: some View {
-        LoadedView(loader: extensions, load: extensions.load) {
-            let groups = extensions.groups { sources.isEnabled($0.lang) && (sources.showsAdult || !$0.isNsfw) }
-            if extensions.stores.isEmpty, extensions.extensions.isEmpty {
-                ContentUnavailableView {
-                    Label("No repositories", systemImage: "shippingbox")
-                } description: {
-                    Text("Extensions come from repositories maintained by the community. Add a repository's index URL to get started.")
-                } actions: {
-                    Button("Add repository") { managesStores = true }.prominent()
-                }
-            } else if groups.isEmpty {
-                ContentUnavailableView("No extensions", systemImage: "magnifyingglass",
-                                       description: Text("Nothing matches the filter or the chosen languages."))
-            } else {
-                List {
-                    ForEach(groups, id: \.name) { group in
-                        Section { ForEach(group.extensions, content: row) } header: { Text(verbatim: "\(group.name) · \(group.extensions.count)") }
+        VStack(spacing: 0) {
+            HStack(spacing: 8) {
+                SearchField(prompt: "Filter extensions", text: $extensions.filter, isAsked: Bindable(sources).isSearching)
+                IconButton("Check the repositories for updates", "arrow.clockwise", action: model.refresh).disabled(extensions.isRefreshing)
+                Button("Repositories") { managesStores = true }.buttonStyle(PillButton(isSmall: true))
+            }
+            .padding(EdgeInsets(top: 12, leading: 16, bottom: 6, trailing: 16))
+            LoadedView(loader: extensions, load: extensions.load) {
+                let groups = extensions.groups { sources.isEnabled($0.lang) && (sources.showsAdult || !$0.isNsfw) }
+                if extensions.stores.isEmpty, extensions.extensions.isEmpty {
+                    StatusPage("No repositories", icon: "puzzlepiece.extension.fill",
+                               "Extensions come from repositories maintained by the community. Add a repository's index URL to get started.") {
+                        Button("Add repository") { managesStores = true }.buttonStyle(PillButton(kind: .main))
                     }
+                } else if groups.isEmpty {
+                    StatusPage("No extensions", icon: "magnifyingglass", "Nothing matches the filter or the chosen languages.")
+                } else {
+                    List {
+                        ForEach(groups, id: \.name) { group in
+                            Text(verbatim: "\(group.name) · \(group.extensions.count)").font(.strong).accessibilityAddTraits(.isHeader)
+                                .padding(EdgeInsets(top: 18, leading: 10, bottom: 6, trailing: 10)).frame(maxWidth: .infinity, alignment: .leading)
+                                .clamped(860).bareRow()
+                            ForEach(group.extensions) { row($0).clamped(860).bareRow() }
+                        }
+                    }
+                    .bare()
                 }
             }
         }
-        .searchable(text: $extensions.filter, isPresented: Bindable(sources).isSearching, prompt: "Filter extensions")
     }
 
     private func row(_ item: Extension) -> some View {
-        HStack {
+        HStack(spacing: 12) {
             IconView(path: item.iconUrl, api: model.server.api, size: 36)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: item.name)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(verbatim: item.name).font(.strong).lineLimit(1)
                 Text(verbatim: "\(Language.name(item.lang)) · v\(item.versionName)" + (item.isObsolete ? " · " + String(localized: "obsolete") : ""))
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.small).foregroundStyle(.secondary)
             }
             Spacer()
             if item.isNsfw { AdultTag() }
             if extensions.busy.contains(item.id) { ProgressView().controlSize(.small) } else if item.isInstalled {
-                if item.hasUpdate { Button("Update") { change(item, .update) } }
-                Button("Remove") { change(item, .uninstall) }
+                if item.hasUpdate { Button("Update") { change(item, .update) }.buttonStyle(PillButton(kind: .main, isSmall: true)) }
+                Button("Remove") { change(item, .uninstall) }.buttonStyle(PillButton(kind: .flat, isSmall: true))
             } else {
-                Button("Install") { change(item, .install) }
+                Button("Install") { change(item, .install) }.buttonStyle(PillButton(kind: .main, isSmall: true))
             }
         }
-        .padding(.vertical, 2)
+        .padding(.horizontal, 10).padding(.vertical, 8)
     }
 
     private func change(_ item: Extension, _ action: ExtensionAction) {
@@ -183,35 +176,34 @@ private struct ManageStores: View {
     @State private var address = ""
     @State private var failure: String?
     @State private var isChanging = false
-    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Repositories").font(.headline)
-            HStack {
-                TextField("Repository index URL", text: $address).onSubmit(add)
-                if isChanging { ProgressView().controlSize(.small) }
-                Button("Add", action: add).disabled(isChanging || text.isEmpty)
+        Dialog(title: Text("Repositories"), width: 520) {
+            Box {
+                HStack(spacing: 8) {
+                    TextField("Repository index URL", text: $address).textFieldStyle(.plain).onSubmit(add)
+                    if isChanging { ProgressView().controlSize(.small) }
+                    IconButton("Add", "plus", isRound: true, action: add).disabled(isChanging || text.isEmpty)
+                }
+                .modifier(RowSpace())
             }
             Text("Use the index URL published by the repository (it ends in index.min.json or index.pb).")
-                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            List(extensions.stores) { store in
-                HStack {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: store.name ?? String(localized: "Repository"))
-                        Text(verbatim: store.indexUrl).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
-                    }
-                    Spacer()
-                    Button("Remove repository", systemImage: "trash") { change(store.indexUrl, adding: false) }
-                        .labelStyle(.iconOnly).buttonStyle(.borderless).help("Remove repository").disabled(isChanging)
-                }
-            }
-            .frame(height: 180)
+                .font(.small).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             FailureText(failure: failure)
-            Button("Close") { dismiss() }.keyboardShortcut(.cancelAction).frame(maxWidth: .infinity, alignment: .trailing)
+            if !extensions.stores.isEmpty {
+                ScrollView {
+                    Box {
+                        ForEach(extensions.stores) { store in
+                            Row(Text(verbatim: store.name ?? String(localized: "Repository")), Text(verbatim: store.indexUrl)) {
+                                IconButton("Remove repository", "trash", isRound: true) { change(store.indexUrl, adding: false) }.disabled(isChanging)
+                            }
+                            .textSelection(.enabled)
+                        }
+                    }
+                }
+                .frame(maxHeight: 260).fixedSize(horizontal: false, vertical: true)
+            }
         }
-        .padding()
-        .frame(width: 520)
     }
 
     private var text: String { address.trimmingCharacters(in: .whitespaces) }

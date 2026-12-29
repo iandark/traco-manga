@@ -6,21 +6,16 @@ struct HistoryView: View {
     @State private var asksToClear = false
 
     var body: some View {
-        LoadedView(loader: history, load: history.load) {
-            if history.entries.isEmpty {
-                ContentUnavailableView("No history", systemImage: "clock", description: Text("Chapters you open appear here."))
-            } else {
-                List {
-                    ForEach(history.days, id: \.day) { day in
-                        Section { ForEach(day.entries, content: row) } header: { Text(verbatim: relativeDay(day.day)) }
+        Page(model, Text("History")) {
+            IconButton("Clear history", "trash") { asksToClear = true }.disabled(history.entries.isEmpty)
+        } content: {
+            ServerGate(model.server) {
+                LoadedView(loader: history, load: history.load) {
+                    if history.entries.isEmpty { StatusPage("No history", icon: "clock", "Chapters you open appear here.") } else {
+                        DayList(days: history.days, scrolled: $history.scrolled, row: row)
                     }
                 }
-                .scrollPosition(id: $history.scrolled)
             }
-        }
-        .toolbar {
-            Button("Reload", systemImage: "arrow.clockwise", action: model.refresh).help("Reload  (⌘R)")
-            Button("Clear history", systemImage: "trash") { asksToClear = true }.help("Clear history").disabled(history.entries.isEmpty)
         }
         .confirmationDialog("Clear history?", isPresented: $asksToClear) {
             Button("Clear", role: .destructive, action: history.removeAll)
@@ -30,16 +25,14 @@ struct HistoryView: View {
     }
 
     private func row(_ entry: HistoryEntry) -> some View {
-        HStack {
-            Button { model.read(entry.chapter, of: entry.manga) } label: {
-                MangaRow(title: entry.manga.title, subtitle: subtitle(entry), cover: entry.manga.cover, api: model.server.api)
-            }
-            .buttonStyle(.plain)
-            .help("Continue reading")
-            Button("Open manga", systemImage: "info.circle") { open(entry) }.labelStyle(.iconOnly).buttonStyle(.borderless).help("Open manga")
-            Button("Remove from history", systemImage: "trash") { history.remove(entry) }.labelStyle(.iconOnly).buttonStyle(.borderless)
-                .help("Remove from history")
+        MangaRow(title: entry.manga.title, subtitle: subtitle(entry), cover: entry.manga.cover, api: model.server.api, isRead: entry.chapter.isRead) {
+            open(entry)
+        } action: {
+            model.read(entry.chapter, of: entry.manga)
+        } trailing: {
+            IconButton("Remove from history", "trash", isRound: true) { history.remove(entry) }
         }
+        .help("Continue reading")
         .contextMenu {
             Button("Open manga") { open(entry) }
             Button("Remove from history") { history.remove(entry) }
@@ -55,22 +48,65 @@ struct HistoryView: View {
     }
 }
 
-/// A cover with what is said of it.
-struct MangaRow: View {
+/// Entries by day, each day in a box.
+struct DayList<Entry: Identifiable<Int>, Row: View>: View {
+    let days: [(day: Date, entries: [Entry])]
+    @Binding var scrolled: Int?
+    let row: (Entry) -> Row
+
+    var body: some View {
+        List {
+            ForEach(days, id: \.day) { day in
+                ForEach(day.entries) { entry in
+                    let isFirst = entry.id == day.entries.first?.id
+                    VStack(alignment: .leading, spacing: 8) {
+                        // With the first row, so that every row of the list is an entry.
+                        if isFirst { Text(verbatim: relativeDay(day.day)).font(.strong).accessibilityAddTraits(.isHeader).padding(.top, 14) }
+                        row(entry).boxed(isFirst: isFirst, isLast: entry.id == day.entries.last?.id)
+                    }
+                    .clamped(900)
+                    .bareRow()
+                }
+            }
+        }
+        .bare()
+        .scrollPosition(id: $scrolled)
+    }
+}
+
+/// A cover, that opens the manga, with what is said of it.
+struct MangaRow<Trailing: View>: View {
     let title: String
     let subtitle: String
     let cover: String
     let api: API?
+    var isRead = false
+    var openManga: (() -> Void)?
+    let action: () -> Void
+    @ViewBuilder let trailing: Trailing
+    @State private var isOver = false
+    @Environment(\.palette) private var palette
 
     var body: some View {
-        HStack {
-            CoverView(path: cover, api: api).frame(width: 40)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: title).lineLimit(1)
-                Text(verbatim: subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+        HStack(spacing: 12) {
+            if let openManga {
+                Button(action: openManga) { Thumb(path: cover, api: api) }.buttonStyle(.plain).help("Open manga").accessibilityLabel("Open manga")
+            } else { Thumb(path: cover, api: api) }
+            Button(action: action) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: title).font(.strong).lineLimit(1)
+                    Text(verbatim: subtitle).font(.small).foregroundStyle(.secondary).lineLimit(1)
+                }
+                .opacity(isRead ? 0.5 : 1)
+                .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
+                .contentShape(.rect)
             }
-            Spacer()
+            .buttonStyle(.plain)
+            trailing
         }
-        .contentShape(.rect)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .background(palette.text.opacity(isOver ? 0.04 : 0))
+        .onHover { isOver = $0 }
     }
 }

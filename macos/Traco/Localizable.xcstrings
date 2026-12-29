@@ -65,9 +65,6 @@
         }
       }
     },
-    "%lld": {
-      "shouldTranslate": false
-    },
     "%lld 18+ hidden": {
       "localizations": {
         "en": {
@@ -342,13 +339,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld mangá pulado pelos filtros de atualização (ajuste em Ajustes)"
+                  "value": "%lld mangá pulado pelos filtros de atualização (ajuste em Configurações)"
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld mangás pulados pelos filtros de atualização (ajuste em Ajustes)"
+                  "value": "%lld mangás pulados pelos filtros de atualização (ajuste em Configurações)"
                 }
               }
             }
@@ -670,6 +667,22 @@
         }
       }
     },
+    "About": {
+      "localizations": {
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sobre"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acerca de"
+          }
+        }
+      }
+    },
     "Add": {
       "localizations": {
         "pt": {
@@ -922,6 +935,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Volver  (Esc)"
+          }
+        }
+      }
+    },
+    "Back  (⌘[)": {
+      "localizations": {
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voltar  (⌘[)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volver  (⌘[)"
           }
         }
       }
@@ -1291,6 +1320,22 @@
         }
       }
     },
+    "Clear search": {
+      "localizations": {
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limpar busca"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borrar la búsqueda"
+          }
+        }
+      }
+    },
     "Close": {
       "localizations": {
         "pt": {
@@ -1328,7 +1373,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Conecte AniList, MyAnimeList ou outro serviço em Ajustes → Rastreamento."
+            "value": "Conecte AniList, MyAnimeList ou outro serviço em Configurações → Rastreamento."
           }
         },
         "es": {
@@ -1543,22 +1588,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Crear copia de seguridad"
-          }
-        }
-      }
-    },
-    "Create…": {
-      "localizations": {
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Criar…"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Crear…"
           }
         }
       }
@@ -2274,22 +2303,6 @@
         }
       }
     },
-    "Find…": {
-      "localizations": {
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Procurar…"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Buscar…"
-          }
-        }
-      }
-    },
     "Finished": {
       "localizations": {
         "pt": {
@@ -2370,18 +2383,66 @@
         }
       }
     },
-    "General": {
+    "Follow system": {
       "localizations": {
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Geral"
+            "value": "Seguir o sistema"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "General"
+            "value": "Seguir el sistema"
+          }
+        }
+      }
+    },
+    "Full screen": {
+      "localizations": {
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tela cheia"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pantalla completa"
+          }
+        }
+      }
+    },
+    "Full screen  (F)": {
+      "localizations": {
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tela cheia  (F)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pantalla completa  (F)"
+          }
+        }
+      }
+    },
+    "Global search": {
+      "localizations": {
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Busca global"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Búsqueda global"
           }
         }
       }
@@ -2481,6 +2542,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Instaladas"
+          }
+        }
+      }
+    },
+    "Interface colors, in the current style's variant": {
+      "localizations": {
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cores da interface, na variante do estilo atual"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Colores de la interfaz, en la variante del estilo actual"
           }
         }
       }
@@ -2677,6 +2754,22 @@
         }
       }
     },
+    "Library, downloads, tracking and backup": {
+      "localizations": {
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Biblioteca, downloads, rastreamento e backup"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Biblioteca, descargas, seguimiento y copia de seguridad"
+          }
+        }
+      }
+    },
     "Licensed": {
       "localizations": {
         "pt": {
@@ -2705,6 +2798,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Claro"
+          }
+        }
+      }
+    },
+    "Light or dark": {
+      "localizations": {
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claro ou escuro"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claro u oscuro"
           }
         }
       }
@@ -3736,6 +3845,22 @@
         }
       }
     },
+    "Open a comic  (⌘O)": {
+      "localizations": {
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir um quadrinho  (⌘O)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir un cómic  (⌘O)"
+          }
+        }
+      }
+    },
     "Open in browser": {
       "localizations": {
         "pt": {
@@ -4552,22 +4677,6 @@
         }
       }
     },
-    "Restore…": {
-      "localizations": {
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Restaurar…"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Restaurar…"
-          }
-        }
-      }
-    },
     "Restoring…": {
       "localizations": {
         "pt": {
@@ -4744,22 +4853,6 @@
         }
       }
     },
-    "Search: %@": {
-      "localizations": {
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Busca: %@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Búsqueda: %@"
-          }
-        }
-      }
-    },
     "Searching %lld of %lld sources…": {
       "localizations": {
         "pt": {
@@ -4840,6 +4933,22 @@
         }
       }
     },
+    "Settings…": {
+      "localizations": {
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Configurações…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajustes…"
+          }
+        }
+      }
+    },
     "Show 18+ content": {
       "localizations": {
         "pt": {
@@ -4900,6 +5009,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mostrar menos"
+          }
+        }
+      }
+    },
+    "Show menu": {
+      "localizations": {
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar menu"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar menú"
           }
         }
       }
@@ -5000,6 +5125,22 @@
         }
       }
     },
+    "Sorting": {
+      "localizations": {
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ordenação"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ordenación"
+          }
+        }
+      }
+    },
     "Sources": {
       "localizations": {
         "pt": {
@@ -5060,6 +5201,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Empezar a leer"
+          }
+        }
+      }
+    },
+    "Start the server": {
+      "localizations": {
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iniciar servidor"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iniciar servidor"
           }
         }
       }
@@ -5140,22 +5297,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sincroniza el progreso de lectura con servicios externos. Vincula cada manga desde su página."
-          }
-        }
-      }
-    },
-    "System": {
-      "localizations": {
-        "pt": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sistema"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sistema"
           }
         }
       }
@@ -5592,6 +5733,22 @@
         }
       }
     },
+    "These settings are kept by the server.": {
+      "localizations": {
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estas configurações ficam no servidor."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estos ajustes se guardan en el servidor."
+          }
+        }
+      }
+    },
     "This Mac": {
       "localizations": {
         "pt": {
@@ -5738,6 +5895,9 @@
           }
         }
       }
+    },
+    "Traçô": {
+      "shouldTranslate": false
     },
     "Try again": {
       "localizations": {
