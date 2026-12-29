@@ -396,12 +396,9 @@ With `BUILD_TEST_ROOT`, a folder, both keep their downloads there for the next t
 See [`packaging/release-test`](packaging/release-test/README.md) and, about the
 licenses of what the packages contain, [`packaging/licenses`](packaging/licenses/README.md).
 
-The release notes are generated from the PRs since the previous release, grouped
-by the labels configured in `.github/release.yml`; they do not depend on commit
-messages. To keep the changelog concise and useful, use short PR titles aimed at
-people who use the app and apply one of the labels `enhancement`, `bug`,
-`documentation` or `maintenance`. Internal changes with no impact on users can
-get `skip-changelog`.
+The release notes are the section of the version in `CHANGELOG.md`, after the download buttons
+([`packaging/release-notes.sh`](packaging/release-notes.sh)). Write it for people who use the app;
+a tag without it is not published.
 
 ## Responsible use
 
