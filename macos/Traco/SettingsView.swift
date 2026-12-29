@@ -145,6 +145,8 @@ private struct LibrarySettings: View {
             Text(title)
             Text(subtitle)
         }
+        // With two texts, the switch itself is left without a name.
+        .accessibilityLabel(Text(title))
     }
 }
 

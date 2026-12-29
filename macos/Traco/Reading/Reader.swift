@@ -37,8 +37,13 @@ import IOSurface
         didSet {
             guard mode != oldValue else { return }
             saveStyle()
-            // The other canvas takes over, and asks for its pages.
-            canvas = nil
+            if mode == .webtoon || oldValue == .webtoon {
+                // The other canvas takes over, and asks for its pages.
+                canvas = nil
+            } else {
+                // One page or two: the same canvas.
+                refresh(restarting: true)
+            }
         }
     }
     var direction: ReadingDirection {

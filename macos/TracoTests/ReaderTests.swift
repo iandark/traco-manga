@@ -167,6 +167,18 @@ extension ServiceTests {
             }
         }
 
+        /// One page or two are the same canvas, which goes on answering.
+        @Test func aSecondPageAppearsAtOnce() async throws {
+            try await withReader { reader, canvas in
+                reader.go(to: 1)
+                try await loaded(reader)
+                reader.mode = .double
+                #expect(reader.pagesOnScreen == 1...2 && reader.canvas === canvas)
+                reader.mode = .single
+                #expect(reader.pagesOnScreen == 1...1 && reader.canvas === canvas)
+            }
+        }
+
         @Test func clicksOnTheSides() async throws {
             try await withReader { reader, canvas in
                 @MainActor func click(_ x: CGFloat) {

@@ -124,7 +124,8 @@ enum Destination: Hashable {
     func chooseFile() {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
-        panel.allowedContentTypes = (Self.archiveExtensions + PageNames.imageExtensions).compactMap { UTType(filenameExtension: $0) }
+        // With the folder among them, the one that is being shown can be opened too.
+        panel.allowedContentTypes = [.folder] + (Self.archiveExtensions + PageNames.imageExtensions).compactMap { UTType(filenameExtension: $0) }
         panel.begin { [weak self] response in
             if response == .OK, let url = panel.url { self?.open(url) }
         }
