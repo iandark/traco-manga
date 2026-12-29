@@ -186,20 +186,21 @@ published. To check a set by hand, on an Ubuntu with `libarchive-tools`, `squash
 
 ## GitHub Actions
 
-`release.yml` builds the three groups in parallel. `collect` joins the files into a single set, which
+`release.yml` builds the four groups in parallel; the one of macOS is explained in [`macos`](../macos/README.md#release). `collect` joins the files into a single set, which
 the tests and the publication use without building anything again:
 
 ```
 prepare ─┬─ linux-packages ─┐
          ├─ flatpak ────────┼─ collect ── pre-release-tests ── publish ── post-release-tests
-         └─ snap ───────────┘                                  (only the push of a tag)
+         ├─ snap ───────────┤          └─ macos-tests ───────┘ (only the push of a tag)
+         └─ macos ──────────┘
 ```
 
 | Stage | Rule |
 |---|---|
 | Build | the same `build-local.sh`, without a cache: the virtual machine with the conventional image of Ubuntu 26.04, inside the runner, and not the runner itself, which is `amd64v3` ([Processors](#processors)) |
 | Record | each build records the version, the commit, the image of the runner and the sums of its files; the Snap and the Flatpak, also what they used (`SNAP_BUILD_INFO`, `FLATPAK_BUILD_INFO`), without empty, repeated or contradictory fields |
-| `collect` | requires exactly the six formats, the three files of sources and those two records, of this version and this commit, without repeated files or links; makes `SHA256SUMS`, `SOURCE_COMMIT` and `BUILD_INFO.json` |
+| `collect` | requires exactly the six formats, the disk image of macOS, the four files of sources and those two records, of this version and this commit, without repeated files or links; makes `SHA256SUMS`, `SOURCE_COMMIT` and `BUILD_INFO.json` |
 | Tests | check the set before installing it. The Snap runs in the same virtual machines as in the local test, on Ubuntu 24.04 and 26.04, with the real confinement, and has to pass the 18 checks of `[snap] checks`, in `matrix.toml`: one that is missing, skipped or with a warning fails |
 | Block | on the push of a tag, `prepare` stops everything if there is a distribution obligation without a check; `publish` opens the packages and checks each one |
 | `publish` | only on the push of a tag. It checks everything again and requires the report to approve these same files in every required environment |
@@ -211,9 +212,9 @@ The manual validation (*Actions → Release → Run workflow*, on any branch) st
 it has: exactly the files of the contract, by GitHub's inventory, with the records checked against the commit of the tag
 itself. One file more or less fails, and the sources are not downloaded. Without a reference sum, nothing is
 installed. The same applies to the previous version, used in the upgrade test. (The rules also accept versions
-up to 0.1.3, from before this repository, with five formats and only `SHA256SUMS`.)
+up to 0.1.3, from before this repository, with five formats and only `SHA256SUMS`; and the ones up to 1.0.0, without macOS.)
 
-**How long files are kept.** `packages-linux`, `packages-flatpak` and `packages-snap`, 3 days; `release-files`, 14.
+**How long files are kept.** `packages-linux`, `packages-flatpak`, `packages-snap` and `packages-macos`, 3 days; `release-files`, 14.
 
 - Up to 3 days: *Re-run failed jobs* only repeats what failed and uses the other builds again.
 - After that: `collect` does not find the files and fails. *Re-run all jobs*, or a new run, makes everything again.

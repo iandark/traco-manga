@@ -24,6 +24,10 @@ keep in [`NOTICE`](../../NOTICE). Both go in every package, next to `copyright`.
 | Suwayomi-Server | MPL-2.0 | downloaded by the user's copy of the app, as a separate program; not distributed here | same | same | same |
 | Launcher scripts that snapcraft adds: desktop, GPU | MIT, GPL-3.0 | no | no | no | included |
 
+The app for macOS has crates of its own (hayro and what it uses, in `macos/PDFCore`), libarchive (BSD-2-Clause) and
+liblzma (0BSD) in the program, and Eclipse Temurin's Java 21. Their notices are in `Contents/Resources/Licenses/third-party.txt`,
+which `macos/notices.sh` makes, and in the `legal` folder of Java. GTK and the other libraries of Linux are not in it.
+
 ### Rust crates
 
 The list is `third-party.txt`, which every package carries and each build generates; no
@@ -66,6 +70,7 @@ source: the same access, in the same place. Plain `.tar`, with a `README.txt` th
 | File | Content |
 |---|---|
 | `traco-vVERSION-flatpak-sources.tar`, `traco-vVERSION-snap-sources.tar` | Ubuntu's source package `openjdk-21`, whole, in the version of the Java of that package, and `java-runtime.sh`, which reduced it |
+| `traco-vVERSION-macos-sources.tar` | The source of Eclipse Temurin, whole, in the version of the Java of the app, as Adoptium publishes it, and the scripts that reduced and signed it. `macos/check_release.py` checks it, not `distribution.toml` |
 | `traco-vVERSION-appimage-sources.tar` | GTK, with our change, and libadwaita; the source packages of Ubuntu's LGPL libraries; the parts of the AppImage's runtime; `build-appimage.sh`; `libraries.tsv`, with every library in the AppImage, its sum and its source |
 
 The version is never written by hand: it comes from the package that the build installed. The source

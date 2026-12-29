@@ -4,8 +4,8 @@
 
 <h1 align="center">Traçô</h1>
 
-Native manga and comic reader for Linux (GTK4 + libadwaita, in Rust), with
-online sources through extensions. Website: <https://traco-manga.pages.dev>.
+Native manga and comic reader for Linux (GTK4 + libadwaita, in Rust) and for
+macOS (SwiftUI + AppKit), with online sources through extensions. Website: <https://traco-manga.pages.dev>.
 
 The extensions are Android APKs and do not run in native code, so Traçô uses
 [Suwayomi-Server](https://github.com/Suwayomi/Suwayomi-Server) as its backend.
@@ -19,6 +19,8 @@ images.
 
 ## Requirements
 
+On macOS: macOS 15 or later and Apple silicon; Java comes with the app. On Linux:
+
 - GTK ≥ 4.14, libadwaita ≥ 1.5
 - libarchive (comic archives)
 - Java 21+ (looked up in `JAVA_HOME`, `PATH`, SDKMAN and `/usr/lib/jvm/default`)
@@ -26,12 +28,20 @@ images.
 
 ## Installation
 
-All packages are in the [Releases](../../releases), for Linux x86_64 and with
-the version in the file name. In the examples below, replace `1.0.0` with the
+All packages are in the [Releases](../../releases), for Linux x86_64 and for macOS,
+with the version in the file name. In the examples below, replace `1.0.0` with the
 version you downloaded. Each release includes a `traco-v<VERSION>-SHA256SUMS`
 file; to verify the downloads, run
 `sha256sum -c --ignore-missing traco-v1.0.0-SHA256SUMS` in the folder where they
 are.
+
+### macOS (`.dmg`)
+
+Open `traco-v<VERSION>-macos-arm64.dmg` and drag Traçô to Applications. The first time
+that the library is opened, it downloads Suwayomi-Server (183 MB); local files need
+nothing else. To remove, delete the app; its data is in
+`~/Library/Containers/io.github.iandark.Traco`. What differs from Linux, and how to build
+it, is in [`macos`](macos/README.md). The sections below are about Linux.
 
 ### From source
 
@@ -346,14 +356,14 @@ fails if it is missing.
 
 Each release is created by pushing a `vX.Y.Z` tag that matches the version in
 `Cargo.toml` (for example, `git tag v1.0.0 && git push origin v1.0.0`). GitHub
-Actions tests and builds the app on Linux x86_64, publishes the six installable
-formats and attaches SHA-256 checksums, the source commit and the build information.
+Actions tests and builds the app on Linux x86_64 and on macOS, publishes the six installable
+formats of Linux and the disk image of macOS, and attaches SHA-256 checksums, the source commit and the build information.
 
-The three builds run in parallel, and one job joins their files into a single set, which
-must have exactly the six formats, of this version and commit
+The four builds run in parallel, and one job joins their files into a single set, which
+must have exactly those files, of this version and commit
 ([`packaging/release_files.py`](packaging/release_files.py)). Before publishing, that set
 is installed and opened in containers of Linux Mint, Fedora and Ubuntu 24.04 and 26.04, and the
-Snap in virtual machines of both releases of Ubuntu; it only continues if nothing fails, and publishes those
+Snap in virtual machines of both releases of Ubuntu; the disk image, in macOS 15, 26 and 27. It only continues if nothing fails, and publishes those
 same files. After publishing, it repeats the tests with the published files in every
 supported distribution.
 
@@ -361,7 +371,8 @@ To validate without publishing, start the `Release` workflow by hand, from any b
 does the same up to the tests and never publishes. `distros` adds environments to the
 required ones, such as `all`.
 
-A tag is only published if its packages come with what the licenses of the third-party components ask for,
+A tag is only published if the app for macOS is notarized by Apple
+([how](macos/README.md#release)), and if its packages come with what the licenses of the third-party components ask for,
 such as the source of the included Java; see [`packaging/licenses`](packaging/licenses/README.md#obligations-and-how-they-are-met).
 
 Locally, with Podman (and `/dev/kvm`, for the Snap), from committed changes:

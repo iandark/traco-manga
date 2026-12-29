@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 RELEASE = yaml.safe_load((ROOT / ".github/workflows/release.yml").read_text())
 TESTS = yaml.safe_load((ROOT / ".github/workflows/release-tests.yml").read_text())
 JOBS = RELEASE["jobs"]
-BUILDS = {"linux-packages", "flatpak", "snap"}
+BUILDS = {"linux-packages", "flatpak", "snap", "macos"}
 
 
 def needs(job):
@@ -191,11 +191,25 @@ class Contract(unittest.TestCase):
         limits = job["steps"][order[2]]["env"]
         self.assertEqual(int(limits["BUILD_MEMORY"]), int(limits["SNAP_MEMORY"]) + 1024)
 
+    def test_the_app_for_macos_is_only_published_notarized(self):
+        job = JOBS["macos"]
+        gate = job["steps"][0]
+        self.assertEqual((gate["name"], gate["if"]), ("Check that it can be signed", "github.event_name == 'push'"))
+        for identity, profile, code in (("", "", 1), ("x", "", 1), ("", "x", 1), ("x", "x", 0)):
+            done = subprocess.run(["bash", "-eo", "pipefail", "-c", gate["run"]], capture_output=True,
+                                  env={"PATH": os.environ["PATH"], "SIGN_IDENTITY": identity, "NOTARY_PROFILE": profile})
+            self.assertEqual(done.returncode, code)
+        checks = JOBS["macos-tests"]["steps"][step(JOBS["macos-tests"], "Check, install and open the app")]
+        self.assertEqual(checks["env"]["NOTARIZED"], "${{ github.event_name == 'push' && '--notarized' || '' }}")
+        self.assertIn("--run --server $NOTARIZED", checks["run"])
+        self.assertIn("macos-tests", needs(JOBS["publish"]))
+        self.assertLess(step(job, "Test"), step(job, "Create the disk image"))
+
     def test_how_long_the_files_are_kept(self):
         """The ones of each build, enough to go on with a run that failed; see docs/SNAP.md."""
         kept = {s["with"]["name"]: s["with"]["retention-days"] for job in JOBS.values() for s in job.get("steps", [])
                 if "upload-artifact" in s.get("uses", "")}
-        self.assertEqual(kept, {"packages-linux": 3, "packages-flatpak": 3, "packages-snap": 3, "diagnostics-snap": 14, "release-files": 14})
+        self.assertEqual(kept, {"packages-linux": 3, "packages-flatpak": 3, "packages-snap": 3, "packages-macos": 3, "diagnostics-snap": 14, "diagnostics-macos": 14, "release-files": 14})
 
     def test_the_tests_of_the_rules_run_before_the_builds(self):
         for path in (ROOT / "packaging").glob("test_*.py"):
@@ -203,14 +217,14 @@ class Contract(unittest.TestCase):
                 self.assertIn(f"packaging/{path.name}", commands(JOBS["prepare"]))
 
     def test_everybody_uses_the_joined_set(self):
-        for job in (TESTS["jobs"]["test"], JOBS["publish"]):
+        for job in (TESTS["jobs"]["test"], JOBS["macos-tests"], JOBS["publish"]):
             names = [s["with"].get("name", s["with"].get("pattern")) for s in job["steps"] if "download-artifact" in s.get("uses", "")]
             self.assertIn("release-files", names)
             self.assertFalse([n for n in names if n.startswith("packages-")])
         self.assertNotIn("merge-multiple", (ROOT / ".github/workflows/release.yml").read_text())
 
     def test_each_build_records_its_files(self):
-        for name, kind in (("linux-packages", "linux"), ("flatpak", "flatpak"), ("snap", "snap")):
+        for name, kind in (("linux-packages", "linux"), ("flatpak", "flatpak"), ("snap", "snap"), ("macos", "macos")):
             self.assertIn(f"release_files.py record {kind} dist", commands(JOBS[name]))
             uploaded = [s["with"]["name"] for s in JOBS[name]["steps"] if "upload-artifact" in s.get("uses", "")]
             self.assertIn(f"packages-{kind}", uploaded)

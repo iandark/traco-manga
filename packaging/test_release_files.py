@@ -43,7 +43,7 @@ class Files(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.root = Path(folder.name)
         self.built, self.dist = self.root / "built", self.root / "dist"
-        for kind in rf.CONTRACT:
+        for kind in rf.KINDS:
             folder = self.built / f"packages-{kind}"
             folder.mkdir(parents=True)
             for name in rf.built_by(kind, VERSION):
@@ -74,13 +74,13 @@ class Collect(Files):
         self.assertEqual({p.name for p in self.dist.iterdir()},
                          {*rf.artifacts(VERSION).values(), "SNAP_BUILD_INFO", "FLATPAK_BUILD_INFO", "SOURCE_COMMIT", "BUILD_INFO.json",
                           "traco-v1.2.3-SHA256SUMS", "traco-v1.2.3-appimage-sources.tar", "traco-v1.2.3-flatpak-sources.tar",
-                          "traco-v1.2.3-snap-sources.tar"})
+                          "traco-v1.2.3-snap-sources.tar", "traco-v1.2.3-macos-arm64.dmg", "traco-v1.2.3-macos-sources.tar"})
         self.assertEqual(len(rf.artifacts(VERSION)), 6)
         self.assertEqual((self.dist / "SOURCE_COMMIT").read_text(), COMMIT + "\n")
         self.assertEqual(set(self.verify()), {p.name for p in self.dist.iterdir()} - {rf.sums_name(VERSION)})
 
     def test_any_missing_file(self):
-        for kind in rf.CONTRACT:
+        for kind in rf.KINDS:
             for name in rf.built_by(kind, VERSION):
                 path = self.built / f"packages-{kind}" / name
                 content = path.read_bytes()
@@ -260,6 +260,14 @@ class Verify(Files):
             self.assertEqual(rf.has_all_formats(version), wanted, version)
         for version in ("", "latest", "1.2", "1.2.3.4"):
             self.refused(lambda: rf.has_all_formats(version), "Not a version")
+
+    def test_the_ones_up_to_1_0_0_are_only_for_linux(self):
+        for version, has in (("1.0.0", False), ("v1.0.1", True), ("1.1.0", True)):
+            self.assertEqual(any("macos" in name for name in rf.published(version)), has, version)
+            self.assertNotIn("dmg", " ".join(rf.artifacts(version).values()), "the tests of Linux do not install it")
+        # Never a new one without it.
+        (self.dist / "traco-v1.2.3-macos-arm64.dmg").unlink()
+        self.refused(self.verify, "missing: traco-v1.2.3-macos-arm64.dmg")
 
     def test_repeated_line(self):
         path = self.dist / rf.sums_name(VERSION)

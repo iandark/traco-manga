@@ -1032,13 +1032,13 @@ class Published(unittest.TestCase):
                     (assets / name).write_text(f"{fmt} {version}")
             self.write_sums(assets, version)
             return assets
-        for kind in rf.CONTRACT:
+        for kind in rf.kinds_of(version):
             folder = built / f"packages-{kind}"
             folder.mkdir(parents=True)
             for name in rf.built_by(kind, version):
                 (folder / name).write_text(INFO.get(name, f"{name} {version}"))
             rf.record(kind, folder, version, self.COMMIT)
-        rf.collect(built, assets, version, self.COMMIT)
+        rf.collect(built, assets, version, self.COMMIT, rf.kinds_of(version))
         return assets
 
     def write_sums(self, assets, version):
