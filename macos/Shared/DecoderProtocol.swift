@@ -13,6 +13,8 @@ import IOSurface
     func page(_ index: Int, reply: @escaping @Sendable (IOSurface?, Int) -> Void)
     /// An image in a file of its own; needs no open document.
     func image(_ file: FileHandle, reply: @escaping @Sendable (IOSurface?, Int) -> Void)
+    /// The same, reduced until it only just covers this size in pixels.
+    func cover(_ file: FileHandle, width: Int, height: Int, reply: @escaping @Sendable (IOSurface?, Int) -> Void)
     /// Deletes what was extracted by services that did not end well. Only for
     /// before the first archive is opened: it would delete that one too.
     func deleteLeftovers(reply: @escaping @Sendable (Int) -> Void)

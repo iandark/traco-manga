@@ -7,11 +7,20 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		7AC00000000000000000002D /* Supervisor in Embed Supervisor */ = {isa = PBXBuildFile; fileRef = 7AC00000000000000000002E /* Supervisor */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
+		7AC00000000000000000002F /* java in Resources */ = {isa = PBXBuildFile; fileRef = 7AC000000000000000000030 /* java */; };
 		7AC000000000000000000001 /* Decoder.xpc in Embed XPC Services */ = {isa = PBXBuildFile; fileRef = 7AC000000000000000000002 /* Decoder.xpc */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		7AC000000000000000000003 /* corpus in Resources */ = {isa = PBXBuildFile; fileRef = 7AC000000000000000000004 /* corpus */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		7AC000000000000000000031 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 7AC000000000000000000006 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 7AC000000000000000000032;
+			remoteInfo = Supervisor;
+		};
 		7AC000000000000000000005 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 7AC000000000000000000006 /* Project object */;
@@ -29,6 +38,17 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
+		7AC000000000000000000033 /* Embed Supervisor */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 6;
+			files = (
+				7AC00000000000000000002D /* Supervisor in Embed Supervisor */,
+			);
+			name = "Embed Supervisor";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		7AC00000000000000000000A /* Embed XPC Services */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
@@ -43,6 +63,8 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		7AC00000000000000000002E /* Supervisor */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = Supervisor; sourceTree = BUILT_PRODUCTS_DIR; };
+		7AC000000000000000000030 /* java */ = {isa = PBXFileReference; lastKnownFileType = folder; name = java; path = .build/java; sourceTree = "<group>"; };
 		7AC00000000000000000000B /* Traco.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Traco.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		7AC000000000000000000002 /* Decoder.xpc */ = {isa = PBXFileReference; explicitFileType = "wrapper.xpc-service"; includeInIndex = 0; path = Decoder.xpc; sourceTree = BUILT_PRODUCTS_DIR; };
 		7AC00000000000000000000C /* TracoTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TracoTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -50,6 +72,7 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		7AC000000000000000000034 /* Supervisor */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Supervisor; sourceTree = "<group>"; };
 		7AC00000000000000000000D /* Traco */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Traco; sourceTree = "<group>"; };
 		7AC00000000000000000000E /* Shared */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Shared; sourceTree = "<group>"; };
 		7AC00000000000000000000F /* Decoder */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Decoder; sourceTree = "<group>"; };
@@ -66,9 +89,11 @@
 				7AC00000000000000000000E /* Shared */,
 				7AC00000000000000000000F /* Decoder */,
 				7AC000000000000000000010 /* DecoderCore */,
+				7AC000000000000000000034 /* Supervisor */,
 				7AC000000000000000000011 /* TracoTests */,
 				7AC000000000000000000012 /* Config */,
 				7AC000000000000000000004 /* corpus */,
+				7AC000000000000000000030 /* java */,
 				7AC000000000000000000014 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -78,6 +103,7 @@
 			children = (
 				7AC00000000000000000000B /* Traco.app */,
 				7AC000000000000000000002 /* Decoder.xpc */,
+				7AC00000000000000000002E /* Supervisor */,
 				7AC00000000000000000000C /* TracoTests.xctest */,
 			);
 			name = Products;
@@ -86,6 +112,25 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		7AC000000000000000000032 /* Supervisor */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7AC000000000000000000036 /* Build configuration list */;
+			buildPhases = (
+				7AC000000000000000000037 /* Sources */,
+				7AC000000000000000000038 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				7AC000000000000000000034 /* Supervisor */,
+			);
+			name = Supervisor;
+			productName = Supervisor;
+			productReference = 7AC00000000000000000002E /* Supervisor */;
+			productType = "com.apple.product-type.tool";
+		};
 		7AC000000000000000000009 /* Traco */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 7AC000000000000000000019 /* Build configuration list */;
@@ -94,11 +139,13 @@
 				7AC000000000000000000016 /* Frameworks */,
 				7AC000000000000000000017 /* Resources */,
 				7AC00000000000000000000A /* Embed XPC Services */,
+				7AC000000000000000000033 /* Embed Supervisor */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				7AC000000000000000000018 /* PBXTargetDependency */,
+				7AC000000000000000000035 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				7AC00000000000000000000D /* Traco */,
@@ -186,6 +233,7 @@
 			targets = (
 				7AC000000000000000000009 /* Traco */,
 				7AC000000000000000000007 /* Decoder */,
+				7AC000000000000000000032 /* Supervisor */,
 				7AC000000000000000000022 /* TracoTests */,
 			);
 		};
@@ -196,6 +244,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				7AC00000000000000000002F /* java in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -217,6 +266,13 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		7AC000000000000000000037 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		7AC000000000000000000015 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -241,6 +297,13 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		7AC000000000000000000038 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		7AC000000000000000000016 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -265,6 +328,11 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		7AC000000000000000000035 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 7AC000000000000000000032 /* Supervisor */;
+			targetProxy = 7AC000000000000000000031 /* PBXContainerItemProxy */;
+		};
 		7AC000000000000000000018 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 7AC000000000000000000007 /* Decoder */;
@@ -278,6 +346,24 @@
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		7AC000000000000000000039 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CREATE_INFOPLIST_SECTION_IN_BINARY = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.iandark.Traco.Supervisor;
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		7AC00000000000000000003A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CREATE_INFOPLIST_SECTION_IN_BINARY = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.iandark.Traco.Supervisor;
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
 		7AC000000000000000000025 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -474,6 +560,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		7AC000000000000000000036 /* Build configuration list */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7AC000000000000000000039 /* Debug */,
+				7AC00000000000000000003A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		7AC000000000000000000024 /* Build configuration list */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (

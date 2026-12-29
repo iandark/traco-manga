@@ -81,6 +81,10 @@ final class DecoderSession: NSObject, DecoderProtocol, @unchecked Sendable {
         answer(reply) { try Protection.timed { try Pixels.image(file) } }
     }
 
+    func cover(_ file: FileHandle, width: Int, height: Int, reply: @escaping @Sendable (IOSurface?, Int) -> Void) {
+        answer(reply) { try Protection.timed { try Pixels.image(file, covering: CGSize(width: width, height: height)) } }
+    }
+
     func deleteLeftovers(reply: @escaping @Sendable (Int) -> Void) {
         Self.queue.async {
             try? FileManager.default.removeItem(at: Self.books)

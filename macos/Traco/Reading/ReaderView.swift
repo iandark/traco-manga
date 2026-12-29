@@ -14,7 +14,7 @@ struct ReaderView: View {
         .overlay { PageStatus(reader: reader) }
         .overlay(alignment: .bottom) { BottomBar(reader: reader) }
         .onContinuousHover { if case .active = $0 { reader.showBar() } }
-        .navigationTitle(Text(verbatim: reader.book.title))
+        .navigationTitle(Text(verbatim: reader.chapter.map { "\($0.manga.title) – \(reader.book.title)" } ?? reader.book.title))
         .navigationSubtitle("\(reader.book.pageCount) pages")
         .windowToolbarFullScreenVisibility(.onHover)
         .toolbar { toolbar }
@@ -23,6 +23,14 @@ struct ReaderView: View {
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .navigation) {
             Button("Back", systemImage: "chevron.backward", action: close).help("Back  (Esc)")
+        }
+        if let chapter = reader.chapter, chapter.chapters.count > 1 {
+            ToolbarItemGroup(placement: .navigation) {
+                Button("Previous chapter", systemImage: "backward.end") { reader.previousChapter() }
+                    .help("Previous chapter  ([)").disabled(!chapter.has(-1))
+                Button("Next chapter", systemImage: "forward.end", action: reader.nextChapter)
+                    .help("Next chapter  (])").disabled(!chapter.has(1))
+            }
         }
         ToolbarItemGroup(placement: .primaryAction) {
             if reader.mode != .webtoon {
@@ -47,7 +55,7 @@ private struct PageStatus: View {
 
     var body: some View {
         if let failure = reader.pagesOnScreen.lazy.compactMap({ reader.failures[$0] }).first {
-            ContentUnavailableView("Failed to load page", systemImage: "exclamationmark.triangle", description: Text(failure.text))
+            ContentUnavailableView("Failed to load page", systemImage: "exclamationmark.triangle", description: Text(verbatim: failure))
                 .fixedSize()
                 .padding()
                 .background(.regularMaterial, in: .rect(cornerRadius: 16))
@@ -64,10 +72,7 @@ private struct BottomBar: View {
 
     var body: some View {
         VStack {
-            if let notice = reader.notice {
-                Text(verbatim: notice).padding(.horizontal, 14).padding(.vertical, 8).background(.regularMaterial, in: .capsule)
-                    .allowsHitTesting(false)
-            }
+            NoticeView(notices: reader.notices)
             if reader.barShown { bar.transition(.opacity) }
         }
         .padding()

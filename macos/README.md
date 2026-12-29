@@ -1,6 +1,7 @@
 # Traçô for macOS
 
-Native app in Swift, in development: it reads local files; the server comes next. Requires macOS 15.
+Native app in Swift, in development: it reads local files, and the library and the history of a
+Suwayomi server. Browsing sources, extensions, downloads and trackers come next. Requires macOS 15.
 Tested only on macOS 27.3 with Apple silicon; for Intel, it compiles and was not run.
 
 ## Building
@@ -8,12 +9,12 @@ Tested only on macOS 27.3 with Apple silicon; for Intel, it compiles and was not
 Needs Xcode 27, Rust and Python 3.11 or later.
 
 ```sh
-./prepare.sh                # static libraries and test files, in .build/; again when they change
+./prepare.sh                # static libraries, Java and test files, in .build/; again when they change
 xcodebuild -project Traco.xcodeproj -scheme Traco -destination 'platform=macOS' test
 ```
 
 After `prepare.sh`, the project also opens and runs in Xcode. For both processors: `./prepare.sh arm64
-x86_64`, and `ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO` in `xcodebuild`.
+x86_64` (after `rustup target add` of the other one, such as `x86_64-apple-darwin`), and `ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO` in `xcodebuild`.
 
 ## Parts
 
@@ -21,20 +22,25 @@ x86_64`, and `ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO` in `xcodebuild`.
 | --- | --- |
 | `Traco` | The app, in SwiftUI. `DecoderClient.swift` talks to the service |
 | `Traco/Reading` | The reader. `Reader.swift` has the page, the images and the keys; the canvases, in AppKit, show them |
+| `Traco/Server` | The Suwayomi server: its files, its process, its API and the queue that saves the progress |
+| `Traco/Browsing` | The library, the details of a manga, the history and the categories |
+| `Supervisor` | Runs Java, and ends it when the app ends |
 | `Decoder` | The XPC service, the only process that opens files from outside |
 | `DecoderCore` | Archives (libarchive), images (Image I/O), PDF (hayro) and the limits. Also compiled in the tests |
 | `PDFCore` | hayro behind a C interface, in Rust: the renderer and version of the Linux app |
 | `Shared` | What the app and the service agree on, and which files are pages |
 | `TracoTests` | Tests. `make_corpus.py` writes the files that they open, from those of `packaging/release-test` |
 
-The rules come from the Linux app and are tested with the same cases: `src/book.rs`, `src/pdf.rs` and
-the pages of `src/reader.rs`. A change in one must be made in the other.
+The rules come from the Linux app and are tested with the same cases: `src/book.rs`, `src/pdf.rs`,
+`src/reader.rs`, `src/progress.rs`, `src/api.rs` and `src/server.rs`. A change in one must be made in the other.
 
 ## The reader
 
 The keys are those of the Linux app: arrows, `H` `L` `A` `D` `J` `K` `S` `W`, `Space`, `Page Up`, `Page Down`,
 `Backspace`, `Home`, `End`, `M` (mode), `Z` (fit), `F` (full screen), `Tab` (page bar) and `Esc`. With `⌘`: `O`
-opens, `1` `2` `3` choose the mode, `+` and `-` change the width of the webtoon.
+opens, `1` `2` `3` choose the mode, `+` and `-` change the width of the webtoon. In a chapter, `]` or `N` goes to
+the next and `[` or `P` to the previous one. Outside the reader, `⌘1` `⌘2` `⌘3` change the section, `⌘F` searches
+and `⌘R` reloads.
 
 What differs from Linux:
 
@@ -53,6 +59,27 @@ The texts are in `Localizable.xcstrings`, in English, Portuguese and Spanish; th
 Measured on 2026-12-29 on a MacBook M1 Pro, optimized, with a CBZ of 384 MB and 120 pages: first page in 0.4 s
 (not optimized), one lost frame in 1918 scrolling at up to 4000 points per second at 120 Hz, no CPU while still,
 and memory peaks of at most 210 MB, adding the app and the service.
+
+## The server
+
+The first screen that needs it starts it: the library or the history, never a local file. The app opens in the
+files the first time, and then where it was. The first start downloads Suwayomi-Server (183 MB), which must have
+the size and the SHA-256 of the release in `ServerFiles.swift`, the same as in `src/server.rs`. It is kept, with its
+data and log, in `Application Support/Suwayomi` of the container of the app.
+
+What differs from Linux:
+
+- **Java comes with the app**, made by `prepare.sh`; no other one is used.
+- **The server asks for a password**, new at each start and passed in a file that only the user reads, because
+  any program of the computer can reach a local port.
+- **The supervisor ends Java when the app ends**, also when it crashes or is killed: it notices that its input closed.
+  Java gets 10 s to close its data. Only if the supervisor itself is killed does Java stay.
+- **Everything is in the App Sandbox**, Java included. Java alone may run code that it generates and load the
+  libraries that Suwayomi carries.
+- **A start that Suwayomi does not finish is tried again**, up to 3 times: v2.4.2373 may use its settings before it reads them.
+- **Another server can be used**, in the settings, with the password in the Keychain. It needs HTTPS, except in this computer.
+
+A firewall that asks about each program, such as LuLu, holds the download until it is allowed.
 
 ## The decoder service
 

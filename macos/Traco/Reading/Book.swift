@@ -1,11 +1,12 @@
 import Foundation
 import IOSurface
 
-/// A local file open in the reader: an archive, a PDF, a folder of images or a single image.
+/// What is open in the reader: an archive, a PDF, a folder of images, a single image or a chapter of the server.
 struct Book: Sendable {
     private enum Source {
         case document
         case images([URL])
+        case chapter(API, [String], Turnstile)
     }
 
     let title: String
@@ -14,6 +15,11 @@ struct Book: Sendable {
     let start: Int
     private let source: Source
     private let decoder: DecoderClient
+
+    /// A chapter, whose pages the server gives one by one.
+    @MainActor static func chapter(_ title: String, pages: [String], from api: API) -> Book {
+        Book(title: title, pageCount: pages.count, start: 0, source: .chapter(api, pages, Turnstile(3)), decoder: DecoderClient())
+    }
 
     static func open(_ url: URL) async throws -> Book {
         let decoder = DecoderClient()
@@ -48,6 +54,9 @@ struct Book: Sendable {
         case .images(let images):
             guard images.indices.contains(index) else { throw DecoderError.noPage }
             return try await decoder.image(FileHandle(forReadingFrom: images[index]))
+        case .chapter(let api, let pages, let turnstile):
+            guard pages.indices.contains(index) else { throw DecoderError.noPage }
+            return try await decoder.image(turnstile.file(pages[index], api))
         }
     }
 

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Prepares what the Xcode project needs: static libraries of the decoder and the files of the tests.
-# Run it once, and again when something here or in PDFCore/ changes.
+# Prepares what the Xcode project needs: static libraries of the decoder, the Java that the app includes
+# and the files of the tests. Run it once, and again when something here, in PDFCore/ or in
+# Config/Java.entitlements changes.
 #
 # usage: prepare.sh [arm64|x86_64 ...]     (default: the processor of this Mac)
 #
@@ -17,6 +18,10 @@ XZ_URL=https://github.com/tukaani-project/xz/releases/download/v5.8.5/xz-5.8.5.t
 XZ_SHA256=7393bd41ebac79c9817547f27b599a55db5574978f5902453f5a9e6665fec789
 ARCHIVE_URL=https://github.com/libarchive/libarchive/releases/download/v3.8.12/libarchive-3.8.12.tar.gz
 ARCHIVE_SHA256=6f7a14d9988277aa115ef9b6c83a4aaae8e0ff0aa5861ed1e743dbd81f4d7454
+JDK=https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jdk
+JDK_VERSION=21.0.13.1_2
+JDK_SHA256_arm64=48067f2b7c958ed104a9d8a5749be7d25220b0a356b4d2d1bcfaab3e16ad0b14
+JDK_SHA256_x86_64=1b5eff1741bb83d32e2e19aade71452bb42e40f047c01d3e178d438304c9a26d
 
 fail() { echo "prepare.sh: $1" >&2; exit 1; }
 command -v cargo >/dev/null || fail "Rust not found: install it from https://rustup.rs and open another terminal"
@@ -56,8 +61,34 @@ compile() {  # ARCH NAME ARCHIVE CONFIGURE_OPTION...
     rm -rf "$dir"
 }
 
+# Unpacks the JDK for this architecture.
+jdk() {  # ARCH
+    local arch=$1 dir=$build/$1/jdk sum=JDK_SHA256_$1 file
+    file=$(download "${JDK}_${arch/arm64/aarch64}_mac_hotspot_$JDK_VERSION.tar.gz" "${!sum}")
+    rm -rf "$dir"
+    mkdir -p "$dir"
+    tar -xf "$file" -C "$dir" --strip-components 3
+}
+
+# The Java that goes in the app, made as the one of the Linux packages (packaging/java-runtime.sh), and
+# without the programs that the server does not run. Signed here because Xcode does not sign
+# what is inside a folder of resources: only Java gets the exceptions that it needs.
+java() {  # ARCH
+    local arch=$1 output=$build/java/$1
+    rm -rf "$output"
+    "$build/$(uname -m)/jdk/bin/jlink" --module-path "$build/$arch/jdk/jmods" --add-modules ALL-MODULE-PATH \
+        --strip-debug --no-man-pages --no-header-files --compress=zip-6 --output "$output" >"$build/$arch/jlink.log" 2>&1 ||
+        { tail -30 "$build/$arch/jlink.log" >&2; fail "jlink failed"; }
+    find "$output/bin" -type f ! -name java -delete
+    find "$output" -type f \( -name '*.dylib' -o -name jspawnhelper \) -exec codesign --force --sign - --options runtime {} + 2>/dev/null
+    codesign --force --sign - --options runtime --entitlements "$here/Config/Java.entitlements" "$output/bin/java" 2>/dev/null
+}
+
 xz=$(download "$XZ_URL" "$XZ_SHA256")
 archive=$(download "$ARCHIVE_URL" "$ARCHIVE_SHA256")
+
+jdk "$(uname -m)"
+mkdir -p "$build/java"
 
 for arch in "${@:-$(uname -m)}"; do
     case $arch in
@@ -65,7 +96,9 @@ for arch in "${@:-$(uname -m)}"; do
         x86_64) target=x86_64-apple-darwin ;;
         *) fail "unknown architecture: $arch" ;;
     esac
-    echo "$arch: PDFCore, xz and libarchive"
+    echo "$arch: PDFCore, xz, libarchive and Java"
+    [ "$arch" = "$(uname -m)" ] || jdk "$arch"
+    java "$arch"
     cargo build --release --locked --quiet --manifest-path "$here/PDFCore/Cargo.toml" --target "$target" \
         --target-dir "$build/cargo" &
     rust=$!
@@ -79,5 +112,13 @@ for arch in "${@:-$(uname -m)}"; do
     cp "$build/cargo/$target/release/libpdf_core.a" "$build/$arch/lib/"
 done
 
+rm -rf "$build"/*/jdk
+
 echo "test files"
 python3 -B "$here/TracoTests/make_corpus.py" "$build/corpus"
+# The server of the Linux app, for the tests: the app itself downloads it on the first use.
+source=$here/../src/server.rs
+url=$(grep -oE 'https://github.com/Suwayomi/[^"]+\.jar' "$source" | head -1)
+jar=$(download "$url" "$(grep -oE '\b[0-9a-f]{64}\b' "$source" | head -1)")
+mkdir -p "$build/corpus/server"
+cp -cf "$jar" "$build/corpus/server/${url##*/}" 2>/dev/null || cp -f "$jar" "$build/corpus/server/${url##*/}"

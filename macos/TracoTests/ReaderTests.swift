@@ -65,7 +65,7 @@ extension ServiceTests {
                 #expect(press(reader, key(NSEndFunctionKey)))
                 #expect(reader.current == 5)
                 #expect(press(reader, "l"))
-                #expect(reader.current == 5 && reader.notice != nil)
+                #expect(reader.current == 5 && reader.notices.text != nil)
                 #expect(press(reader, key(NSHomeFunctionKey)))
                 #expect(reader.current == 0)
                 // From right to left, the left side goes forward, but the space always does.
@@ -246,7 +246,7 @@ extension ServiceTests {
             model.open(file)
             model.close()
             try await Task.sleep(for: .milliseconds(500))
-            guard case .start = model.screen else { return #expect(Bool(false), "still opening") }
+            #expect(model.isBrowsing)
         }
     }
 }

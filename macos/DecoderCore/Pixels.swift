@@ -9,7 +9,7 @@ enum Pixels {
     /// Largest image file read, the same as an extracted one.
     static let maxFile = 256 << 20
 
-    static func image(_ file: FileHandle) throws -> IOSurface {
+    static func image(_ file: FileHandle, covering target: CGSize? = nil) throws -> IOSurface {
         guard let size = try? file.seekToEnd(), size > 0 else { throw DecoderError.damaged }
         if size > maxFile { throw DecoderError.tooBig }
         try file.seek(toOffset: 0)
@@ -18,12 +18,13 @@ enum Pixels {
               let width = properties[kCGImagePropertyPixelWidth] as? Double,
               let height = properties[kCGImagePropertyPixelHeight] as? Double, width >= 1, height >= 1
         else { throw DecoderError.damaged }
-        let scale = min(1, Double(maxPageWidth) / width, Double(maxPageHeight) / height)
+        var scale = min(1, Double(maxPageWidth) / width, Double(maxPageHeight) / height)
+        if let target { scale = min(scale, max(target.width / width, target.height / height)) }
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceCreateThumbnailWithTransform: true,
             kCGImageSourceShouldCacheImmediately: true,
-            kCGImageSourceThumbnailMaxPixelSize: Int((max(width, height) * scale).rounded(.up)),
+            kCGImageSourceThumbnailMaxPixelSize: max(1, Int((max(width, height) * scale).rounded(.up))),
         ]
         guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { throw DecoderError.damaged }
         return try surface(width: image.width, height: image.height) { pixels, bytesPerRow in

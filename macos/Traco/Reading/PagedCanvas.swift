@@ -47,6 +47,9 @@ final class PagedCanvas: PageScrollView, ReaderCanvas {
         CATransaction.commit()
     }
 
+    /// Only asked of the webtoon.
+    var isAtEnd: Bool { false }
+
     override func scroll(by distance: CGFloat) -> Bool {
         let scrolled = super.scroll(by: distance)
         if scrolled { atStart = false }

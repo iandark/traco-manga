@@ -71,6 +71,10 @@ actor DecoderClient {
         try await inTurn { try await self.surface { $0.image(file, reply: $1) } }
     }
 
+    func cover(_ file: FileHandle, width: Int, height: Int) async throws -> IOSurface {
+        try await inTurn { try await self.surface { $0.cover(file, width: width, height: height, reply: $1) } }
+    }
+
     private func opened(_ document: Document) { self.document = document }
 
     private func requestPage(_ index: Int) async throws -> IOSurface {

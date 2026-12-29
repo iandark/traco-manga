@@ -9,6 +9,8 @@ import IOSurface
     /// Scrolls down, or up if negative; false when already at the edge.
     func scroll(by distance: CGFloat) -> Bool
     var screenHeight: CGFloat { get }
+    /// In the webtoon, the last page is on the screen, with its image.
+    var isAtEnd: Bool { get }
     func toggleFullScreen()
     var isFullScreen: Bool { get }
 }
@@ -16,29 +18,32 @@ import IOSurface
 /// An open book: page, preferences and images near the page. The behavior is that of src/reader.rs.
 @MainActor @Observable final class Reader {
     let book: Book
+    /// The chapter of the server that the book is; nil for a file.
+    let chapter: ChapterReading?
+    private let serverKey: String
     private let path: String
     private let preferences: Preferences
     private let close: () -> Void
     @ObservationIgnored weak var canvas: (any ReaderCanvas)?
 
-    private(set) var current: Int { didSet { if current != oldValue { preferences.setPage(current, of: path) } } }
+    private(set) var current: Int { didSet { if current != oldValue, chapter == nil { preferences.setPage(current, of: path) } } }
     /// Pages on the screen in the paged modes: 1 or 2.
     private(set) var shown = 1
     private(set) var images: [Int: IOSurface] = [:]
-    private(set) var failures: [Int: DecoderError] = [:]
+    private(set) var failures: [Int: String] = [:]
     @ObservationIgnored private var tasks: [Int: Task<Void, Never>] = [:]
 
     var mode: ReadingMode {
         didSet {
             guard mode != oldValue else { return }
-            preferences.mode = mode
+            saveStyle()
             // The other canvas takes over, and asks for its pages.
             canvas = nil
         }
     }
     var direction: ReadingDirection {
         didSet {
-            preferences.direction = direction
+            saveStyle()
             refresh(restarting: true)
         }
     }
@@ -54,17 +59,24 @@ import IOSurface
     private(set) var barShown = true
     @ObservationIgnored var pointerOverBar = false
     @ObservationIgnored private var barTimer: Task<Void, Never>?
-    private(set) var notice: String?
-    @ObservationIgnored private var noticeTimer: Task<Void, Never>?
+    let notices = Notices()
 
-    init(book: Book, path: String, preferences: Preferences, close: @escaping () -> Void) {
+    /// A file or folder, by its path, or a chapter of the server with this key.
+    init(book: Book, path: String = "", chapter: ChapterReading? = nil, server: String = "", preferences: Preferences,
+         close: @escaping () -> Void) {
         self.book = book
+        self.chapter = chapter
+        serverKey = server
         self.path = path
         self.preferences = preferences
         self.close = close
-        current = min(preferences.page(of: path) ?? book.start, book.pageCount - 1)
-        mode = preferences.mode
-        direction = preferences.direction
+        if let chapter {
+            current = chapter.firstPage
+            (mode, direction) = preferences.style(of: chapter.manga, on: server)
+        } else {
+            current = min(preferences.page(of: path) ?? book.start, book.pageCount - 1)
+            (mode, direction) = (preferences.mode, preferences.direction)
+        }
         fit = preferences.fit
         webtoonWidth = preferences.webtoonWidth
         showBar()
@@ -74,7 +86,7 @@ import IOSurface
     func end() {
         for task in tasks.values { task.cancel() }
         barTimer?.cancel()
-        noticeTimer?.cancel()
+        chapter?.end()
         tasks = [:]
         images = [:]
         book.close()
@@ -102,8 +114,7 @@ import IOSurface
                 tasks[page] = nil
                 switch result {
                 case .success(let image): images[page] = image
-                // Not from the service: the file of the image is gone, or cannot be read.
-                case .failure(let error): failures[page] = error as? DecoderError ?? .damaged
+                case .failure(let error): failures[page] = reason(error)
                 }
                 if mode != .webtoon, page == current || page == current + 1 { showPaged() }
                 canvas?.imageArrived(page)
@@ -122,6 +133,7 @@ import IOSurface
     /// Decides whether the page has a pair and loads the pages around.
     func showPaged() {
         shown = flow.pairsWithNext(current) ? 2 : 1
+        report()
         let last = min(current + 5, book.pageCount - 1)
         // Pages already seen stay longer: going back fast in double page needs to know their proportions.
         load(Array(current...last) + (max(0, current - 2)..<current).reversed(), keeping: max(0, current - 4)...last)
@@ -131,22 +143,34 @@ import IOSurface
 
     func next() {
         if mode == .webtoon {
-            if canvas?.scroll(by: screenful) == false { show(notice: String(localized: "End of file")) }
+            if canvas?.scroll(by: screenful) == false { goForward() }
         } else if let page = flow.next(after: current) {
             go(to: page)
         } else {
-            show(notice: String(localized: "End of file"))
+            goForward()
         }
     }
 
     func previous() {
         if mode == .webtoon {
-            if canvas?.scroll(by: -screenful) == false { show(notice: String(localized: "This is the first page")) }
+            if canvas?.scroll(by: -screenful) == false { goBack() }
         } else if let page = flow.previous(before: current) {
             go(to: page)
         } else {
-            show(notice: String(localized: "This is the first page"))
+            goBack()
         }
+    }
+
+    private func goForward() { chapter == nil ? notices.show(String(localized: "End of file")) : nextChapter() }
+    /// To the last page of the previous chapter, where the reading of it ended.
+    private func goBack() { chapter == nil ? notices.show(String(localized: "This is the first page")) : previousChapter(.lastPage) }
+
+    func nextChapter() {
+        if chapter?.go(1, .resume) == false { notices.show(String(localized: "There is no next chapter")) }
+    }
+
+    func previousChapter(_ start: ReadingSession.Start = .resume) {
+        if chapter?.go(-1, start) == false { notices.show(String(localized: "This is the first chapter")) }
     }
 
     /// Left side, by key, click or gesture: goes forward when reading from right to left.
@@ -169,6 +193,14 @@ import IOSurface
         announcePage()
     }
 
+    /// Tells the chapter what is on the screen. A page still loading, or that failed, does not finish it.
+    func report() {
+        guard let chapter else { return }
+        let isAtEnd = mode == .webtoon ? canvas?.isAtEnd == true
+            : pagesOnScreen.upperBound == book.pageCount - 1 && pagesOnScreen.allSatisfy { images[$0] != nil }
+        chapter.shows(current, isEnd: isAtEnd)
+    }
+
     private var screenful: CGFloat { (canvas?.screenHeight ?? 0) * 0.85 }
 
     /// Down or up the page, and to the next one after its edge. The webtoon only scrolls.
@@ -184,6 +216,12 @@ import IOSurface
 
     // MARK: Preferences
 
+    private func saveStyle() {
+        if let chapter { return preferences.setStyle(mode, direction, of: chapter.manga, on: serverKey) }
+        preferences.mode = mode
+        preferences.direction = direction
+    }
+
     func cycleMode() { mode = ReadingMode.allCases.after(mode) }
     func cycleFit() { if mode != .webtoon { fit = PageFit.allCases.after(fit) } }
 
@@ -192,7 +230,7 @@ import IOSurface
         webtoonWidth = width.clamped(to: Preferences.webtoonWidths)
         preferences.webtoonWidth = webtoonWidth
         refresh(restarting: false)
-        show(notice: String(localized: "Width: \(Int(webtoonWidth)) px"))
+        notices.show(String(localized: "Width: \(Int(webtoonWidth)) px"))
     }
 
     func zoomIn() { zoom(to: webtoonWidth + 80) }
@@ -223,6 +261,8 @@ import IOSurface
             case " ": mode == .webtoon ? next() : move(by: screenful)
             case "m": cycleMode()
             case "z": cycleFit()
+            case "]", "n": if chapter == nil { return false } else { nextChapter() }
+            case "[", "p": if chapter == nil { return false } else { previousChapter() }
             case "f": canvas?.toggleFullScreen()
             case "\u{1b}": canvas?.isFullScreen == true ? canvas?.toggleFullScreen() : close()
             default: return false
@@ -231,7 +271,7 @@ import IOSurface
         return true
     }
 
-    // MARK: Bar and notices
+    // MARK: Bar
 
     func showBar() {
         barShown = true
@@ -252,16 +292,6 @@ import IOSurface
         if NSApp.isActive { NSCursor.setHiddenUntilMouseMoves(true) }
     }
 
-    private func show(notice text: String) {
-        notice = text
-        announce(text)
-        noticeTimer?.cancel()
-        noticeTimer = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(2))
-            if !Task.isCancelled { self?.notice = nil }
-        }
-    }
-
     var pageDescription: String {
         let pages = pagesOnScreen
         return pages.count == 2
@@ -269,13 +299,7 @@ import IOSurface
             : String(localized: "Page \(current + 1) of \(book.pageCount)")
     }
 
-    private func announcePage() { announce(pageDescription) }
-
-    private func announce(_ text: String) {
-        guard NSWorkspace.shared.isVoiceOverEnabled else { return }
-        NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested,
-                             userInfo: [.announcement: text, .priority: NSAccessibilityPriorityLevel.high.rawValue])
-    }
+    private func announcePage() { Notices.announce(pageDescription) }
 }
 
 private extension Array where Element: Equatable {

@@ -1,5 +1,15 @@
 import Foundation
 
+/// Why something did not open, in a sentence. What does not come from the service or from the server is a
+/// file that is gone, or cannot be read.
+func reason(_ error: any Error) -> String {
+    switch error {
+    case let error as DecoderError: error.text
+    case is APIError, is URLError: error.localizedDescription
+    default: DecoderError.damaged.text
+    }
+}
+
 extension DecoderError {
     /// Why a file or a page did not open.
     var text: String {

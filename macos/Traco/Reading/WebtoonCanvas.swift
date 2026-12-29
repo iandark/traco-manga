@@ -31,7 +31,7 @@ final class WebtoonCanvas: PageScrollView, ReaderCanvas {
     func imageArrived(_ page: Int) {
         guard let image = reader.images[page] else { return }
         layers[page]?.contents = image
-        if strip.setRatio(CGFloat(image.height) / CGFloat(max(1, image.width)), of: page) { place() }
+        if strip.setRatio(CGFloat(image.height) / CGFloat(max(1, image.width)), of: page) { place() } else { reader.report() }
     }
 
     override func place() {
@@ -78,6 +78,14 @@ final class WebtoonCanvas: PageScrollView, ReaderCanvas {
                                  height: strip.tops[page + 1] - strip.tops[page])
         }
         CATransaction.commit()
+        reader.report()
+    }
+
+    /// Not while a page on the screen is loading: with its real height, the end may be further down.
+    var isAtEnd: Bool {
+        let top = contentView.bounds.minY, bottom = top + screen.height, last = reader.book.pageCount - 1
+        return (bottom >= strip.height - 2 || reader.current == last && strip.tops[last] < bottom)
+            && strip.pages(from: top, to: bottom).allSatisfy { reader.images[$0] != nil }
     }
 
     override func scrollWheel(with event: NSEvent) {
