@@ -1,6 +1,8 @@
 [package]
 name = "pdf-core"
-version = "0.0.0"
+version = "1.0.0"
+description = "hayro behind a C interface, for the decoder service of Traçô for macOS"
+license = "Apache-2.0"
 edition = "2024"
 publish = false
 

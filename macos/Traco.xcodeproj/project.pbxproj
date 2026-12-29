@@ -1,0 +1,508 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		7AC000000000000000000001 /* Decoder.xpc in Embed XPC Services */ = {isa = PBXBuildFile; fileRef = 7AC000000000000000000002 /* Decoder.xpc */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		7AC000000000000000000003 /* corpus in Resources */ = {isa = PBXBuildFile; fileRef = 7AC000000000000000000004 /* corpus */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		7AC000000000000000000005 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 7AC000000000000000000006 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 7AC000000000000000000007;
+			remoteInfo = Decoder;
+		};
+		7AC000000000000000000008 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 7AC000000000000000000006 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 7AC000000000000000000009;
+			remoteInfo = Traco;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		7AC00000000000000000000A /* Embed XPC Services */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/XPCServices";
+			dstSubfolderSpec = 16;
+			files = (
+				7AC000000000000000000001 /* Decoder.xpc in Embed XPC Services */,
+			);
+			name = "Embed XPC Services";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		7AC00000000000000000000B /* Traco.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Traco.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		7AC000000000000000000002 /* Decoder.xpc */ = {isa = PBXFileReference; explicitFileType = "wrapper.xpc-service"; includeInIndex = 0; path = Decoder.xpc; sourceTree = BUILT_PRODUCTS_DIR; };
+		7AC00000000000000000000C /* TracoTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TracoTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		7AC000000000000000000004 /* corpus */ = {isa = PBXFileReference; lastKnownFileType = folder; name = corpus; path = .build/corpus; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		7AC00000000000000000000D /* Traco */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Traco; sourceTree = "<group>"; };
+		7AC00000000000000000000E /* Shared */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Shared; sourceTree = "<group>"; };
+		7AC00000000000000000000F /* Decoder */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Decoder; sourceTree = "<group>"; };
+		7AC000000000000000000010 /* DecoderCore */ = {isa = PBXFileSystemSynchronizedRootGroup; path = DecoderCore; sourceTree = "<group>"; };
+		7AC000000000000000000011 /* TracoTests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = TracoTests; sourceTree = "<group>"; };
+		7AC000000000000000000012 /* Config */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Config; sourceTree = "<group>"; };
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXGroup section */
+		7AC000000000000000000013 /* Main */ = {
+			isa = PBXGroup;
+			children = (
+				7AC00000000000000000000D /* Traco */,
+				7AC00000000000000000000E /* Shared */,
+				7AC00000000000000000000F /* Decoder */,
+				7AC000000000000000000010 /* DecoderCore */,
+				7AC000000000000000000011 /* TracoTests */,
+				7AC000000000000000000012 /* Config */,
+				7AC000000000000000000004 /* corpus */,
+				7AC000000000000000000014 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		7AC000000000000000000014 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				7AC00000000000000000000B /* Traco.app */,
+				7AC000000000000000000002 /* Decoder.xpc */,
+				7AC00000000000000000000C /* TracoTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		7AC000000000000000000009 /* Traco */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7AC000000000000000000019 /* Build configuration list */;
+			buildPhases = (
+				7AC000000000000000000015 /* Sources */,
+				7AC000000000000000000016 /* Frameworks */,
+				7AC000000000000000000017 /* Resources */,
+				7AC00000000000000000000A /* Embed XPC Services */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				7AC000000000000000000018 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				7AC00000000000000000000D /* Traco */,
+				7AC00000000000000000000E /* Shared */,
+			);
+			name = Traco;
+			productName = Traco;
+			productReference = 7AC00000000000000000000B /* Traco.app */;
+			productType = "com.apple.product-type.application";
+		};
+		7AC000000000000000000007 /* Decoder */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7AC00000000000000000001D /* Build configuration list */;
+			buildPhases = (
+				7AC00000000000000000001A /* Sources */,
+				7AC00000000000000000001B /* Frameworks */,
+				7AC00000000000000000001C /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				7AC00000000000000000000F /* Decoder */,
+				7AC000000000000000000010 /* DecoderCore */,
+				7AC00000000000000000000E /* Shared */,
+			);
+			name = Decoder;
+			productName = Decoder;
+			productReference = 7AC000000000000000000002 /* Decoder.xpc */;
+			productType = "com.apple.product-type.xpc-service";
+		};
+		7AC000000000000000000022 /* TracoTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7AC000000000000000000023 /* Build configuration list */;
+			buildPhases = (
+				7AC00000000000000000001E /* Sources */,
+				7AC00000000000000000001F /* Frameworks */,
+				7AC000000000000000000020 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				7AC000000000000000000021 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				7AC000000000000000000011 /* TracoTests */,
+				7AC000000000000000000010 /* DecoderCore */,
+				7AC00000000000000000000E /* Shared */,
+			);
+			name = TracoTests;
+			productName = TracoTests;
+			productReference = 7AC00000000000000000000C /* TracoTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		7AC000000000000000000006 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastUpgradeCheck = 2730;
+				TargetAttributes = {
+					7AC000000000000000000022 = {
+						TestTargetID = 7AC000000000000000000009;
+					};
+				};
+			};
+			buildConfigurationList = 7AC000000000000000000024 /* Build configuration list */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+				"pt-BR",
+				es,
+			);
+			mainGroup = 7AC000000000000000000013;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 7AC000000000000000000014 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				7AC000000000000000000009 /* Traco */,
+				7AC000000000000000000007 /* Decoder */,
+				7AC000000000000000000022 /* TracoTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		7AC000000000000000000017 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7AC00000000000000000001C /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7AC000000000000000000020 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7AC000000000000000000003 /* corpus in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		7AC000000000000000000015 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7AC00000000000000000001A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7AC00000000000000000001E /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		7AC000000000000000000016 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7AC00000000000000000001B /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7AC00000000000000000001F /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		7AC000000000000000000018 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 7AC000000000000000000007 /* Decoder */;
+			targetProxy = 7AC000000000000000000005 /* PBXContainerItemProxy */;
+		};
+		7AC000000000000000000021 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 7AC000000000000000000009 /* Traco */;
+			targetProxy = 7AC000000000000000000008 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		7AC000000000000000000025 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MARKETING_VERSION = 1.0.0;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		7AC000000000000000000026 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO;
+				CODE_SIGN_STYLE = Manual;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_TREAT_WARNINGS_AS_ERRORS = YES;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		7AC000000000000000000027 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/Traco.entitlements;
+				INFOPLIST_KEY_CFBundleDisplayName = "Traçô";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.books";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright 2026 Derkian Souza";
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.iandark.Traco;
+			};
+			name = Debug;
+		};
+		7AC000000000000000000028 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/Traco.entitlements;
+				INFOPLIST_KEY_CFBundleDisplayName = "Traçô";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.books";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright 2026 Derkian Souza";
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.iandark.Traco;
+			};
+			name = Release;
+		};
+		7AC000000000000000000029 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/Decoder.entitlements;
+				HEADER_SEARCH_PATHS = (
+					"$(SRCROOT)/.build/$(NATIVE_ARCH_ACTUAL)/include",
+					"$(SRCROOT)/PDFCore",
+				);
+				INFOPLIST_FILE = "Config/Decoder-Info.plist";
+				"LIBRARY_SEARCH_PATHS[arch=arm64]" = (
+					"$(SRCROOT)/.build/arm64/lib",
+				);
+				"LIBRARY_SEARCH_PATHS[arch=x86_64]" = (
+					"$(SRCROOT)/.build/x86_64/lib",
+				);
+				OTHER_LDFLAGS = (
+					"-larchive",
+					"-llzma",
+					"-lpdf_core",
+					"-lz",
+					"-lbz2",
+					"-liconv",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.iandark.Traco.Decoder;
+				SKIP_INSTALL = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = DecoderCore/Bridging.h;
+			};
+			name = Debug;
+		};
+		7AC00000000000000000002A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/Decoder.entitlements;
+				HEADER_SEARCH_PATHS = (
+					"$(SRCROOT)/.build/$(NATIVE_ARCH_ACTUAL)/include",
+					"$(SRCROOT)/PDFCore",
+				);
+				INFOPLIST_FILE = "Config/Decoder-Info.plist";
+				"LIBRARY_SEARCH_PATHS[arch=arm64]" = (
+					"$(SRCROOT)/.build/arm64/lib",
+				);
+				"LIBRARY_SEARCH_PATHS[arch=x86_64]" = (
+					"$(SRCROOT)/.build/x86_64/lib",
+				);
+				OTHER_LDFLAGS = (
+					"-larchive",
+					"-llzma",
+					"-lpdf_core",
+					"-lz",
+					"-lbz2",
+					"-liconv",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.iandark.Traco.Decoder;
+				SKIP_INSTALL = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = DecoderCore/Bridging.h;
+			};
+			name = Release;
+		};
+		7AC00000000000000000002B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				HEADER_SEARCH_PATHS = (
+					"$(SRCROOT)/.build/$(NATIVE_ARCH_ACTUAL)/include",
+					"$(SRCROOT)/PDFCore",
+				);
+				"LIBRARY_SEARCH_PATHS[arch=arm64]" = (
+					"$(SRCROOT)/.build/arm64/lib",
+				);
+				"LIBRARY_SEARCH_PATHS[arch=x86_64]" = (
+					"$(SRCROOT)/.build/x86_64/lib",
+				);
+				OTHER_LDFLAGS = (
+					"-larchive",
+					"-llzma",
+					"-lpdf_core",
+					"-lz",
+					"-lbz2",
+					"-liconv",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.iandark.Traco.Tests;
+				SWIFT_OBJC_BRIDGING_HEADER = DecoderCore/Bridging.h;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Traco.app/Contents/MacOS/Traco";
+			};
+			name = Debug;
+		};
+		7AC00000000000000000002C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				HEADER_SEARCH_PATHS = (
+					"$(SRCROOT)/.build/$(NATIVE_ARCH_ACTUAL)/include",
+					"$(SRCROOT)/PDFCore",
+				);
+				"LIBRARY_SEARCH_PATHS[arch=arm64]" = (
+					"$(SRCROOT)/.build/arm64/lib",
+				);
+				"LIBRARY_SEARCH_PATHS[arch=x86_64]" = (
+					"$(SRCROOT)/.build/x86_64/lib",
+				);
+				OTHER_LDFLAGS = (
+					"-larchive",
+					"-llzma",
+					"-lpdf_core",
+					"-lz",
+					"-lbz2",
+					"-liconv",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.iandark.Traco.Tests;
+				SWIFT_OBJC_BRIDGING_HEADER = DecoderCore/Bridging.h;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Traco.app/Contents/MacOS/Traco";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		7AC000000000000000000024 /* Build configuration list */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7AC000000000000000000025 /* Debug */,
+				7AC000000000000000000026 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		7AC000000000000000000019 /* Build configuration list */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7AC000000000000000000027 /* Debug */,
+				7AC000000000000000000028 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		7AC00000000000000000001D /* Build configuration list */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7AC000000000000000000029 /* Debug */,
+				7AC00000000000000000002A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		7AC000000000000000000023 /* Build configuration list */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7AC00000000000000000002B /* Debug */,
+				7AC00000000000000000002C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 7AC000000000000000000006 /* Project object */;
+}

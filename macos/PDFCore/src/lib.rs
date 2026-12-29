@@ -1,8 +1,12 @@
 //! hayro behind a C interface, for the decoder service.
 use hayro::hayro_interpret::InterpreterSettings;
-use hayro::hayro_syntax::Pdf;
+use hayro::hayro_syntax::{LoadPdfError, Pdf};
 use hayro::vello_cpu::color::palette::css::WHITE;
 use hayro::{PixmapSettings, RenderCache, RenderSettings};
+use std::fs::File;
+use std::mem::ManuallyDrop;
+use std::os::fd::FromRawFd;
+use std::os::unix::fs::FileExt;
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
@@ -47,14 +51,22 @@ fn is_large(layout: Layout) -> bool {
 #[global_allocator]
 static ALLOCATOR: ReturnLarge = ReturnLarge;
 
-/// Opens a copy of `data`; null when it is not a PDF.
+/// Reads and opens the first `size` bytes of a file; null when it cannot be read, is not a PDF, or
+/// needs a password (`password` tells this last case).
 ///
 /// # Safety
-/// `data` must point to `len` readable bytes.
+/// `file` must be an open descriptor, which stays open, and `password` must point to a bool.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn pdf_open(data: *const u8, len: usize) -> *mut Pdf {
-    let bytes = unsafe { std::slice::from_raw_parts(data, len) }.to_vec();
-    match catch_unwind(|| Pdf::new(bytes)) {
+pub unsafe extern "C" fn pdf_open(file: i32, size: usize, password: *mut bool) -> *mut Pdf {
+    let file = ManuallyDrop::new(unsafe { File::from_raw_fd(file) });
+    let mut bytes = vec![0; size];
+    unsafe { *password = false };
+    if file.read_exact_at(&mut bytes, 0).is_err() {
+        return std::ptr::null_mut();
+    }
+    let result = catch_unwind(|| Pdf::new(bytes));
+    unsafe { *password = matches!(result, Ok(Err(LoadPdfError::Decryption(_)))) };
+    match result {
         Ok(Ok(pdf)) => Box::into_raw(Box::new(pdf)),
         _ => std::ptr::null_mut(),
     }
