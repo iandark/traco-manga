@@ -36,8 +36,10 @@ xcodebuild -project "$here/Traco.xcodeproj" -scheme Traco -configuration Release
     ${APP_IDENTIFIER:+APP_IDENTIFIER="$APP_IDENTIFIER"} build >"$build/release.log" 2>&1 ||
     { grep -E 'error:|\*\*' "$build/release.log" >&2 || tail -30 "$build/release.log" >&2; fail "the build failed; see $build/release.log"; }
 mkdir "$work/image"
-app=$work/image/Traco.app
+app=$work/image/Traçô.app   # the name in the Finder and in the search
 ditto "$build/release/Build/Products/Release/Traco.app" "$app"
+# The name in the menu bar: Xcode always takes it from the one of the program, which has no accents.
+plutil -replace CFBundleName -string "Traçô" "$app/Contents/Info.plist"
 find "$app/Contents/Resources/java" -mindepth 1 -maxdepth 1 ! -name "$arch" -exec rm -r {} +
 
 echo "notices"

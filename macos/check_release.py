@@ -72,7 +72,8 @@ def is_program(path):
 def check_app(app, version, identifier):
     contents = app / "Contents"
     info = plistlib.loads((contents / "Info.plist").read_bytes())
-    for key, wanted in (("CFBundleShortVersionString", version), ("CFBundleIdentifier", identifier), ("LSMinimumSystemVersion", OLDEST)):
+    for key, wanted in (("CFBundleShortVersionString", version), ("CFBundleIdentifier", identifier), ("LSMinimumSystemVersion", OLDEST),
+                        ("CFBundleName", "Traçô"), ("CFBundleDisplayName", "Traçô")):
         require(info.get(key) == wanted, f"{key} is {info.get(key)!r}, expected {wanted!r}")
     run("codesign", "--verify", "--deep", "--strict", app)
 
@@ -159,14 +160,14 @@ def wait(what, find, seconds):
 def check_running(app, with_server):
     with tempfile.TemporaryDirectory() as folder:
         folder = Path(folder).resolve()
-        installed = folder / "Applications/Traco.app"
+        installed = folder / "Applications/Traçô.app"
         installed.parent.mkdir()
         run("ditto", app, installed)
         comic = folder / "sample.cbz"
         samples.write_sample(comic)
 
         def find(name):
-            return processes(installed, name)
+            return processes(folder, name)   # the accents of the app have two forms in Unicode
         try:
             run("open", "-n", "-a", installed, comic, "--args", "-section", "files")
             wait("the app", lambda: find("Traco"), 30)
@@ -208,8 +209,8 @@ def main():
         java = check_sources(args.folder / f"traco-v{version}-macos-sources.tar")
         with mounted(image) as folder:
             shown = {path.name for path in folder.iterdir() if not path.name.startswith(".")}
-            require(shown == {"Traco.app", "Applications"} and (folder / "Applications").readlink() == Path("/Applications"), f"the image has {shown}")
-            app = folder / "Traco.app"
+            require(shown == {"Traçô.app", "Applications"} and (folder / "Applications").readlink() == Path("/Applications"), f"the image has {shown}")
+            app = folder / "Traçô.app"
             check_app(app, version, args.identifier)
             check_java(app, java)
             if args.notarized:

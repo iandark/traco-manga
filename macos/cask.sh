@@ -21,7 +21,7 @@ cask "traco" do
   depends_on arch: :arm64
   depends_on macos: :sequoia
 
-  app "Traco.app"
+  app "Traçô.app"
 
   zap trash: [
     "~/Library/Application Scripts/io.github.iandark.Traco",
