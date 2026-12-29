@@ -192,4 +192,61 @@ import Testing
         #expect(await outcome() == .saved)
         #expect(server.position(10) == Position(page: 0, isRead: true))
     }
+
+    // MARK: Trackers
+
+    @Test func aFailureInOneMangaDoesNotStopTrackingAnother() async {
+        server.failing = [10]
+        save(10, 30)
+        queue.track(2)
+        queue.track(1)
+        _ = await outcome()
+        #expect(server.log == ["progress 10:30 refused", "progress 10:30 refused", "track 2"])
+    }
+
+    /// They get the progress after the server has it, never an older page than the server's.
+    @Test func trackersAreAskedAfterTheNewestPosition() async {
+        save(10, 3)
+        queue.track(1)
+        save(10, 5)
+        _ = await outcome()
+        #expect(await outcome() == .saved)
+        #expect(server.log == ["progress 10:5", "track 1"])
+    }
+
+    /// Page 1 fails with page 2 queued behind the trackers, which wait for it: refused too, they are not asked.
+    @Test func trackersWaitForAPositionStillQueued() async {
+        server.failing = [10]
+        server.hold("updateChapter(", chapter: 10)
+        save(10, 1)
+        await server.waitForHeld()
+        let first = queue.flush(ofManga: 1)
+        queue.track(1)
+        save(10, 2)
+        server.letGo()
+        #expect(await first.value == .pending, "page 1 failed and page 2 was not sent yet")
+        #expect(await outcome(1) == .failed)
+        #expect(server.log == ["progress 10:1 refused", "progress 10:1 refused", "progress 10:2 refused", "progress 10:2 refused"])
+        server.failing = []
+        save(10, 3)
+        queue.track(1)
+        _ = await outcome()
+        #expect(server.log.dropFirst(4) == ["progress 10:3", "track 1"])
+    }
+
+    @Test func trackersPutOffAreAskedOnceTheNextPositionIsSaved() async {
+        server.failing = [10]
+        server.hold("updateChapter(", chapter: 10)
+        save(10, 1)
+        await server.waitForHeld()
+        queue.track(1)
+        save(10, 2)
+        server.letGo()
+        // The first one is tried twice: accepted from the next one on.
+        while server.log.count < 2 { try? await Task.sleep(for: .milliseconds(5)) }
+        server.failing = []
+        _ = await outcome()
+        #expect(await outcome() == .saved)
+        #expect(server.log.suffix(2) == ["progress 10:2", "track 1"])
+    }
 }

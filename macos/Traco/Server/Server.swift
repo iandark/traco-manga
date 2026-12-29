@@ -23,6 +23,10 @@ import Foundation
     /// Under which what depends on the numbers of the manga is kept.
     var key: String { address?.url ?? "" }
 
+    /// In this computer, only those of the included server.
+    var dataFolder: URL? { address == nil ? files.data : nil }
+    var localFolder: URL? { dataFolder?.appending(component: "local") }
+
     @ObservationIgnored private let files: ServerFiles
     @ObservationIgnored private let program: ServerProcess.Program
     @ObservationIgnored private var process: ServerProcess?

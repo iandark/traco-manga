@@ -1,7 +1,7 @@
 import Foundation
 
 /// Sends the reading progress, one change at a time and in order, and keeps each position until the
-/// server confirms it. The rules are those of src/progress.rs, without the trackers.
+/// server confirms it. The rules are those of src/progress.rs.
 ///
 /// In the main actor so that a position is numbered and queued at once, in the order it was read.
 @MainActor final class ProgressQueue {
@@ -71,10 +71,29 @@ import Foundation
         }.value.get()
     }
 
-    /// Waits for what is queued so far, but not longer than `limit`, and tells whether the server has
-    /// every position of the manga, or of all of them.
+    /// Asks the server to send the progress of a manga to its trackers, once it has every position. Not
+    /// if one could not be saved, so that they never get what the server does not have.
+    func track(_ manga: Int) {
+        _ = inTurn { [self] in
+            switch state(manga) {
+            case .saved: await twice { try await api.trackProgress(manga) }
+            // One queued after this: tracked after that one.
+            case .pending: track(manga)
+            case .failed, .timedOut: break
+            }
+        }
+    }
+
+    /// Tells, once what is queued so far was sent, whether the server has every position of the
+    /// manga, or of all of them.
+    func flush(ofManga manga: Int? = nil) -> Task<Outcome, Never> { inTurn { [self] in state(manga) } }
+
+    /// The same, but without waiting longer than `limit`.
     func outcome(ofManga manga: Int? = nil, within limit: Duration) async -> Outcome {
-        let answer = inTurn { [self] in state(manga) }
+        await Self.outcome(of: flush(ofManga: manga), within: limit)
+    }
+
+    static func outcome(of answer: Task<Outcome, Never>, within limit: Duration) async -> Outcome {
         let (outcomes, first) = AsyncStream<Outcome>.makeStream()
         Task { first.yield(await answer.value) }
         let timer = Task {
@@ -96,15 +115,20 @@ import Foundation
             // Replaced by a newer position, whose turn comes later, or by a manual mark.
             guard let entry = entries[chapter], entry.number == number else { return }
             if let known = entry.marks, known != marks(of: chapter) { return entries[chapter] = nil }
-            var isSaved = false
-            for attempt in 0..<2 where !isSaved {
-                if attempt > 0 { try? await Task.sleep(for: .milliseconds(500)) }
-                isSaved = (try? await api.setProgress(chapter, entry.position)) != nil
-            }
+            let isSaved = await twice { try await api.setProgress(chapter, entry.position) }
             // A newer one, queued meanwhile, decides.
             guard entries[chapter]?.number == number else { return }
             if isSaved { entries[chapter] = nil } else { entries[chapter]?.failed = true }
         }
+    }
+
+    /// Tries again once. Returns whether it worked.
+    @discardableResult private func twice(_ request: () async throws -> Void) async -> Bool {
+        for attempt in 0..<2 {
+            if attempt > 0 { try? await Task.sleep(for: .milliseconds(500)) }
+            if (try? await request()) != nil { return true }
+        }
+        return false
     }
 
     private func inTurn<T: Sendable>(_ job: @escaping @MainActor () async -> T) -> Task<T, Never> {

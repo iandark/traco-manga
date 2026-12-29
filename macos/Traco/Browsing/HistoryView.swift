@@ -31,16 +31,8 @@ struct HistoryView: View {
 
     private func row(_ entry: HistoryEntry) -> some View {
         HStack {
-            Button { model.read(entry) } label: {
-                HStack {
-                    CoverView(path: entry.manga.cover, api: model.server.api).frame(width: 40)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: entry.manga.title).lineLimit(1)
-                        Text(verbatim: subtitle(entry)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                    }
-                    Spacer()
-                }
-                .contentShape(.rect)
+            Button { model.read(entry.chapter, of: entry.manga) } label: {
+                MangaRow(title: entry.manga.title, subtitle: subtitle(entry), cover: entry.manga.cover, api: model.server.api)
             }
             .buttonStyle(.plain)
             .help("Continue reading")
@@ -54,11 +46,31 @@ struct HistoryView: View {
         }
     }
 
-    private func open(_ entry: HistoryEntry) { model.historyPath.append(MangaLink(id: entry.manga.id, title: entry.manga.title)) }
+    private func open(_ entry: HistoryEntry) { model.open(.manga(entry.manga.link)) }
 
     private func subtitle(_ entry: HistoryEntry) -> String {
         let time = Date(timeIntervalSince1970: Double(entry.readAt)).formatted(date: .omitted, time: .shortened)
         let page = !entry.chapter.isRead && entry.chapter.lastPageRead > 0 ? [String(localized: "page \(entry.chapter.lastPageRead + 1)")] : []
         return ([entry.chapter.name, time] + page).joined(separator: " · ")
+    }
+}
+
+/// A cover with what is said of it.
+struct MangaRow: View {
+    let title: String
+    let subtitle: String
+    let cover: String
+    let api: API?
+
+    var body: some View {
+        HStack {
+            CoverView(path: cover, api: api).frame(width: 40)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: title).lineLimit(1)
+                Text(verbatim: subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            }
+            Spacer()
+        }
+        .contentShape(.rect)
     }
 }

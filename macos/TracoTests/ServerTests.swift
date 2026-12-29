@@ -193,6 +193,88 @@ extension ServiceTests {
             return try #require(image?.representation(using: .png, properties: [:]))
         }
 
+        /// The files, and the settings of the app, need no server.
+        @Test func nothingStartsWithoutTheLibrary() async throws {
+            defer { try? FileManager.default.removeItem(at: folder) }
+            let server = Server(files: try files(), program: script("sleep 600"))
+            let model = AppModel(preferences: preferences(.files), server: server)
+            let main = window(model)
+            defer { main.close() }
+            let settings = NSWindow(contentRect: main.frame, styleMask: [.titled], backing: .buffered, defer: false)
+            settings.isReleasedWhenClosed = false
+            settings.contentView = NSHostingView(rootView: SettingsView(model: model))
+            settings.orderFrontRegardless()
+            defer { settings.close() }
+            try await Task.sleep(for: .seconds(1))
+            if case .stopped = server.state {} else { Issue.record("the server started") }
+        }
+
+        /// Repositories, updates, downloads, settings, trackers and backup, with the real server.
+        private func manages(_ model: AppModel, _ api: API, manga: Int) async throws {
+            // A repository in this computer.
+            let repository = try await FakeServer()
+            repository.respond = { request in
+                request.contains("index.min.json") ? """
+                    [{"name":"Tachiyomi: Sample","pkg":"eu.kanade.tachiyomi.extension.en.sample","apk":"sample.apk","lang":"en","code":1,"version":"1.4.1",
+                      "nsfw":0,"sources":[{"name":"Sample","lang":"en","id":"1234567","baseUrl":"https://sample.test"}]}]
+                    """ : #"{"meta":{"name":"Sample repository","shortName":"Sample","website":"https://sample.test","signingKeyFingerprint":"00"}}"#
+            }
+            let extensions = model.sources.extensions
+            await extensions.load()
+            #expect(extensions.stores.isEmpty && extensions.extensions.isEmpty)
+            try await extensions.changeStore(repository.base + "/index.min.json", adding: true)
+            #expect(extensions.stores.count == 1)
+            #expect(extensions.groups { _ in true }.map { $0.extensions.map(\.name) } == [["Sample"]])
+            // Its file is not an extension: said, and nothing changes.
+            if let sample = extensions.extensions.first {
+                #expect(await !extensions.change(sample, .install) && model.notices.text?.hasPrefix("Sample: ") == true)
+            }
+            #expect(extensions.busy.isEmpty)
+            try await extensions.changeStore(try #require(extensions.stores.first).indexUrl, adding: false)
+            #expect(extensions.stores.isEmpty)
+
+            // The chapters came with the manga: no news.
+            await model.updates.update()
+            try await wait { !model.updates.isUpdating && model.notices.text != nil }
+            #expect(try await api.updates().isEmpty)
+
+            let queue = try await api.downloads()
+            #expect(queue.queue.isEmpty)
+            try await api.clearDownloads()
+            try await api.enqueueDownloads([])
+
+            let settings = model.serverSettings
+            await settings.load()
+            #expect(settings.version.hasPrefix("v2") && settings.values?.downloadAsCbz == false)
+            settings.set(\.downloadAsCbz, "downloadAsCbz", true)
+            settings.set(\.globalUpdateInterval, "globalUpdateInterval", 24)
+            try await Task.sleep(for: .milliseconds(500))
+            let saved = try await api.settings().0
+            #expect(settings.failure == nil && saved.downloadAsCbz && saved.globalUpdateInterval == 24)
+
+            let trackers = try await api.trackers()
+            #expect(trackers.contains { $0.name == "AniList" && $0.authUrl != nil } && trackers.contains { $0.authUrl == nil })
+            #expect(trackers.allSatisfy { !$0.isLoggedIn && !$0.statuses.isEmpty })
+            #expect(try await api.trackRecords(ofManga: manga).isEmpty)
+            try await api.trackProgress(manga)
+
+            // What the backup has comes back.
+            let file = folder.appending(component: "test.tachibk")
+            await model.backup.create(at: file)
+            #expect(try Data(contentsOf: file).starts(with: [0x1f, 0x8b]))
+            try await api.setInLibrary(manga, false)
+            await model.library.load()
+            #expect(model.library.content.mangas.isEmpty)
+            model.backup.choose = { file }
+            await model.backup.start()
+            guard case .ready(let backup) = model.backup.state else { throw APIError(message: "not ready: \(model.notices.text ?? "")") }
+            await model.backup.restore(backup)
+            #expect(model.backup.unconfirmed == nil && !model.backup.isBusy)
+            #expect(model.library.content.mangas.map(\.title) == ["Test manga"], "\(model.notices.text ?? "")")
+            let refused = await #expect(throws: (any Error).self) { try await api.validateBackup("bad.tachibk", Data("bad".utf8)) }
+            #expect(refused?.localizedDescription.contains("\n") == false)
+        }
+
         /// The library, the details, the reading and the history with the real server, in the window.
         @Test func readingFromTheRealServer() async throws {
             defer { try? FileManager.default.removeItem(at: folder) }
@@ -217,17 +299,25 @@ extension ServiceTests {
             #expect(await !API(base: api.base, user: "", password: "").ping())
             #expect(await !API(base: api.base, user: "traco", password: "wrong").ping())
 
-            // The local source of the server, as the browsing of 0.3 will do.
-            struct Found: Decodable {
-                struct Mangas: Decodable { let mangas: [Reference] }
-                struct Reference: Decodable { let id: Int }
-                let fetchSourceManga: Mangas
-            }
-            let found: Found = try await api.query(#"mutation { fetchSourceManga(input: { source: "0", type: POPULAR, page: 1 }) { mangas { id } } }"#)
-            let id = try #require(found.fetchSourceManga.mangas.first).id
+            // The local source of the server.
+            model.section = .browse
+            try await wait { !model.sources.sources.isEmpty }
+            let local = try #require(model.sources.groups.first?.sources.first)
+            #expect(local.isLocal && model.sources.searched.isEmpty)
+            let list = model.list(of: local, search: "")
+            model.open(.source(local, search: ""))
+            try await wait { !list.mangas.isEmpty }
+            #expect(list.mangas.map(\.title) == ["Test manga"])
+            let id = list.mangas[0].id
+            let info = try await api.info(ofManga: id)
+            #expect(info.chapterCount == 2 && !info.isAdult)
+            await list.show(.search("nothing like this"))
+            #expect(list.mangas.isEmpty)
+            model.setPath([], of: .browse)
+            model.section = .library
 
             let details = model.details(of: MangaLink(id: id, title: "Test manga"))
-            model.libraryPath = [details.link]
+            model.setPath([.manga(details.link)], of: .library)
             try await wait { details.manga != nil }
             #expect(details.chapters.map(\.name) == ["Chapter 1", "Chapter 2"])
             #expect(await !details.toggleLibrary())
@@ -275,7 +365,7 @@ extension ServiceTests {
             // Where it stopped, from the history, and with the mode chosen for this manga.
             await model.history.load()
             #expect(model.history.entries.map(\.chapter.name) == ["Chapter 2"])
-            model.read(model.history.entries[0])
+            model.read(model.history.entries[0].chapter, of: model.history.entries[0].manga)
             try await wait { model.reader?.isLoading == false }
             #expect(model.reader?.current == 3 && model.reader?.mode == .double)
             // Back from the second chapter: the last page of the first, which stays as it was.
@@ -287,9 +377,12 @@ extension ServiceTests {
 
             await details.setRead(details.chapters.map(\.id), false)
             #expect(details.chapters.allSatisfy { !$0.isRead && $0.lastPageRead == 0 })
+            await model.history.load()
             model.history.remove(model.history.entries[0])
             await model.history.load()
             #expect(model.history.entries.isEmpty)
+
+            try await manages(model, api, manga: id)
 
             // Another server closes the chapter of this one, and what was read still gets saved here.
             model.read(try #require(details.manga), details.chapters, at: 1)

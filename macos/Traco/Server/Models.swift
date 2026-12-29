@@ -82,7 +82,7 @@ struct Chapter: Decodable, Identifiable, Equatable, Sendable {
     let scanlator: String?
     var isRead: Bool
     let isBookmarked: Bool
-    let isDownloaded: Bool
+    var isDownloaded: Bool
     var lastPageRead: Int
 
     var uploaded: Date? { Double(uploadDate).flatMap { $0 > 0 ? Date(timeIntervalSince1970: $0 / 1000) : nil } }
@@ -92,18 +92,24 @@ struct Chapter: Decodable, Identifiable, Equatable, Sendable {
     }
 }
 
-struct HistoryEntry: Decodable, Identifiable, Sendable {
-    struct Reference: Decodable, Sendable {
-        let id: Int
-        let title: String
-        fileprivate let thumbnailUrl: String?
-        var cover: String { coverPath(id, thumbnailUrl) }
-    }
+/// A manga as it comes with its chapters.
+struct MangaReference: Decodable, Sendable {
+    let id: Int
+    let title: String
+    private let thumbnailUrl: String?
+    private let inLibraryAt: String?
 
+    var cover: String { coverPath(id, thumbnailUrl) }
+    /// In seconds since 1970; 0 if unknown.
+    var addedAt: Int { inLibraryAt.flatMap(Int.init) ?? 0 }
+    var link: MangaLink { MangaLink(id: id, title: title) }
+}
+
+struct HistoryEntry: Decodable, Identifiable, Sendable {
     private enum CodingKeys: CodingKey { case lastReadAt, manga }
 
     let chapter: Chapter
-    let manga: Reference
+    let manga: MangaReference
     /// In seconds since 1970.
     let readAt: Int
 
@@ -112,7 +118,7 @@ struct HistoryEntry: Decodable, Identifiable, Sendable {
     init(from decoder: any Decoder) throws {
         chapter = try Chapter(from: decoder)
         let values = try decoder.container(keyedBy: CodingKeys.self)
-        manga = try values.decode(Reference.self, forKey: .manga)
+        manga = try values.decode(MangaReference.self, forKey: .manga)
         readAt = Int(try values.decode(String.self, forKey: .lastReadAt)) ?? 0
     }
 }
@@ -136,4 +142,4 @@ struct SavedChapter: Decodable {
     }
 }
 
-private func coverPath(_ manga: Int, _ thumbnail: String?) -> String { thumbnail ?? "/api/v1/manga/\(manga)/thumbnail" }
+func coverPath(_ manga: Int, _ thumbnail: String?) -> String { thumbnail ?? "/api/v1/manga/\(manga)/thumbnail" }

@@ -2,38 +2,62 @@ import SwiftUI
 
 /// The window outside the reader: the sidebar and what each section shows.
 struct BrowserView: View {
-    @Bindable var model: AppModel
+    let model: AppModel
+    @Environment(\.palette) private var palette
 
     var body: some View {
         NavigationSplitView {
             List(selection: Binding { model.section } set: { if let section = $0 { model.section = section } }) {
                 ForEach(AppSection.allCases, id: \.self) { Label($0.name, systemImage: $0.symbol) }
             }
+            .themed(palette, isSidebar: true)
             .navigationSplitViewColumnWidth(min: 150, ideal: 190, max: 260)
         } detail: {
-            switch model.section {
-            case .files: FilesView(model: model)
-            case .library:
-                NavigationStack(path: $model.libraryPath) {
-                    ServerGate(model.server) { LibraryView(model: model, library: model.library) }
-                        .navigationTitle("Library")
-                        .navigationDestination(for: MangaLink.self) { link in
-                            ServerGate(model.server) { DetailsView(model: model, details: model.details(of: link)) }
-                                .navigationTitle(Text(verbatim: link.title))
-                        }
-                }
-            case .history:
-                NavigationStack(path: $model.historyPath) {
-                    ServerGate(model.server) { HistoryView(model: model, history: model.history) }
-                        .navigationTitle("History")
-                        .navigationDestination(for: MangaLink.self) { link in
-                            ServerGate(model.server) { DetailsView(model: model, details: model.details(of: link)) }
-                                .navigationTitle(Text(verbatim: link.title))
-                        }
-                }
+            if model.section == .files { FilesView(model: model).themed(palette) } else {
+                SectionView(model: model, section: model.section).id(model.section)
             }
         }
+        // The server may be updating by itself since it started.
+        .onChange(of: model.server.api?.base, initial: true) { if model.server.api != nil { model.updates.watch() } }
         .overlay(alignment: .bottom) { NoticeView(notices: model.notices).padding() }
+    }
+}
+
+/// A section of the server, and what is open over it.
+private struct SectionView: View {
+    let model: AppModel
+    let section: AppSection
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        NavigationStack(path: Binding { model.path(of: section) } set: { model.setPath($0, of: section) }) {
+            ServerGate(model.server) { root }
+                .themed(palette)
+                .navigationTitle(section.name)
+                .navigationDestination(for: Destination.self) { destination in
+                    ServerGate(model.server) { view(destination) }.themed(palette)
+                }
+        }
+    }
+
+    @ViewBuilder private var root: some View {
+        switch section {
+        case .files: EmptyView()
+        case .library: LibraryView(model: model, library: model.library)
+        case .updates: UpdatesView(model: model, updates: model.updates)
+        case .history: HistoryView(model: model, history: model.history)
+        case .browse: SourcesView(model: model, sources: model.sources)
+        case .downloads: DownloadsView(model: model, downloads: model.downloads)
+        }
+    }
+
+    @ViewBuilder private func view(_ destination: Destination) -> some View {
+        switch destination {
+        case .manga(let link): DetailsView(model: model, details: model.details(of: link)).navigationTitle(Text(verbatim: link.title))
+        case .source(let source, let search):
+            SourceView(model: model, list: model.list(of: source, search: search)).navigationTitle(Text(verbatim: source.name))
+        case .search(let text): SearchView(model: model, search: model.search(text)).navigationTitle(Text("Search: \(text)"))
+        }
     }
 }
 
@@ -47,7 +71,7 @@ private struct FilesView: View {
         } description: {
             Text("Drop here a CBZ, CBR, CB7, CBT, PDF, image or folder of images.")
         } actions: {
-            Button("Open…", action: model.chooseFile).buttonStyle(.borderedProminent)
+            Button("Open…", action: model.chooseFile).prominent()
         }
         .navigationTitle(Text(verbatim: "Traçô"))
     }
@@ -96,7 +120,7 @@ struct FailureView: View {
         } description: {
             Text(verbatim: reason).textSelection(.enabled)
         } actions: {
-            Button("Try again", action: retry).buttonStyle(.borderedProminent)
+            Button("Try again", action: retry).prominent()
         }
     }
 }
@@ -124,7 +148,10 @@ extension AppSection {
         switch self {
         case .files: "Files"
         case .library: "Library"
+        case .updates: "Updates"
         case .history: "History"
+        case .browse: "Browse"
+        case .downloads: "Downloads"
         }
     }
 
@@ -132,7 +159,10 @@ extension AppSection {
         switch self {
         case .files: "folder"
         case .library: "books.vertical"
+        case .updates: "bell"
         case .history: "clock"
+        case .browse: "globe"
+        case .downloads: "arrow.down.circle"
         }
     }
 }

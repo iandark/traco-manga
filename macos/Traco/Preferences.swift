@@ -1,7 +1,7 @@
 import AppKit
 
 /// What the sidebar has.
-enum AppSection: String, CaseIterable { case files, library, history }
+enum AppSection: String, CaseIterable { case files, library, updates, history, browse, downloads }
 
 enum ReadingMode: String, CaseIterable { case single, double, webtoon }
 enum ReadingDirection: String { case leftToRight, rightToLeft }
@@ -70,6 +70,16 @@ enum Theme: String, CaseIterable {
     var section: AppSection {
         get { value("section") ?? .files }
         nonmutating set { defaults.set(newValue.rawValue, forKey: "section") }
+    }
+
+    /// Of the sources and of the extensions shown.
+    var languages: Set<String> {
+        get { defaults.stringArray(forKey: "languages").map(Set.init) ?? Language.initial }
+        nonmutating set { defaults.set(newValue.sorted(), forKey: "languages") }
+    }
+    var showsAdult: Bool {
+        get { defaults.bool(forKey: "showsAdult") }
+        nonmutating set { defaults.set(newValue, forKey: "showsAdult") }
     }
 
     /// Nil for the included server.

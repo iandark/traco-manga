@@ -15,6 +15,8 @@ import Network
     var answers: [String] = []
     /// When set, sent instead of anything else, as a file.
     var file: Data?
+    /// Asked first, with the whole request, for an answer to it.
+    var respond: ((String) -> String?)?
     private(set) var authorizations: Set<String?> = []
 
     /// Holds the next request with this text about this chapter: a change before it is made, the
@@ -69,7 +71,7 @@ import Network
             guard let part = await receive(connection) else { return connection.cancel() }
             body += part
         }
-        let reply = if let file { file } else if !answers.isEmpty {
+        let reply = if let answer = respond?(head + "\r\n\r\n" + String(decoding: body, as: UTF8.self)) { Data(answer.utf8) } else if let file { file } else if !answers.isEmpty {
             Data((answers.count > 1 ? answers.removeFirst() : answers[0]).utf8)
         } else { await reply(to: Data(body)) }
         let top = "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: \(reply.count)\r\nConnection: close\r\n\r\n"
@@ -86,6 +88,10 @@ import Network
         guard let request = try? JSONSerialization.jsonObject(with: body) as? [String: Any], let query = request["query"] as? String else { return Data() }
         let variables = request["variables"] as? [String: Any] ?? [:]
         let ids = (variables["id"] as? Int).map { [$0] } ?? variables["ids"] as? [Int] ?? []
+        if query.contains("trackProgress") {
+            log.append("track \(ids[0])")
+            return Data(#"{"data":{"trackProgress":{"clientMutationId":null}}}"#.utf8)
+        }
         let isOpening = query.contains("fetchChapterPages")
         var isHeld = false
         if let held, query.contains(held.text), ids.contains(held.chapter) { (isHeld, self.held) = (true, nil) }
@@ -99,7 +105,9 @@ import Network
                                           "chapter": ["lastPageRead": position(id).page, "isRead": position(id).isRead]]]
             if isHeld { await stay() }
         } else {
-            let isRead = variables["read"] as! Bool, page = variables["page"] as? Int
+            // Something else, that was only held.
+            guard let isRead = variables["read"] as? Bool else { return Data() }
+            let page = variables["page"] as? Int
             log.append((page.map { "progress \(ids[0]):\($0)" } ?? "read \(ids) \(isRead)") + (isRefused ? " refused" : ""))
             if !isRefused { for id in ids { chapters[id] = .init(page: max(0, min(page ?? 0, pageCount(id))), isRead: isRead) } }
             let saved = ids.map { ["id": $0, "isRead": position($0).isRead, "lastPageRead": position($0).page, "pageCount": pageCount($0)] as [String: Any] }

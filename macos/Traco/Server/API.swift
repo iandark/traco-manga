@@ -16,7 +16,7 @@ struct API: Sendable {
     private let authorization: String?
 
     /// Without cache or cookies on the disk. Pages have a limit of their own (see `Turnstile`).
-    private static let session = {
+    static let session = {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.urlCache = nil
         configuration.httpCookieStorage = nil
@@ -31,7 +31,7 @@ struct API: Sendable {
 
     // MARK: Requests
 
-    private func request(_ path: String, timeout: TimeInterval) throws -> URLRequest {
+    func request(_ path: String, timeout: TimeInterval) throws -> URLRequest {
         // The server gives covers without its address; the password goes to no other one.
         let isOther = path.hasPrefix("http://") || path.hasPrefix("https://")
         guard let url = URL(string: isOther ? path : base + path) else { throw APIError.invalid(path) }
@@ -45,9 +45,13 @@ struct API: Sendable {
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try JSONSerialization.data(withJSONObject: ["query": query, "variables": variables])
-        let (data, response) = try await Self.session.data(for: request)
+        return try Self.data(of: try await send(request))
+    }
+
+    func send(_ request: URLRequest, over session: URLSession = session) async throws -> Data {
+        let (data, response) = try await session.data(for: request)
         try Self.check(response)
-        return try Self.data(of: data)
+        return data
     }
 
     /// The `data` of a GraphQL response, or the error it reports. A response that is not one, or that
@@ -67,14 +71,14 @@ struct API: Sendable {
 
     /// Runs the mutation `name` and returns its result, which must be there: GraphQL lets it be null,
     /// and that does not confirm the change.
-    private func mutate<T: Decodable>(_ name: String, _ query: String, _ variables: [String: Any]) async throws -> T {
-        let data: [String: T?] = try await self.query(query, variables)
+    func mutate<T: Decodable>(_ name: String, _ query: String, _ variables: [String: Any] = [:], timeout: TimeInterval = 90) async throws -> T {
+        let data: [String: T?] = try await self.query(query, variables, timeout: timeout)
         guard let result = data[name] ?? nil else { throw APIError.invalid("no \(name)") }
         return result
     }
 
-    private func run(_ name: String, _ query: String, _ variables: [String: Any]) async throws {
-        let _: Done = try await mutate(name, query, variables)
+    func run(_ name: String, _ query: String, _ variables: [String: Any] = [:], timeout: TimeInterval = 90) async throws {
+        let _: Done = try await mutate(name, query, variables, timeout: timeout)
     }
 
     /// A page or a cover, in a file that no longer has a name: it goes away when it is closed.
@@ -88,7 +92,7 @@ struct API: Sendable {
         return file
     }
 
-    private static func check(_ response: URLResponse) throws {
+    static func check(_ response: URLResponse) throws {
         guard let status = (response as? HTTPURLResponse)?.statusCode else { throw APIError.invalid("no HTTP") }
         if !(200..<300).contains(status) { throw APIError.invalid("HTTP \(status)") }
     }
@@ -283,7 +287,7 @@ private struct Failures: Decodable {
 private struct Envelope<T: Decodable>: Decodable { let data: T? }
 
 /// A redirect goes only to the same server: anywhere else, it would take the password along.
-private final class SameServer: NSObject, URLSessionTaskDelegate {
+final class SameServer: NSObject, URLSessionTaskDelegate {
     func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
                     newRequest request: URLRequest) async -> URLRequest? {
         let from = response.url, to = request.url

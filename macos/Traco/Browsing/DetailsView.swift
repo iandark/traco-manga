@@ -5,6 +5,7 @@ struct DetailsView: View {
     @Bindable var details: DetailsModel
     @State private var isExpanded = false
     @State private var choosesCategories = false
+    @State private var showsTracking = false
 
     var body: some View {
         LoadedView(loader: details, load: { await details.load() }) {
@@ -26,11 +27,22 @@ struct DetailsView: View {
             Button("Refresh from source", systemImage: "arrow.clockwise", action: model.refresh)
                 .help("Refresh from source  (⌘R)").disabled(details.isRefreshing)
             if let page = details.manga?.webPage { Link(destination: page) { Label("Open in browser", systemImage: "safari") }.help("Open in browser") }
+            Button("Tracking", systemImage: "arrow.triangle.2.circlepath") { showsTracking = true }.help("Tracking").disabled(details.manga == nil)
+            Menu("Download chapters", systemImage: "arrow.down.circle") {
+                Button("Next chapter") { Task { await details.downloadUnread(1) } }
+                Button("Next 5") { Task { await details.downloadUnread(5) } }
+                Button("Next 10") { Task { await details.downloadUnread(10) } }
+                Button("All unread") { Task { await details.downloadUnread() } }
+            }
+            .help("Download chapters")
             Toggle("Unread only", systemImage: "line.3.horizontal.decrease", isOn: $details.showsOnlyUnread).help("Unread only")
             Button { details.isNewestFirst.toggle() } label: {
                 Label(details.isNewestFirst ? "Newest first" : "Oldest first", systemImage: details.isNewestFirst ? "arrow.down" : "arrow.up")
             }
             .help(details.isNewestFirst ? "Newest first" : "Oldest first")
+        }
+        .sheet(isPresented: $showsTracking) {
+            if let api = model.server.api { MangaTracking(api: api, manga: details.link) }
         }
         .sheet(isPresented: $choosesCategories) {
             if let api = model.server.api { ChooseCategories(api: api, manga: details.link.id) { await model.library.load() } }
@@ -50,7 +62,7 @@ struct DetailsView: View {
             .font(.callout).foregroundStyle(.secondary)
 
             Button { if let next = details.next { read(manga, next) } } label: { readLabel.lineLimit(1).frame(maxWidth: .infinity) }
-                .buttonStyle(.borderedProminent).controlSize(.large).disabled(details.next == nil)
+                .prominent().controlSize(.large).disabled(details.next == nil)
             Button { Task { choosesCategories = await details.toggleLibrary() } } label: {
                 Label(manga.inLibrary ? "In library" : "Add to library", systemImage: manga.inLibrary ? "star.fill" : "star").frame(maxWidth: .infinity)
             }
@@ -84,6 +96,12 @@ struct DetailsView: View {
                     .contextMenu {
                         Button(chapter.isRead ? "Mark as unread" : "Mark as read") { Task { await details.setRead([chapter.id], !chapter.isRead) } }
                         Button("Mark previous as read") { Task { await details.setRead(details.unreadBefore(chapter), true) } }
+                        Divider()
+                        if chapter.isDownloaded {
+                            Button("Delete download") { Task { await details.deleteDownload(chapter.id) } }
+                        } else {
+                            Button("Download") { Task { await details.download([chapter.id]) } }
+                        }
                     }
                 }
             } header: {

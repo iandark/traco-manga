@@ -43,6 +43,7 @@ struct TracoApp: App {
 
 struct MainView: View {
     let model: AppModel
+    @AppStorage(Palette.key) private var palette = Palette.Name.system
 
     var body: some View {
         Group {
@@ -64,12 +65,14 @@ struct MainView: View {
                 } description: {
                     Text(verbatim: "\(failure.name)\n\(failure.reason)")
                 } actions: {
-                    Button("Try again", action: failure.retry).buttonStyle(.borderedProminent)
+                    Button("Try again", action: failure.retry).prominent()
                     Button("Close", action: model.close).keyboardShortcut(.cancelAction)
                 }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .environment(\.palette, palette.colors)
+        .tint(palette.colors?.accent)
         .contentShape(.rect)
         .dropDestination(for: URL.self) { urls, _ in
             guard let url = urls.first(where: \.isFileURL) else { return false }
@@ -94,12 +97,7 @@ struct AppCommands: Commands {
             }
         }
         CommandGroup(after: .textEditing) {
-            Button("Find") {
-                model.section = .library
-                model.libraryPath = []
-                model.library.isSearching = true
-            }
-            .keyboardShortcut("f").disabled(!model.isBrowsing || model.library.content.mangas.isEmpty)
+            Button("Find", action: model.find).keyboardShortcut("f").disabled(!model.isBrowsing || model.section == .files)
         }
         CommandGroup(before: .toolbar) {
             if let reader = model.reader {

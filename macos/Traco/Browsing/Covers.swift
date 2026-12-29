@@ -15,18 +15,15 @@ import SwiftUI
         return cache
     }()
 
-    static func cached(_ path: String, _ api: API) -> CGImage? { cache.object(forKey: key(path, api)) }
-
-    static func load(_ path: String, _ api: API) async throws -> CGImage {
-        if let image = cached(path, api) { return image }
+    static func load(_ path: String, _ api: API, _ size: CGSize = size) async throws -> CGImage {
+        let key = "\(size.width) \(api.base)\(path)" as NSString
+        if let image = cache.object(forKey: key) { return image }
         let file = try await turnstile.file(path, api)
         let surface = try await decoder.cover(file, width: Int(size.width) * 2, height: Int(size.height) * 2)
         guard let image = await copy(surface) else { throw DecoderError.damaged }
-        cache.setObject(image, forKey: key(path, api), cost: image.bytesPerRow * image.height)
+        cache.setObject(image, forKey: key, cost: image.bytesPerRow * image.height)
         return image
     }
-
-    private static func key(_ path: String, _ api: API) -> NSString { (api.base + path) as NSString }
 
     /// Out of the memory of the service, which is not freed by the cache under pressure.
     @concurrent private static func copy(_ surface: IOSurface) async -> CGImage? {
@@ -61,5 +58,28 @@ struct CoverView: View {
                 hasFailed = false
                 do { image = try await Covers.load(path, api) } catch { hasFailed = !Task.isCancelled && image == nil }
             }
+    }
+}
+
+/// The icon of a source, of an extension or of a tracker.
+struct IconView: View {
+    let path: String?
+    let api: API?
+    var size = 28.0
+    @State private var image: CGImage?
+
+    var body: some View {
+        Group {
+            if let image { Image(decorative: image, scale: 1).resizable().scaledToFit() } else {
+                Image(systemName: "puzzlepiece.extension").foregroundStyle(.secondary)
+            }
+        }
+        .frame(width: size, height: size)
+        .clipShape(.rect(cornerRadius: size / 5))
+        .accessibilityHidden(true)
+        .task(id: path) {
+            // Without it, the generic one stays.
+            if let api, let path, !path.isEmpty { image = try? await Covers.load(path, api, CGSize(width: size, height: size)) }
+        }
     }
 }

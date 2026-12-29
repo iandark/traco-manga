@@ -40,6 +40,9 @@ enum Loading {
         number += 1
         loading = .never
     }
+
+    /// What was asked so far will not be used.
+    func ignoreLoads() { number += 1 }
 }
 
 @MainActor @Observable final class LibraryModel: Loader {
@@ -68,6 +71,9 @@ enum Loading {
             + content.categories.map { (.category($0.id), $0.name, count(.category($0.id))) }
             + (uncategorized > 0 ? [(.uncategorized, String(localized: "Uncategorized"), uncategorized)] : [])
     }
+
+    /// Whether a result of a source is in the library.
+    var ids: Set<Int> { Set(content.mangas.map(\.id)) }
 
     private func count(_ filter: Filter) -> Int { content.mangas.count { matches($0, filter) } }
 
@@ -202,6 +208,43 @@ enum Loading {
             asks = !manga.inLibrary ? try await !api.categories().isEmpty : false
         }
         return asks
+    }
+
+    // MARK: Downloads
+
+    /// The next ones not read, from the one to read.
+    func downloadUnread(_ count: Int = .max) async {
+        let ids = chapters.drop(while: \.isRead).filter { !$0.isRead && !$0.isDownloaded }.prefix(count).map(\.id)
+        if ids.isEmpty { notices.show(String(localized: "Nothing to download")) } else { await download(ids) }
+    }
+
+    /// Adds the manga to the library first, which is how what is downloaded is found again.
+    func download(_ ids: [Int]) async {
+        guard let api = server.api, let manga else { return }
+        let adds = !manga.inLibrary
+        await report {
+            if adds {
+                try await api.setInLibrary(manga.id, true)
+                self.manga?.inLibrary = true
+                await libraryChanged()
+            }
+            do { try await api.enqueueDownloads(ids) } catch {
+                guard adds else { throw error }
+                return notices.show(String(localized: "Manga added to the library, but the download failed: \(error.localizedDescription)"))
+            }
+            let queued = String(localized: "\(ids.count) chapters queued for download")
+            notices.show(adds ? String(localized: "Manga added to the library. \(queued): follow them in Downloads.") : String(localized: "\(queued): see Downloads"))
+        }
+    }
+
+    func deleteDownload(_ chapter: Int) async {
+        guard let api = server.api else { return }
+        await report {
+            try await api.deleteDownloads([chapter])
+            if let index = chapters.firstIndex(where: { $0.id == chapter }) { chapters[index].isDownloaded = false }
+            notices.show(String(localized: "Download deleted"))
+            await libraryChanged()
+        }
     }
 
     private func report(_ change: () async throws -> Void) async {

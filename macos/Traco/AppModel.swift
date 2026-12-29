@@ -1,6 +1,13 @@
 import AppKit
 import UniformTypeIdentifiers
 
+/// What opens over a section.
+enum Destination: Hashable {
+    case manga(MangaLink)
+    case source(Source, search: String)
+    case search(String)
+}
+
 /// What the window shows.
 @MainActor @Observable final class AppModel {
     enum Screen {
@@ -22,14 +29,21 @@ import UniformTypeIdentifiers
     private(set) var recent: [URL]
     let server: Server
     let library: LibraryModel
+    let updates: UpdatesModel
     let history: HistoryModel
-    let notices = Notices()
+    let sources: SourcesModel
+    let downloads: DownloadsModel
+    let serverSettings: ServerSettingsModel
+    let backup: BackupModel
+    let notices: Notices
     let preferences: Preferences
     var section: AppSection { didSet { preferences.section = section } }
-    /// The manga open over each section.
-    var libraryPath: [MangaLink] = [] { didSet { forgetDetails() } }
-    var historyPath: [MangaLink] = [] { didSet { forgetDetails() } }
+    /// What is open over each section.
+    private(set) var paths: [AppSection: [Destination]] = [:]
+    /// Of what is open, also while a chapter is read.
     @ObservationIgnored private var details: [MangaLink: DetailsModel] = [:]
+    @ObservationIgnored private var lists: [Destination: SourceModel] = [:]
+    @ObservationIgnored private var searches: [Destination: SearchModel] = [:]
     @ObservationIgnored private var opening: Task<Void, Never>?
     /// The open file, whose access lasts while it is open: the images of a folder are read as needed.
     @ObservationIgnored private var accessed: URL?
@@ -38,10 +52,22 @@ import UniformTypeIdentifiers
         self.preferences = preferences
         let server = server ?? Server(address: preferences.server)
         self.server = server
+        let notices = Notices()
+        self.notices = notices
         library = LibraryModel(server: server)
         history = HistoryModel(server: server, preferences: preferences)
+        sources = SourcesModel(server: server, preferences: preferences, notices: notices)
+        serverSettings = ServerSettingsModel(server: server)
         section = preferences.section
         recent = NSDocumentController.shared.recentDocumentURLs
+        // They change what the other screens show.
+        var reload: () async -> Void = {}
+        let changed = { await reload() }
+        updates = UpdatesModel(server: server, notices: notices, changed: changed)
+        downloads = DownloadsModel(server: server, notices: notices, changed: changed)
+        backup = BackupModel(server: server, notices: notices, restored: changed)
+        backup.choose = BackupPanels.open
+        reload = { [weak self] in await self?.reload() }
     }
 
     var reader: Reader? { if case .reading(let reader) = screen { reader } else { nil } }
@@ -75,7 +101,11 @@ import UniformTypeIdentifiers
         let chapter = reader?.chapter
         leave()
         screen = .browsing
-        if let chapter { Task { await finished(chapter) } }
+        guard let chapter, let progress = server.progress else { return }
+        // In this order also when the app is ending. The trackers may be slow: nobody waits for them.
+        let saved = progress.flush(ofManga: chapter.manga.id)
+        progress.track(chapter.manga.id)
+        Task { await finished(saved) }
     }
 
     private func leave() {
@@ -132,38 +162,81 @@ import UniformTypeIdentifiers
         }
     }
 
-    /// From the history, which does not have the list of chapters.
-    func read(_ entry: HistoryEntry) {
+    /// From the history and the updates, which do not have the list of chapters.
+    func read(_ chapter: Chapter, of manga: MangaReference) {
         guard let api = server.api else { return }
         leave()
-        screen = .opening(entry.chapter.name, isChapter: true)
+        screen = .opening(chapter.name, isChapter: true)
         opening = Task {
             do {
-                let (manga, chapters) = try await api.manga(entry.manga.id)
+                let (found, chapters) = try await api.manga(manga.id)
                 if Task.isCancelled { return }
-                guard let index = chapters.firstIndex(where: { $0.id == entry.chapter.id }) else {
+                guard let index = chapters.firstIndex(where: { $0.id == chapter.id }) else {
                     screen = .browsing
                     return notices.show(String(localized: "This chapter is no longer available"))
                 }
-                read(manga, chapters, at: index)
+                read(found, chapters, at: index)
             } catch {
                 if Task.isCancelled { return }
-                screen = .failed(Failure(name: entry.chapter.name, reason: reason(error), isChapter: true) { self.read(entry) })
+                screen = .failed(Failure(name: chapter.name, reason: reason(error), isChapter: true) { self.read(chapter, of: manga) })
             }
         }
     }
 
     /// Tells if the progress did not get to the server, and shows the new one.
-    private func finished(_ chapter: ChapterReading) async {
-        switch await server.progress?.outcome(ofManga: chapter.manga.id, within: .seconds(10)) {
-        case .saved, nil: break
+    private func finished(_ saved: Task<ProgressQueue.Outcome, Never>) async {
+        switch await ProgressQueue.outcome(of: saved, within: .seconds(10)) {
+        case .saved: break
         case .failed: notices.show(String(localized: "Could not save the reading progress"))
         case .pending, .timedOut: notices.show(String(localized: "The server has not confirmed the reading progress yet"))
         }
         await reload()
     }
 
-    // MARK: Server
+    // MARK: What is open
+
+    func path(of section: AppSection) -> [Destination] { paths[section] ?? [] }
+
+    func setPath(_ path: [Destination], of section: AppSection) {
+        paths[section] = path
+        let open = Set(paths.values.joined())
+        details = details.filter { open.contains(.manga($0.key)) }
+        lists = lists.filter { open.contains($0.key) }
+        searches = searches.filter { open.contains($0.key) }
+    }
+
+    /// Over what the section shows.
+    func open(_ destination: Destination) { setPath(path(of: section) + [destination], of: section) }
+
+    func list(of source: Source, search: String) -> SourceModel {
+        let key = Destination.source(source, search: search)
+        if let model = lists[key] { return model }
+        let model = SourceModel(source, search: search, server: server, notices: notices)
+        lists[key] = model
+        return model
+    }
+
+    func search(_ text: String) -> SearchModel {
+        if let model = searches[.search(text)] { return model }
+        let model = SearchModel(text, in: sources.searched, showsAdult: sources.showsAdult, server: server)
+        searches[.search(text)] = model
+        return model
+    }
+
+    func searchSources() {
+        let text = sources.search.trimmingCharacters(in: .whitespaces)
+        if text.isEmpty { return }
+        if sources.searched.isEmpty { notices.show(String(localized: "No sources installed in the chosen languages")) } else { open(.search(text)) }
+    }
+
+    func addToLibrary(_ manga: SourceManga) async {
+        guard let api = server.api else { return }
+        do {
+            try await api.setInLibrary(manga.id, true)
+            notices.show(String(localized: "“\(manga.title)” added to the library"))
+            await library.load()
+        } catch { notices.show(String(localized: "Error adding to the library: \(error.localizedDescription)")) }
+    }
 
     func details(of manga: MangaLink) -> DetailsModel {
         if let model = details[manga] { return model }
@@ -172,22 +245,45 @@ import UniformTypeIdentifiers
         return model
     }
 
-    private func forgetDetails() { details = details.filter { libraryPath.contains($0.key) || historyPath.contains($0.key) } }
-
     /// The lists, after something that changes them.
     func reload() async {
         guard server.api != nil else { return }
         async let library: Void = library.load()
         async let history: Void = history.load()
         for model in details.values { await model.load() }
+        // Many requests: only for those who look at it.
+        if case .never = updates.loading {} else { await updates.load() }
         _ = await (library, history)
     }
 
-    /// ⌘R: in a manga, asks its source for new chapters.
+    /// ⌘R: in a manga, asks its source for new chapters; in the updates, all of them.
     func refresh() {
-        let path = section == .library ? libraryPath : historyPath
         Task {
-            if section != .files, let manga = path.last { await details(of: manga).load(refreshing: true) } else { await reload() }
+            switch path(of: section).last {
+            case .manga(let manga): await details(of: manga).load(refreshing: true)
+            case .source(let source, let search): await list(of: source, search: search).reload()
+            case .search: break
+            case nil:
+                switch section {
+                case .files: break
+                case .library, .history, .downloads: await reload()
+                case .updates: await updates.update()
+                case .browse where sources.tab == .extensions: await sources.extensions.load(refreshing: true)
+                case .browse: await sources.load()
+                }
+            }
+        }
+    }
+
+    /// ⌘F: in the sources when they are on the screen, and otherwise in the library.
+    func find() {
+        if section == .browse {
+            setPath([], of: .browse)
+            sources.isSearching = true
+        } else {
+            section = .library
+            setPath([], of: .library)
+            library.isSearching = true
         }
     }
 
@@ -200,10 +296,13 @@ import UniformTypeIdentifiers
         default: break
         }
         preferences.server = address
-        libraryPath = []
-        historyPath = []
+        for section in AppSection.allCases { setPath([], of: section) }
         library.clear()
+        updates.clear()
         history.clear()
+        sources.clear()
+        downloads.clear()
+        serverSettings.clear()
         await server.use(address)
     }
 }
