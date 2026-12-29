@@ -4,9 +4,9 @@ name: Release
 # checks and required tests, from any branch or tag, and nothing is published. Only `publish`
 # may write to the repository, and it only runs for the push of a tag.
 #
-# prepare -> linux-packages, flatpak, snap -> collect -> pre-release-tests -> publish -> post-release-tests
+# prepare -> linux-packages, flatpak, snap, macos -> collect -> pre-release-tests, macos-tests -> publish -> post-release-tests
 #
-# `collect` joins the six files, and the source code that their components ask for, into one set,
+# `collect` joins the six files of Linux and the one of macOS, and the source code that their components ask for, into one set,
 # `release-files`, with their sums. The tests and
 # the publication use that set and check it again; nothing is rebuilt. See packaging/release_files.py.
 #
@@ -221,9 +221,50 @@ jobs:
           overwrite: true
           retention-days: 14
 
-  # The only place where the set is made: exactly the six formats, of this version and commit.
+  # The signature is ad hoc, without an account of Apple: see macos/README.md.
+  # The image of Xcode 27, on macOS 27: the ones of macOS 15 and 26 have an older one.
+  macos:
+    needs: prepare
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Prepare the libraries and Java
+        run: |
+          rustup toolchain install "$RUST_VERSION" --profile minimal
+          rustup default "$RUST_VERSION"
+          macos/prepare.sh
+      - name: Test
+        run: |
+          xcodebuild -project macos/Traco.xcodeproj -scheme Traco -destination 'platform=macOS,arch=arm64' \
+            -derivedDataPath macos/.build/tests -resultBundlePath macos/.build/tests.xcresult test
+      - name: Create the disk image
+        run: macos/release.sh dist
+      - name: Record what was built
+        run: packaging/release_files.py record macos dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: packages-macos
+          path: dist/*
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 3
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: failure() || cancelled()
+        with:
+          name: diagnostics-macos
+          path: |
+            macos/.build/*.log
+            macos/.build/tests.xcresult
+          if-no-files-found: warn
+          overwrite: true
+          retention-days: 14
+
+  # The only place where the set is made: exactly the files of every build, of this version and commit.
   collect:
-    needs: [prepare, linux-packages, flatpak, snap]
+    needs: [prepare, linux-packages, flatpak, snap, macos]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -268,8 +309,30 @@ jobs:
       formats: deb,rpm,appimage,flatpak,tarball,snap
       distros: pre-release,${{ inputs.distros }}
 
+  # The disk image of the set, installed in every macOS that it supports.
+  macos-tests:
+    needs: collect
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-26, xcode-27]   # the last one is macOS 27
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: release-files
+          path: dist
+      - name: Check that these are the files that were built
+        run: packaging/release_files.py verify dist
+      - name: Check, install and open the app
+        run: macos/check_release.py dist --run --server
+
   publish:
-    needs: [prepare, collect, pre-release-tests]
+    needs: [prepare, collect, pre-release-tests, macos-tests]
     if: github.event_name == 'push' && github.ref_type == 'tag' && needs.prepare.outputs.distribution == 'checked'
     runs-on: ubuntu-24.04
     timeout-minutes: 15

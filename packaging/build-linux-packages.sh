@@ -56,7 +56,7 @@ package() {
         --description "Native manga reader for Linux
 Reads manga, manhwa, webtoons and comics, with extensions through
 Suwayomi-Server, and opens comics from disk (CBZ, CBR, CB7, CBT, PDF)." \
-        --maintainer "Derkian Souza" \
+        --maintainer "The Traçô authors" \
         --url "$homepage" \
         --source-date-epoch-default "$SOURCE_DATE_EPOCH" \
         "$@" \

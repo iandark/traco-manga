@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- macOS: native app for macOS 15 or later, on Apple silicon, with the functions of the one for Linux.
+
 ### Changed
 
 - Opening a local file no longer starts Suwayomi-Server: it starts when you leave the reader for the library, and uses no memory before that.

@@ -15,7 +15,7 @@ and it brings LZO, which is GPL-2.0-or-later.
 -if not cairo_csi_dep.found()
 -  cairo_csi_dep = cc.find_library('cairo-script-interpreter', required: get_option('build-tests'))
 -endif
-+# Changed for the AppImage of Traçô (https://github.com/iandark/traco-manga) on 2026-12-21: never use the
++# Changed for the AppImage of Traçô (https://traco-manga.pages.dev) on 2026-12-21: never use the
 +# cairo script interpreter, which GTK only needs to read debug files and which brings LZO.
 +cairo_csi_dep = dependency('', required: false)
  

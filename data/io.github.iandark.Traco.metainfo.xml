@@ -8,7 +8,7 @@
   <summary xml:lang="pt">Leia mangás, manhwas, webtoons e quadrinhos</summary>
   <summary xml:lang="es">Lee mangas, manhwas, webtoons y cómics</summary>
   <developer id="io.github.iandark">
-    <name>Derkian Souza</name>
+    <name>Traçô</name>
   </developer>
   <description>
     <p>Traçô is a native manga and comic reader for Linux, made with GTK 4 and libadwaita. It keeps your library, follows new chapters and opens the files that you already have.</p>
