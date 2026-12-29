@@ -103,6 +103,36 @@ class Publication(unittest.TestCase):
         self.assertIn("openjdk-21-jdk-headless", (ROOT / "packaging/install-build-deps.sh").read_text())
 
 
+class Notes(unittest.TestCase):
+    """What a release says is what CHANGELOG.md says of its version, and not a list of PRs and of who made them."""
+
+    def notes(self, version, changelog):
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / "packaging").mkdir()
+            shutil.copy(ROOT / "packaging/release-notes.sh", Path(folder) / "packaging")
+            (Path(folder) / "CHANGELOG.md").write_text(changelog)
+            return subprocess.run(["sh", Path(folder) / "packaging/release-notes.sh", version, "a/b"], capture_output=True, text=True)
+
+    def test_only_the_section_of_the_version(self):
+        changelog = "# Changelog\n\n## [Unreleased]\n\n- Later\n\n## [1.10.0]\n\n- Ten\n\n## [1.1.0] - 2026-01-01\n\n### Added\n\n- `One`\n\n## [1.0.0]\n\n- Zero\n"
+        done = self.notes("1.1.0", changelog)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(done.stdout.split("## What's new\n")[1].strip(), "### Added\n\n- `One`")
+        self.assertIn("traco-v1.1.0-macos-arm64.dmg", done.stdout)
+
+    def test_a_version_without_notes(self):
+        for changelog in ("## [1.0.0]\n\n- Zero\n", "## [1.1.0]\n\n## [1.0.0]\n\n- Zero\n"):
+            done = self.notes("1.1.0", changelog)
+            self.assertEqual((done.returncode, done.stdout), (1, ""))
+            self.assertIn("no notes for 1.1.0", done.stderr)
+
+    def test_the_workflow_uses_them(self):
+        create = next(s["run"] for s in JOBS["publish"]["steps"] if "gh release create" in s.get("run", ""))
+        self.assertIn("packaging/release-notes.sh", create)
+        self.assertNotIn("--generate-notes", create)
+        self.assertIn("packaging/release-notes.sh", next(s["run"] for s in JOBS["prepare"]["steps"] if s.get("id") == "version"))
+
+
 class Obligations(unittest.TestCase):
     """What is owed to the licenses of third parties. The rules are in test_distribution.py."""
 

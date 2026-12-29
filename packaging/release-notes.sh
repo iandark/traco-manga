@@ -1,11 +1,18 @@
 #!/bin/sh
-# Generates the top of the release notes: one download button per format.
+# Generates the release notes: one download button per format, and what CHANGELOG.md says of the version.
 # Usage: packaging/release-notes.sh VERSION OWNER/REPO
 set -eu
 
 version="${1:?Usage: packaging/release-notes.sh VERSION OWNER/REPO}"
 repo="${2:?Usage: packaging/release-notes.sh VERSION OWNER/REPO}"
 base="https://github.com/$repo/releases/download/v$version"
+
+changelog="$(dirname "$0")/../CHANGELOG.md"
+news="$(awk -v heading="## [$version]" 'index($0, "## [") == 1 { inside = index($0, heading) == 1; next } inside' "$changelog")"
+if [ -z "$(printf '%s' "$news" | tr -d '[:space:]')" ]; then
+    echo "CHANGELOG.md has no notes for $version." >&2
+    exit 1
+fi
 
 button() {
     # $1 label, $2 shields.io logo, $3 color, $4 file
@@ -31,4 +38,6 @@ Installation instructions in the [README](https://github.com/$repo#installation)
 
 The \`-sources.tar\` files are only the source code of components that the AppImage, the Flatpak, the Snap and the app for macOS include (GTK, Java and others), as their licenses ask. They are not needed to use Traçô.
 
+## What's new
 EOF
+printf '%s\n' "$news"

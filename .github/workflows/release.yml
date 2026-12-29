@@ -58,6 +58,9 @@ jobs:
             echo "Tag $REF_NAME does not match version $version in Cargo.toml." >&2
             exit 1
           fi
+          if [ "$REF_TYPE" = tag ]; then
+            packaging/release-notes.sh "$version" "$GITHUB_REPOSITORY" > /dev/null   # needs its notes in CHANGELOG.md
+          fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
       # Only a run that would publish; one by hand never gets to `publish`.
       - name: Check the distribution obligations
@@ -367,11 +370,9 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           packaging/release-notes.sh "$VERSION" "$GITHUB_REPOSITORY" > "$RUNNER_TEMP/notes.md"
-          # With --generate-notes, --notes-file goes before the generated changelog
           gh release create "$TAG" dist/* --verify-tag \
             --title "Traçô v${VERSION}" \
-            --notes-file "$RUNNER_TEMP/notes.md" \
-            --generate-notes
+            --notes-file "$RUNNER_TEMP/notes.md"
 
   # The published files, in the whole matrix. A failure here leaves the release as it is.
   post-release-tests:
