@@ -7,6 +7,9 @@
 Native manga and comic reader for Linux (GTK4 + libadwaita, in Rust) and for
 macOS (SwiftUI + AppKit), with online sources through extensions. Website: <https://traco-manga.pages.dev>.
 
+**Read responsibly.** Using Traçô with works you don't own is expressly discouraged,
+unless the rights holders offer them for free. See [Responsible use](#responsible-use).
+
 The extensions are Android APKs and do not run in native code, so Traçô uses
 [Suwayomi-Server](https://github.com/Suwayomi/Suwayomi-Server) as its backend.
 It runs the extensions on the JVM and exposes a GraphQL API. Traçô starts and
@@ -45,7 +48,7 @@ confirm. Only do this with a file from the Releases of this repository.
 
 The first time that the library is opened, it downloads Suwayomi-Server (183 MB); local files need
 nothing else. To remove, delete the app; its data is in
-`~/Library/Containers/dev.pages.traco-manga.Traco`. What differs from Linux, and how to build
+`~/Library/Containers/io.github.iandark.Traco`. What differs from Linux, and how to build
 it, is in [`macos`](macos/README.md). The sections below are about Linux.
 
 ### From source
@@ -399,6 +402,32 @@ messages. To keep the changelog concise and useful, use short PR titles aimed at
 people who use the app and apply one of the labels `enhancement`, `bug`,
 `documentation` or `maintenance`. Internal changes with no impact on users can
 get `skip-changelog`.
+
+## Responsible use
+
+**Using Traçô to read works you don't own is expressly discouraged.** Use it with copies you
+acquired lawfully, or with works whose authors or publishers allow them to be read for free.
+
+- **Independent authors.** The creator of Traçô encourages reading independent authors who offer
+  their work for free, such as [Pepper&Carrot](https://www.peppercarrot.com), by David Revoy. If you
+  enjoy a work, support its author: buy it, donate or recommend it.
+- **Against piracy.** Traçô and its creator do not support, encourage or endorse piracy. The app was
+  not made to get around payment, subscriptions or copy protection, and must not be used for that.
+- **No content included.** Traçô is only a reader. The project does not host, sell, index or
+  distribute works, and the app comes with no sources or extension repositories configured.
+- **Third-party extensions.** Extensions, repositories and websites belong to third parties and have
+  no ties to Traçô. Being compatible with them is not an endorsement. Before adding one, check that
+  it is authorized to offer the works.
+- **Free software values.** Traçô shares the ideas of free software: freedom to use, study, change and
+  share. Its code is open, under the Apache 2.0 license, and we encourage the use of free, quality
+  apps. Free software is not piracy: it exists because its authors allow it.
+- **Authors and publishers.** Traçô respects copyright. As the project stores no works, removal
+  requests should go to whoever hosts them. For anything about the app or its website,
+  [open an issue on GitHub](../../issues).
+
+Each person is responsible for how they use the app and for following the laws of their country.
+Works, names and trademarks mentioned belong to their owners, with no ties to Traçô. This notice is
+guidance and does not change the terms of the app's license.
 
 ## License
 

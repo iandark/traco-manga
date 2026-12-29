@@ -24,10 +24,10 @@ cask "traco" do
   app "Traco.app"
 
   zap trash: [
-    "~/Library/Application Scripts/dev.pages.traco-manga.Traco",
-    "~/Library/Application Scripts/dev.pages.traco-manga.Traco.Decoder",
-    "~/Library/Containers/dev.pages.traco-manga.Traco",
-    "~/Library/Containers/dev.pages.traco-manga.Traco.Decoder",
+    "~/Library/Application Scripts/io.github.iandark.Traco",
+    "~/Library/Application Scripts/io.github.iandark.Traco.Decoder",
+    "~/Library/Containers/io.github.iandark.Traco",
+    "~/Library/Containers/io.github.iandark.Traco.Decoder",
   ]
 end
 CASK

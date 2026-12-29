@@ -199,7 +199,7 @@ def main():
     parser.add_argument("--notarized", action="store_true")
     parser.add_argument("--run", action="store_true")
     parser.add_argument("--server", action="store_true")
-    parser.add_argument("--identifier", default="dev.pages.traco-manga.Traco")
+    parser.add_argument("--identifier", default="io.github.iandark.Traco")
     args = parser.parse_args()
     with open(ROOT / "Cargo.toml", "rb") as file:
         version = tomllib.load(file)["package"]["version"]
