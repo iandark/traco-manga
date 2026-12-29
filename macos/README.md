@@ -64,15 +64,13 @@ none. The version is the one of `Cargo.toml`. `check_release.py` requires, among
 program has only the permissions of its file in `Config`, that all of them run on macOS 15, and that the notices
 are there; with `--server`, also that the app downloads and starts the server.
 
-macOS refuses in another computer an app that Apple did not notarize. That takes the Apple Developer Program:
+The signature is ad hoc, which needs no account of Apple. macOS blocks the app when it comes from the internet, until
+the user allows it in System Settings → Privacy & Security. `APP_IDENTIFIER` makes a trial app with data of its own.
 
-1. Create a "Developer ID Application" certificate, in Xcode → Settings → Accounts.
-2. Save the access to the notarization in the keychain: `xcrun notarytool store-credentials traco`.
-3. Run `SIGN_IDENTITY="Developer ID Application: NAME (TEAM)" NOTARY_PROFILE=traco ./release.sh OUTPUT`, and then
-   `./check_release.py OUTPUT --notarized --run --server`.
-
-Without them the signature is ad hoc, for trials in this computer. `APP_IDENTIFIER` makes a trial app with data of its
-own. In GitHub, a tag stops in the job `macos` until the credentials are there: they are not configured yet.
+To avoid that block, the Apple Developer Program (paid) gives a "Developer ID Application" certificate. Save the access
+to the notarization with `xcrun notarytool store-credentials traco`, run
+`SIGN_IDENTITY="Developer ID Application: NAME (TEAM)" NOTARY_PROFILE=traco ./release.sh OUTPUT`, and check with
+`./check_release.py OUTPUT --notarized`. This was never tried, and `release.yml` does not do it.
 
 The end-to-end tests do not run there: they need somebody to allow the use of the mouse and the keyboard. Run
 `e2e.py` before each release.

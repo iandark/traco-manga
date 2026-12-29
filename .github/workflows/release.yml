@@ -221,21 +221,13 @@ jobs:
           overwrite: true
           retention-days: 14
 
+  # The signature is ad hoc, without an account of Apple: see macos/README.md.
   # The image of Xcode 27, on macOS 27: the ones of macOS 15 and 26 have an older one.
   macos:
     needs: prepare
     runs-on: xcode-27
     timeout-minutes: 60
     steps:
-      # Nobody could open it in their computer: macOS refuses what Apple did not notarize. This needs the paid
-      # account of Apple and its credentials here, which release.sh reads; see macos/README.md.
-      - name: Check that it can be signed
-        if: github.event_name == 'push'
-        run: |
-          if [ -z "${SIGN_IDENTITY:-}" ] || [ -z "${NOTARY_PROFILE:-}" ]; then
-            echo "Without the signature and the notarization of the app for macOS, nothing is published." >&2
-            exit 1
-          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
@@ -337,9 +329,7 @@ jobs:
       - name: Check that these are the files that were built
         run: packaging/release_files.py verify dist
       - name: Check, install and open the app
-        env:
-          NOTARIZED: ${{ github.event_name == 'push' && '--notarized' || '' }}
-        run: macos/check_release.py dist --run --server $NOTARIZED
+        run: macos/check_release.py dist --run --server
 
   publish:
     needs: [prepare, collect, pre-release-tests, macos-tests]

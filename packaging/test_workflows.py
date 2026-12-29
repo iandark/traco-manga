@@ -191,19 +191,12 @@ class Contract(unittest.TestCase):
         limits = job["steps"][order[2]]["env"]
         self.assertEqual(int(limits["BUILD_MEMORY"]), int(limits["SNAP_MEMORY"]) + 1024)
 
-    def test_the_app_for_macos_is_only_published_notarized(self):
-        job = JOBS["macos"]
-        gate = job["steps"][0]
-        self.assertEqual((gate["name"], gate["if"]), ("Check that it can be signed", "github.event_name == 'push'"))
-        for identity, profile, code in (("", "", 1), ("x", "", 1), ("", "x", 1), ("x", "x", 0)):
-            done = subprocess.run(["bash", "-eo", "pipefail", "-c", gate["run"]], capture_output=True,
-                                  env={"PATH": os.environ["PATH"], "SIGN_IDENTITY": identity, "NOTARY_PROFILE": profile})
-            self.assertEqual(done.returncode, code)
-        checks = JOBS["macos-tests"]["steps"][step(JOBS["macos-tests"], "Check, install and open the app")]
-        self.assertEqual(checks["env"]["NOTARIZED"], "${{ github.event_name == 'push' && '--notarized' || '' }}")
-        self.assertIn("--run --server $NOTARIZED", checks["run"])
-        self.assertIn("macos-tests", needs(JOBS["publish"]))
+    def test_the_app_for_macos_is_tested_before_it_is_published(self):
+        job, tests = JOBS["macos"], JOBS["macos-tests"]
         self.assertLess(step(job, "Test"), step(job, "Create the disk image"))
+        self.assertEqual(tests["strategy"]["matrix"]["runner"], ["macos-15", "macos-26", "xcode-27"])
+        self.assertIn("check_release.py dist --run --server", tests["steps"][step(tests, "Check, install and open the app")]["run"])
+        self.assertIn("macos-tests", needs(JOBS["publish"]))
 
     def test_how_long_the_files_are_kept(self):
         """The ones of each build, enough to go on with a run that failed; see docs/SNAP.md."""

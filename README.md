@@ -37,8 +37,13 @@ are.
 
 ### macOS (`.dmg`)
 
-Open `traco-v<VERSION>-macos-arm64.dmg` and drag Traçô to Applications. The first time
-that the library is opened, it downloads Suwayomi-Server (183 MB); local files need
+Open `traco-v<VERSION>-macos-arm64.dmg` and drag Traçô to Applications.
+
+The app is not notarized by Apple, so macOS blocks it the first time. After trying to open
+it, go to System Settings → Privacy & Security, click *Open Anyway* next to Traçô and
+confirm. Only do this with a file from the Releases of this repository.
+
+The first time that the library is opened, it downloads Suwayomi-Server (183 MB); local files need
 nothing else. To remove, delete the app; its data is in
 `~/Library/Containers/io.github.iandark.Traco`. What differs from Linux, and how to build
 it, is in [`macos`](macos/README.md). The sections below are about Linux.
@@ -371,8 +376,7 @@ To validate without publishing, start the `Release` workflow by hand, from any b
 does the same up to the tests and never publishes. `distros` adds environments to the
 required ones, such as `all`.
 
-A tag is only published if the app for macOS is notarized by Apple
-([how](macos/README.md#release)), and if its packages come with what the licenses of the third-party components ask for,
+A tag is only published if its packages come with what the licenses of the third-party components ask for,
 such as the source of the included Java; see [`packaging/licenses`](packaging/licenses/README.md#obligations-and-how-they-are-met).
 
 Locally, with Podman (and `/dev/kvm`, for the Snap), from committed changes:
