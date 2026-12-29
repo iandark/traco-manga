@@ -1,6 +1,6 @@
 # Traçô for macOS
 
-Native app in Swift, in development: it opens no window with books yet. Requires macOS 15.
+Native app in Swift, in development: it reads local files; the server comes next. Requires macOS 15.
 Tested only on macOS 27.3 with Apple silicon; for Intel, it compiles and was not run.
 
 ## Building
@@ -19,7 +19,8 @@ x86_64`, and `ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO` in `xcodebuild`.
 
 | Folder | What it has |
 | --- | --- |
-| `Traco` | The app. `Reading/Book.swift` opens files and folders; `DecoderClient.swift` talks to the service |
+| `Traco` | The app, in SwiftUI. `DecoderClient.swift` talks to the service |
+| `Traco/Reading` | The reader. `Reader.swift` has the page, the images and the keys; the canvases, in AppKit, show them |
 | `Decoder` | The XPC service, the only process that opens files from outside |
 | `DecoderCore` | Archives (libarchive), images (Image I/O), PDF (hayro) and the limits. Also compiled in the tests |
 | `PDFCore` | hayro behind a C interface, in Rust: the renderer and version of the Linux app |
@@ -28,6 +29,30 @@ x86_64`, and `ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO` in `xcodebuild`.
 
 The rules come from the Linux app and are tested with the same cases: `src/book.rs`, `src/pdf.rs` and
 the pages of `src/reader.rs`. A change in one must be made in the other.
+
+## The reader
+
+The keys are those of the Linux app: arrows, `H` `L` `A` `D` `J` `K` `S` `W`, `Space`, `Page Up`, `Page Down`,
+`Backspace`, `Home`, `End`, `M` (mode), `Z` (fit), `F` (full screen), `Tab` (page bar) and `Esc`. With `⌘`: `O`
+opens, `1` `2` `3` choose the mode, `+` and `-` change the width of the webtoon.
+
+What differs from Linux:
+
+- **The options are in the toolbar of the window**, which stays, and hides only in full screen. The bar with the
+  page slider hides by itself.
+- **A trackpad gesture turns one page.** In a page larger than the screen it only scrolls, and the next
+  gesture turns. Pinching changes the width of the webtoon, and the place in the page is kept.
+- **A double click makes it full screen only in the center**, so that fast clicks on the sides just turn pages.
+- **The reason why a page failed stays over it**, instead of a notice that goes away.
+- **An image opened alone does not open its folder**: the sandbox gives access only to what was chosen. Open
+  the folder to read all of it.
+- **The theme follows the system**, until changed in the settings.
+
+The texts are in `Localizable.xcstrings`, in English, Portuguese and Spanish; the ones that Linux also has are equal.
+
+Measured on 2026-12-29 on a MacBook M1 Pro, optimized, with a CBZ of 384 MB and 120 pages: first page in 0.4 s
+(not optimized), one lost frame in 1918 scrolling at up to 4000 points per second at 120 Hz, no CPU while still,
+and memory peaks of at most 210 MB, adding the app and the service.
 
 ## The decoder service
 

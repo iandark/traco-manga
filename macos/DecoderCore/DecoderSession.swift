@@ -81,8 +81,11 @@ final class DecoderSession: NSObject, DecoderProtocol, @unchecked Sendable {
         answer(reply) { try Protection.timed { try Pixels.image(file) } }
     }
 
-    func deleteLeftovers() {
-        Self.queue.async { try? FileManager.default.removeItem(at: Self.books) }
+    func deleteLeftovers(reply: @escaping @Sendable (Int) -> Void) {
+        Self.queue.async {
+            try? FileManager.default.removeItem(at: Self.books)
+            reply(0)
+        }
     }
 
     /// The app closed the document or ended: stops an extraction and deletes what was extracted.

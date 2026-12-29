@@ -13,8 +13,9 @@ import IOSurface
     func page(_ index: Int, reply: @escaping @Sendable (IOSurface?, Int) -> Void)
     /// An image in a file of its own; needs no open document.
     func image(_ file: FileHandle, reply: @escaping @Sendable (IOSurface?, Int) -> Void)
-    /// Deletes what was extracted by services that did not end well. For when the app starts.
-    func deleteLeftovers()
+    /// Deletes what was extracted by services that did not end well. Only for
+    /// before the first archive is opened: it would delete that one too.
+    func deleteLeftovers(reply: @escaping @Sendable (Int) -> Void)
 }
 
 let decoderServiceName = "io.github.iandark.Traco.Decoder"

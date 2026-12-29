@@ -34,7 +34,11 @@ struct Book: Sendable {
         let file = try FileHandle(forReadingFrom: url)
         // Any file that is not a PDF is taken as an archive, whose format comes from its contents: a
         // .cbr that is really a ZIP, which is common, opens normally.
-        let count = url.pathExtension.lowercased() == "pdf" ? try await decoder.openPDF(file) : try await decoder.openArchive(file)
+        let isPDF = url.pathExtension.lowercased() == "pdf"
+        // Closing is what stops an extraction under way.
+        let count = try await withTaskCancellationHandler {
+            isPDF ? try await decoder.openPDF(file) : try await decoder.openArchive(file)
+        } onCancel: { decoder.close() }
         return Book(title: title, pageCount: count, start: 0, source: .document, decoder: decoder)
     }
 

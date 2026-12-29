@@ -25,12 +25,20 @@ actor DecoderClient {
     /// Closes the document; the service deletes what it extracted. Requests under way fail.
     nonisolated func close() { connection.invalidate() }
 
-    nonisolated func deleteLeftovers() {
-        (connection.remoteObjectProxy as? any DecoderProtocol)?.deleteLeftovers()
+    /// Deletes what earlier runs left behind, once. Every archive waits for it.
+    static let leftoversDeleted = Task {
+        let client = DecoderClient()
+        let _: Void? = try? await client.ask { service, reply in service.deleteLeftovers { reply((), $0) } }
+        client.close()
     }
 
     /// Opens an archive and returns its number of pages.
     func openArchive(_ file: FileHandle) async throws -> Int {
+        await Self.leftoversDeleted.value
+        return try await sendArchive(file)
+    }
+
+    private func sendArchive(_ file: FileHandle) async throws -> Int {
         try await inTurn {
             let (identifier, count): (String, Int) = try await self.ask { service, reply in
                 service.openArchive(file) { reply(($0, $1), $2) }
