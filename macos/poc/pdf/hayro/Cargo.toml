@@ -1,0 +1,15 @@
+[package]
+name = "render-hayro"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+hayro = "=0.10.0"
+libc = "0.2"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+
+[workspace]

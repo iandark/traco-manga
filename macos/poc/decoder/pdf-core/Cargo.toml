@@ -1,0 +1,18 @@
+[package]
+name = "pdf-core"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["staticlib"]
+
+[dependencies]
+hayro = "=0.10.0"
+libc = "0.2"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+
+[workspace]

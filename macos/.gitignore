@@ -1,0 +1,4 @@
+.build/
+target/
+DerivedData/
+xcuserdata/
