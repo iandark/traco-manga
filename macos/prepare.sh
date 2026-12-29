@@ -19,7 +19,8 @@ ARCHIVE_URL=https://github.com/libarchive/libarchive/releases/download/v3.8.12/l
 ARCHIVE_SHA256=6f7a14d9988277aa115ef9b6c83a4aaae8e0ff0aa5861ed1e743dbd81f4d7454
 
 fail() { echo "prepare.sh: $1" >&2; exit 1; }
-for tool in cargo python3 xcrun; do command -v "$tool" >/dev/null || fail "$tool not found"; done
+command -v cargo >/dev/null || fail "Rust not found: install it from https://rustup.rs and open another terminal"
+for tool in python3 xcrun; do command -v "$tool" >/dev/null || fail "$tool not found"; done
 python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))' || fail "python3 is older than 3.11"
 
 matches() { [ "$(shasum -a 256 "$1" | cut -d' ' -f1)" = "$2" ]; }
