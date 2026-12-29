@@ -20,7 +20,7 @@ import IOSurface
     func deleteLeftovers(reply: @escaping @Sendable (Int) -> Void)
 }
 
-let decoderServiceName = "io.github.iandark.Traco.Decoder"
+let decoderServiceName = "dev.pages.traco-manga.Traco.Decoder"
 
 enum DecoderError: Int, Error {
     case damaged = 1

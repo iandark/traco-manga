@@ -74,7 +74,8 @@ for arch in "${@:-$(uname -m)}"; do
     echo "$arch: PDFCore, xz, libarchive and Java"
     [ "$arch" = "$(uname -m)" ] || jdk "$arch"
     java "$arch"
-    cargo build --release --locked --quiet --manifest-path "$here/PDFCore/Cargo.toml" --target "$target" \
+    # Without the folders of who builds it in the messages of the library.
+    RUSTFLAGS="--remap-path-prefix=$HOME=/build --remap-path-prefix=$here=/build/macos" cargo build --release --locked --quiet --manifest-path "$here/PDFCore/Cargo.toml" --target "$target" \
         --target-dir "$build/cargo" &
     rust=$!
     compile "$arch" xz "$xz" --disable-xz --disable-xzdec --disable-lzmadec --disable-lzmainfo --disable-lzma-links \

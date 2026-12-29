@@ -4,7 +4,7 @@
 usage: e2e.py [--only TEST ...] [--output DIR]
 
 Needs `prepare.sh`. While it runs, it uses the mouse and the keyboard of this session. The app under test has
-an identifier of its own (io.github.iandark.Traco.E2E), and so its own container and preferences: the library
+an identifier of its own (dev.pages.traco-manga.Traco.E2E), and so its own container and preferences: the library
 and the settings of the installed one are not touched. The server, its data and the files opened are of the run.
 """
 import argparse
@@ -28,7 +28,7 @@ sys.path[:0] = [str(HERE.parent / "packaging/release-test"), str(HERE.parent / "
 import proxy  # noqa: E402  The one of the Linux tests.
 import release_test as samples  # noqa: E402
 
-IDENTIFIER = "io.github.iandark.Traco.E2E"
+IDENTIFIER = "dev.pages.traco-manga.Traco.E2E"
 SERVER_START = 120
 # Manga → chapters, each with its number of pages.
 MANGA = {"Alpha": [1, 20, 5], "Beta": [3], "Delta": [2]}

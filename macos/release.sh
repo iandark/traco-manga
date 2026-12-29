@@ -46,6 +46,11 @@ mkdir "$licenses"
 cp "$root/LICENSE" "$root/NOTICE" "$licenses/"
 "$here/notices.sh" "$licenses/third-party.txt"
 
+# The symbols for a debugger have the folders of who built it.
+for program in "$app/Contents/MacOS/Traco" "$app/Contents/MacOS/Supervisor" "$app/Contents/XPCServices/Decoder.xpc/Contents/MacOS/Decoder"; do
+    strip -S "$program" 2>>"$work/strip.log" || { cat "$work/strip.log" >&2; fail "could not strip $program"; }
+done
+
 # From the inside out, each with only the permissions that it needs. What is in the folder of Java is not
 # signed by the signature of the app.
 echo "signature"
@@ -106,5 +111,5 @@ prepare.sh, downloads.sh, Java.entitlements
 
 It is not needed to use Traçô.
 TEXT
-COPYFILE_DISABLE=1 tar -cf "$output/$name-sources.tar" -C "$work" "$name-sources"
+COPYFILE_DISABLE=1 tar --uid 0 --gid 0 --uname root --gname wheel -cf "$output/$name-sources.tar" -C "$work" "$name-sources"
 ls -lh "$output/$name-$arch.dmg" "$output/$name-sources.tar" | awk '{ print $5, $NF }'

@@ -95,6 +95,10 @@ def check_app(app, version, identifier):
         require(run("lipo", "-archs", path).split() == [ARCH], f"{name} is not only for {ARCH}")
         for library in re.findall(r"^\t(\S+) \(comp", run("otool", "-L", path), re.M):
             require(library.startswith(("/usr/lib/", "/System/Library/", "@rpath/", "@loader_path/", "@executable_path/")), f"{name} needs {library}")
+    # Neither the folders of who built it.
+    for file in app.rglob("*"):
+        if file.is_file() and not file.is_symlink():
+            require(str(Path.home()).encode() not in file.read_bytes(), f"{file.name} has the path of a personal folder")
     require(len(teams) == 1, f"signed by more than one: {teams}")
     print(f"ok  the app: {len(found)} programs and libraries, {'ad hoc' if teams == {'not set'} else 'of ' + teams.copy().pop()}")
 
@@ -195,7 +199,7 @@ def main():
     parser.add_argument("--notarized", action="store_true")
     parser.add_argument("--run", action="store_true")
     parser.add_argument("--server", action="store_true")
-    parser.add_argument("--identifier", default="io.github.iandark.Traco")
+    parser.add_argument("--identifier", default="dev.pages.traco-manga.Traco")
     args = parser.parse_args()
     with open(ROOT / "Cargo.toml", "rb") as file:
         version = tomllib.load(file)["package"]["version"]

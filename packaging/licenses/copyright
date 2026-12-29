@@ -1,9 +1,9 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: Traçô
-Source: https://github.com/iandark/traco-manga
+Source: https://traco-manga.pages.dev
 
 Files: *
-Copyright: 2026 Derkian Souza
+Copyright: 2026 The Traçô authors
 License: Apache-2.0
 
 License: Apache-2.0

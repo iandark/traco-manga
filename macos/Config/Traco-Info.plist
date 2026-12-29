@@ -18,7 +18,7 @@
 			<string>Default</string>
 			<key>LSItemContentTypes</key>
 			<array>
-				<string>io.github.iandark.traco.cbz</string>
+				<string>dev.pages.traco-manga.cbz</string>
 			</array>
 		</dict>
 		<dict>
@@ -30,7 +30,7 @@
 			<string>Default</string>
 			<key>LSItemContentTypes</key>
 			<array>
-				<string>io.github.iandark.traco.cbr</string>
+				<string>dev.pages.traco-manga.cbr</string>
 			</array>
 		</dict>
 		<dict>
@@ -42,7 +42,7 @@
 			<string>Default</string>
 			<key>LSItemContentTypes</key>
 			<array>
-				<string>io.github.iandark.traco.cb7</string>
+				<string>dev.pages.traco-manga.cb7</string>
 			</array>
 		</dict>
 		<dict>
@@ -54,7 +54,7 @@
 			<string>Default</string>
 			<key>LSItemContentTypes</key>
 			<array>
-				<string>io.github.iandark.traco.cbt</string>
+				<string>dev.pages.traco-manga.cbt</string>
 			</array>
 		</dict>
 		<dict>
@@ -91,7 +91,7 @@
 			<key>UTTypeDescription</key>
 			<string>Comic (CBZ)</string>
 			<key>UTTypeIdentifier</key>
-			<string>io.github.iandark.traco.cbz</string>
+			<string>dev.pages.traco-manga.cbz</string>
 			<key>UTTypeTagSpecification</key>
 			<dict>
 				<key>public.filename-extension</key>
@@ -113,7 +113,7 @@
 			<key>UTTypeDescription</key>
 			<string>Comic (CBR)</string>
 			<key>UTTypeIdentifier</key>
-			<string>io.github.iandark.traco.cbr</string>
+			<string>dev.pages.traco-manga.cbr</string>
 			<key>UTTypeTagSpecification</key>
 			<dict>
 				<key>public.filename-extension</key>
@@ -135,7 +135,7 @@
 			<key>UTTypeDescription</key>
 			<string>Comic (CB7)</string>
 			<key>UTTypeIdentifier</key>
-			<string>io.github.iandark.traco.cb7</string>
+			<string>dev.pages.traco-manga.cb7</string>
 			<key>UTTypeTagSpecification</key>
 			<dict>
 				<key>public.filename-extension</key>
@@ -156,7 +156,7 @@
 			<key>UTTypeDescription</key>
 			<string>Comic (CBT)</string>
 			<key>UTTypeIdentifier</key>
-			<string>io.github.iandark.traco.cbt</string>
+			<string>dev.pages.traco-manga.cbt</string>
 			<key>UTTypeTagSpecification</key>
 			<dict>
 				<key>public.filename-extension</key>

@@ -41,7 +41,7 @@ x86_64` (after `rustup target add` of the other one, such as `x86_64-apple-darwi
 
 They operate the app as a person would, against a real Suwayomi-Server started for the run with sample manga, with
 the proxy of the Linux tests between them to refuse or hold requests. The app under test has another identifier
-(`io.github.iandark.Traco.E2E`), so the library and the preferences of the installed one are not touched. Logs and the
+(`dev.pages.traco-manga.Traco.E2E`), so the library and the preferences of the installed one are not touched. Logs and the
 result (`.xcresult`, with a screenshot of each failure) go to `.build/e2e-results`.
 
 macOS asks for the password before it lets the tests use the mouse and the keyboard, and they are taken while it runs:

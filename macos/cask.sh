@@ -16,7 +16,7 @@ cask "traco" do
   url "https://github.com/iandark/traco-manga/releases/download/v#{version}/traco-v#{version}-macos-arm64.dmg"
   name "Traçô"
   desc "Native manga and comic reader, with extensions through Suwayomi-Server"
-  homepage "https://github.com/iandark/traco-manga"
+  homepage "https://traco-manga.pages.dev"
 
   depends_on arch: :arm64
   depends_on macos: :sequoia
@@ -24,10 +24,10 @@ cask "traco" do
   app "Traco.app"
 
   zap trash: [
-    "~/Library/Application Scripts/io.github.iandark.Traco",
-    "~/Library/Application Scripts/io.github.iandark.Traco.Decoder",
-    "~/Library/Containers/io.github.iandark.Traco",
-    "~/Library/Containers/io.github.iandark.Traco.Decoder",
+    "~/Library/Application Scripts/dev.pages.traco-manga.Traco",
+    "~/Library/Application Scripts/dev.pages.traco-manga.Traco.Decoder",
+    "~/Library/Containers/dev.pages.traco-manga.Traco",
+    "~/Library/Containers/dev.pages.traco-manga.Traco.Decoder",
   ]
 end
 CASK
