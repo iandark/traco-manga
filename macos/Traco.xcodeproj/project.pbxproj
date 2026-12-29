@@ -35,6 +35,13 @@
 			remoteGlobalIDString = 7AC000000000000000000009;
 			remoteInfo = Traco;
 		};
+		7AC000000000000000000041 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 7AC000000000000000000006 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 7AC000000000000000000009;
+			remoteInfo = Traco;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -69,6 +76,7 @@
 		7AC000000000000000000002 /* Decoder.xpc */ = {isa = PBXFileReference; explicitFileType = "wrapper.xpc-service"; includeInIndex = 0; path = Decoder.xpc; sourceTree = BUILT_PRODUCTS_DIR; };
 		7AC00000000000000000000C /* TracoTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TracoTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		7AC000000000000000000004 /* corpus */ = {isa = PBXFileReference; lastKnownFileType = folder; name = corpus; path = .build/corpus; sourceTree = "<group>"; };
+		7AC000000000000000000043 /* TracoE2E.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TracoE2E.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -79,6 +87,7 @@
 		7AC000000000000000000010 /* DecoderCore */ = {isa = PBXFileSystemSynchronizedRootGroup; path = DecoderCore; sourceTree = "<group>"; };
 		7AC000000000000000000011 /* TracoTests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = TracoTests; sourceTree = "<group>"; };
 		7AC000000000000000000012 /* Config */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Config; sourceTree = "<group>"; };
+		7AC000000000000000000044 /* TracoE2E */ = {isa = PBXFileSystemSynchronizedRootGroup; path = TracoE2E; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXGroup section */
@@ -91,6 +100,7 @@
 				7AC000000000000000000010 /* DecoderCore */,
 				7AC000000000000000000034 /* Supervisor */,
 				7AC000000000000000000011 /* TracoTests */,
+				7AC000000000000000000044 /* TracoE2E */,
 				7AC000000000000000000012 /* Config */,
 				7AC000000000000000000004 /* corpus */,
 				7AC000000000000000000030 /* java */,
@@ -105,6 +115,7 @@
 				7AC000000000000000000002 /* Decoder.xpc */,
 				7AC00000000000000000002E /* Supervisor */,
 				7AC00000000000000000000C /* TracoTests.xctest */,
+				7AC000000000000000000043 /* TracoE2E.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -201,6 +212,26 @@
 			productReference = 7AC00000000000000000000C /* TracoTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		7AC000000000000000000045 /* TracoE2E */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7AC000000000000000000046 /* Build configuration list */;
+			buildPhases = (
+				7AC000000000000000000047 /* Sources */,
+				7AC000000000000000000048 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				7AC000000000000000000042 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				7AC000000000000000000044 /* TracoE2E */,
+			);
+			name = TracoE2E;
+			productName = TracoE2E;
+			productReference = 7AC000000000000000000043 /* TracoE2E.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -211,6 +242,9 @@
 				LastUpgradeCheck = 2730;
 				TargetAttributes = {
 					7AC000000000000000000022 = {
+						TestTargetID = 7AC000000000000000000009;
+					};
+					7AC000000000000000000045 = {
 						TestTargetID = 7AC000000000000000000009;
 					};
 				};
@@ -235,6 +269,7 @@
 				7AC000000000000000000007 /* Decoder */,
 				7AC000000000000000000032 /* Supervisor */,
 				7AC000000000000000000022 /* TracoTests */,
+				7AC000000000000000000045 /* TracoE2E */,
 			);
 		};
 /* End PBXProject section */
@@ -294,6 +329,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		7AC000000000000000000047 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -325,6 +367,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		7AC000000000000000000048 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -342,6 +391,11 @@
 			isa = PBXTargetDependency;
 			target = 7AC000000000000000000009 /* Traco */;
 			targetProxy = 7AC000000000000000000008 /* PBXContainerItemProxy */;
+		};
+		7AC000000000000000000042 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 7AC000000000000000000009 /* Traco */;
+			targetProxy = 7AC000000000000000000041 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -368,6 +422,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
+				APP_IDENTIFIER = io.github.iandark.Traco;
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
@@ -395,6 +450,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
+				APP_IDENTIFIER = io.github.iandark.Traco;
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO;
@@ -426,7 +482,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = "Traçô";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.books";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright 2026 Derkian Souza";
-				PRODUCT_BUNDLE_IDENTIFIER = io.github.iandark.Traco;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_IDENTIFIER)";
 			};
 			name = Debug;
 		};
@@ -439,7 +495,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = "Traçô";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.books";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright 2026 Derkian Souza";
-				PRODUCT_BUNDLE_IDENTIFIER = io.github.iandark.Traco;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_IDENTIFIER)";
 			};
 			name = Release;
 		};
@@ -557,6 +613,22 @@
 			};
 			name = Release;
 		};
+		7AC000000000000000000049 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.iandark.Traco.E2ETests;
+				TEST_TARGET_NAME = Traco;
+			};
+			name = Debug;
+		};
+		7AC00000000000000000004A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.iandark.Traco.E2ETests;
+				TEST_TARGET_NAME = Traco;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -601,6 +673,15 @@
 			buildConfigurations = (
 				7AC00000000000000000002B /* Debug */,
 				7AC00000000000000000002C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		7AC000000000000000000046 /* Build configuration list */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7AC000000000000000000049 /* Debug */,
+				7AC00000000000000000004A /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

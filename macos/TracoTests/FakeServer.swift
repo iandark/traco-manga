@@ -1,5 +1,6 @@
 import Foundation
 import Network
+import Testing
 @testable import Traco
 
 /// A Suwayomi stand-in, answering as the pinned one does: the one of src/progress.rs.
@@ -46,6 +47,15 @@ import Network
     }
 
     deinit { listener.cancel() }
+
+    /// The app connected to it, as to another server.
+    func connected() async throws -> Server {
+        answers = [#"{"data":{"aboutServer":{"version":"v2"}}}"#]
+        let server = Server(address: try ServerAddress(typed: base, user: ""))
+        server.start()
+        try await wait { server.api != nil }
+        return server
+    }
 
     func hold(_ text: String, chapter: Int) { (held, hasArrived) = ((text, chapter), false) }
     func waitForHeld() async { if !hasArrived { await withCheckedContinuation { arrival = $0 } } }
@@ -124,4 +134,10 @@ import Network
             arrival = nil
         }
     }
+}
+
+@MainActor func wait(until isDone: () -> Bool) async throws {
+    let end = ContinuousClock.now + .seconds(20)
+    while !isDone(), ContinuousClock.now < end { try await Task.sleep(for: .milliseconds(5)) }
+    try #require(isDone())
 }

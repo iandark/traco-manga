@@ -30,6 +30,22 @@ x86_64` (after `rustup target add` of the other one, such as `x86_64-apple-darwi
 | `PDFCore` | hayro behind a C interface, in Rust: the renderer and version of the Linux app |
 | `Shared` | What the app and the service agree on, and which files are pages |
 | `TracoTests` | Tests. `make_corpus.py` writes the files that they open, from those of `packaging/release-test` |
+| `TracoE2E` | Tests in the interface (XCUITest), run by `e2e.py` |
+
+## End-to-end tests
+
+```sh
+./e2e.py                                      # everything
+./e2e.py --only ReaderE2E LibraryE2E/testCategories
+```
+
+They operate the app as a person would, against a real Suwayomi-Server started for the run with sample manga, with
+the proxy of the Linux tests between them to refuse or hold requests. The app under test has another identifier
+(`io.github.iandark.Traco.E2E`), so the library and the preferences of the installed one are not touched. Logs and the
+result (`.xcresult`, with a screenshot of each failure) go to `.build/e2e-results`.
+
+macOS asks for the password before it lets the tests use the mouse and the keyboard, and they are taken while it runs:
+do not use the computer meanwhile. The sample files show up in the recent items of the system. Not covered: real extensions, downloads from the internet, and the login in trackers.
 
 The rules come from the Linux app and are tested with the same cases: `src/book.rs`, `src/pdf.rs`,
 `src/reader.rs`, `src/progress.rs`, `src/api.rs`, `src/server.rs`, `src/search.rs`, `src/source.rs`, `src/updates.rs`,

@@ -16,21 +16,6 @@ import Testing
         try JSONDecoder().decode([SourceManga].self, from: Data("[\(ids.map { #"{"id":\#($0),"title":"m"}"# }.joined(separator: ","))]".utf8))
     }
 
-    private func wait(until isDone: () -> Bool) async throws {
-        let end = ContinuousClock.now + .seconds(20)
-        while !isDone(), ContinuousClock.now < end { try await Task.sleep(for: .milliseconds(5)) }
-        try #require(isDone())
-    }
-
-    /// A server already running, as another one.
-    private func connected(_ fake: FakeServer) async throws -> Server {
-        fake.answers = [#"{"data":{"aboutServer":{"version":"v2"}}}"#]
-        let server = Server(address: try ServerAddress(typed: fake.base, user: ""))
-        server.start()
-        try await wait { server.api != nil }
-        return server
-    }
-
     // MARK: Answers
 
     @Test func whatIsAdult() {
@@ -155,7 +140,7 @@ import Testing
 
     /// A search with a normal source, one that fails and one 18+, held back until it is shown.
     @Test func theSearchHoldsBackWhatIsAdult() async throws {
-        let fake = try await FakeServer(), server = try await connected(fake)
+        let fake = try await FakeServer(), server = try await fake.connected()
         var searched: [String] = []
         fake.respond = { request in
             if request.contains("fetchSourceManga") {
@@ -273,7 +258,7 @@ import Testing
 
     /// One change goes at a time, and the last value chosen goes last.
     @Test func theLastValueChosenIsSentLast() async throws {
-        let fake = try await FakeServer(), server = try await connected(fake), model = ServerSettingsModel(server: server)
+        let fake = try await FakeServer(), server = try await fake.connected(), model = ServerSettingsModel(server: server)
         var sent: [String] = [], loads = 0
         fake.respond = { request in
             guard request.contains("setSettings") else {
@@ -299,7 +284,7 @@ import Testing
     /// One is refused, and the other changes while they load again: that load is dropped, and another one shows
     /// the first as the server has it, and keeps the second.
     @Test func aChangeDoesNotCancelTheRecoveryOfAnother() async throws {
-        let fake = try await FakeServer(), server = try await connected(fake), model = ServerSettingsModel(server: server)
+        let fake = try await FakeServer(), server = try await fake.connected(), model = ServerSettingsModel(server: server)
         var loads = 0, cbz = false
         fake.respond = { request in
             if request.contains("updateMangas\":true") { return #"{"errors":[{"message":"refused"}]}"# }
@@ -351,7 +336,7 @@ import Testing
 
     /// A restore whose end was not seen is asked about before another one starts, until its end is known.
     @Test func anUnconfirmedRestoreIsAskedAboutFirst() async throws {
-        let fake = try await FakeServer(), server = try await connected(fake)
+        let fake = try await FakeServer(), server = try await fake.connected()
         let file = FileManager.default.temporaryDirectory.appending(component: "\(UUID().uuidString).tachibk")
         try Data("x".utf8).write(to: file)
         defer { try? FileManager.default.removeItem(at: file) }
