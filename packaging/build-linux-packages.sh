@@ -6,7 +6,7 @@ set -eu
 
 version="${1:?Usage: packaging/build-linux-packages.sh VERSION [OUTPUT_DIR]}"
 out="${2:-dist}"
-app_id="dev.pages.traco_manga.Traco"
+app_id="io.github.iandark.Traco"
 root="$(CDPATH='' cd -- "$(dirname "$0")/.." && pwd)"
 stage="$(mktemp -d "${TMPDIR:-/tmp}/traco-package.XXXXXX")"
 trap 'rm -rf "$stage"' EXIT HUP INT TERM

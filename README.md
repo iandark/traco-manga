@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="data/icons/hicolor/128x128/apps/dev.pages.traco_manga.Traco.png" width="128" height="128" alt="Traçô icon">
+  <img src="data/icons/hicolor/128x128/apps/io.github.iandark.Traco.png" width="128" height="128" alt="Traçô icon">
 </p>
 
 <h1 align="center">Traçô</h1>
@@ -48,7 +48,7 @@ confirm. Only do this with a file from the Releases of this repository.
 
 The first time that the library is opened, it downloads Suwayomi-Server (183 MB); local files need
 nothing else. To remove, delete the app; its data is in
-`~/Library/Containers/dev.pages.traco-manga.Traco`. What differs from Linux, and how to build
+`~/Library/Containers/io.github.iandark.Traco`. What differs from Linux, and how to build
 it, is in [`macos`](macos/README.md). The sections below are about Linux.
 
 ### From source
@@ -88,9 +88,9 @@ it, is in [`macos`](macos/README.md). The sections below are about Linux.
 To update, run `git pull && ./install.sh` in the source folder. To uninstall:
 
 ```sh
-rm -f ~/.local/bin/traco ~/.local/share/applications/dev.pages.traco_manga.Traco.desktop
-rm -f ~/.local/share/metainfo/dev.pages.traco_manga.Traco.metainfo.xml
-rm -f ~/.local/share/icons/hicolor/*/apps/dev.pages.traco_manga.Traco.png
+rm -f ~/.local/bin/traco ~/.local/share/applications/io.github.iandark.Traco.desktop
+rm -f ~/.local/share/metainfo/io.github.iandark.Traco.metainfo.xml
+rm -f ~/.local/share/icons/hicolor/*/apps/io.github.iandark.Traco.png
 rm -rf ~/.local/share/doc/traco
 ```
 
@@ -142,10 +142,10 @@ Flathub during installation:
 ```sh
 flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 flatpak install --user ./traco-v1.0.0-x86_64.flatpak
-flatpak run dev.pages.traco_manga.Traco
+flatpak run io.github.iandark.Traco
 ```
 
-To remove: `flatpak uninstall --user dev.pages.traco_manga.Traco`.
+To remove: `flatpak uninstall --user io.github.iandark.Traco`.
 
 ### Snap
 
@@ -192,7 +192,7 @@ not removed: Java reports the problem.
 | `~/.local/share/traco/data/server.log` | server output |
 | `~/.config/traco/config.json` | reader preferences |
 
-In the Flatpak, these folders are in `~/.var/app/dev.pages.traco_manga.Traco/`. In the Snap, the
+In the Flatpak, these folders are in `~/.var/app/io.github.iandark.Traco/`. In the Snap, the
 first three are in `~/snap/traco-manga/common/.local/share/traco/`, and the preferences in
 `~/snap/traco-manga/current/.config/`.
 
@@ -300,7 +300,7 @@ comic from disk in the reader, even with the server starting or down. You can
 also open files from the file manager ("Open with") or the command line, and then the
 server, with its Java, only starts when you leave the reader for the library:
 `traco file.cbz` (in the Flatpak,
-`flatpak run --file-forwarding dev.pages.traco_manga.Traco @@ file.cbz @@`).
+`flatpak run --file-forwarding io.github.iandark.Traco @@ file.cbz @@`).
 
 - **CBZ, CBR, CB7 and CBT** (and ZIP, RAR, 7z and TAR): read by libarchive, which
   detects the format from the contents (a `.cbr` that is really a ZIP opens
@@ -359,7 +359,7 @@ Before creating the tag, move the notes from the "Unreleased" section of
 `CHANGELOG.md` to a section with the new version: the app shows that text when
 clicking the version, in Settings → About, and a development build also shows
 what is under "Unreleased". Also add the version and its date to
-`data/dev.pages.traco_manga.Traco.metainfo.xml`, which software centers read; a test
+`data/io.github.iandark.Traco.metainfo.xml`, which software centers read; a test
 fails if it is missing.
 
 Each release is created by pushing a `vX.Y.Z` tag that matches the version in

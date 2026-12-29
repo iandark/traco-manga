@@ -6,7 +6,7 @@ set -eu
 
 version="${1:?Usage: packaging/build-flatpak.sh VERSION [OUTPUT_DIR]}"
 out="${2:-dist}"
-app_id="dev.pages.traco_manga.Traco"
+app_id="io.github.iandark.Traco"
 root="$(CDPATH='' cd -- "$(dirname "$0")/.." && pwd)"
 sources="$root/packaging/flatpak"
 work="$root/target/flatpak"

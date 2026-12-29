@@ -159,7 +159,7 @@ mod tests {
     /// Software centers show the version and date from the metainfo file.
     #[test]
     fn metainfo_lists_current_version() {
-        let metainfo = include_str!("../data/dev.pages.traco_manga.Traco.metainfo.xml");
+        let metainfo = include_str!("../data/io.github.iandark.Traco.metainfo.xml");
         assert!(
             metainfo.contains(&format!("<release version=\"{VERSION}\"")),
             "the metainfo file has no release {VERSION}"

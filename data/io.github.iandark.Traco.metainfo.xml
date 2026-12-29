@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
-  <id>dev.pages.traco_manga.Traco</id>
+  <id>io.github.iandark.Traco</id>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>Apache-2.0</project_license>
   <name>Traçô</name>
   <summary>Read manga, manhwa, webtoons and comics</summary>
   <summary xml:lang="pt">Leia mangás, manhwas, webtoons e quadrinhos</summary>
   <summary xml:lang="es">Lee mangas, manhwas, webtoons y cómics</summary>
-  <developer id="dev.pages.traco_manga">
+  <developer id="io.github.iandark">
     <name>Traçô</name>
   </developer>
   <description>
@@ -75,7 +75,7 @@
     <p xml:lang="pt">O app não vem com nenhum conteúdo. Para as fontes on-line, ele baixa o Suwayomi-Server na primeira execução e o inicia e encerra sozinho. Os arquivos locais também abrem sem ele.</p>
     <p xml:lang="es">La aplicación no incluye ningún contenido. Para las fuentes en línea, descarga Suwayomi-Server en la primera ejecución y lo inicia y cierra por sí misma. Los archivos locales también se abren sin él.</p>
   </description>
-  <launchable type="desktop-id">dev.pages.traco_manga.Traco.desktop</launchable>
+  <launchable type="desktop-id">io.github.iandark.Traco.desktop</launchable>
   <url type="homepage">https://traco-manga.pages.dev</url>
   <content_rating type="oars-1.1">
     <content_attribute id="social-info">mild</content_attribute>

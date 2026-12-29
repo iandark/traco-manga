@@ -404,7 +404,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CREATE_INFOPLIST_SECTION_IN_BINARY = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = "dev.pages.traco-manga.Traco.Supervisor";
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.iandark.Traco.Supervisor;
 				SKIP_INSTALL = YES;
 			};
 			name = Debug;
@@ -413,7 +413,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CREATE_INFOPLIST_SECTION_IN_BINARY = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = "dev.pages.traco-manga.Traco.Supervisor";
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.iandark.Traco.Supervisor;
 				SKIP_INSTALL = YES;
 			};
 			name = Release;
@@ -422,7 +422,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
-				APP_IDENTIFIER = "dev.pages.traco-manga.Traco";
+				APP_IDENTIFIER = io.github.iandark.Traco;
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
@@ -450,7 +450,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
-				APP_IDENTIFIER = "dev.pages.traco-manga.Traco";
+				APP_IDENTIFIER = io.github.iandark.Traco;
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO;
@@ -522,7 +522,7 @@
 					"-lbz2",
 					"-liconv",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = "dev.pages.traco-manga.Traco.Decoder";
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.iandark.Traco.Decoder;
 				SKIP_INSTALL = YES;
 				SWIFT_OBJC_BRIDGING_HEADER = DecoderCore/Bridging.h;
 			};
@@ -551,7 +551,7 @@
 					"-lbz2",
 					"-liconv",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = "dev.pages.traco-manga.Traco.Decoder";
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.iandark.Traco.Decoder;
 				SKIP_INSTALL = YES;
 				SWIFT_OBJC_BRIDGING_HEADER = DecoderCore/Bridging.h;
 			};
@@ -579,7 +579,7 @@
 					"-lbz2",
 					"-liconv",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = "dev.pages.traco-manga.Traco.Tests";
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.iandark.Traco.Tests;
 				SWIFT_OBJC_BRIDGING_HEADER = DecoderCore/Bridging.h;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Traco.app/Contents/MacOS/Traco";
 			};
@@ -607,7 +607,7 @@
 					"-lbz2",
 					"-liconv",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = "dev.pages.traco-manga.Traco.Tests";
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.iandark.Traco.Tests;
 				SWIFT_OBJC_BRIDGING_HEADER = DecoderCore/Bridging.h;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Traco.app/Contents/MacOS/Traco";
 			};
@@ -616,7 +616,7 @@
 		7AC000000000000000000049 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				PRODUCT_BUNDLE_IDENTIFIER = "dev.pages.traco-manga.Traco.E2ETests";
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.iandark.Traco.E2ETests;
 				TEST_TARGET_NAME = Traco;
 			};
 			name = Debug;
@@ -624,7 +624,7 @@
 		7AC00000000000000000004A /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				PRODUCT_BUNDLE_IDENTIFIER = "dev.pages.traco-manga.Traco.E2ETests";
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.iandark.Traco.E2ETests;
 				TEST_TARGET_NAME = Traco;
 			};
 			name = Release;

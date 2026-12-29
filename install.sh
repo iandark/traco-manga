@@ -4,7 +4,7 @@
 set -eu
 
 prefix="${1:-$HOME/.local}"
-app_id="dev.pages.traco_manga.Traco"
+app_id="io.github.iandark.Traco"
 case "$prefix" in
     *"
 "*) echo "The installation prefix cannot contain a line break." >&2; exit 1 ;;

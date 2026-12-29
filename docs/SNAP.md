@@ -144,7 +144,7 @@ server, its notes should warn about this.
   reader and open the app again.
 - **Snap Store**: the checker (`snap-review`) warns about
   `declaration-snap-v2:slots_connection:dbus-traco:dbus`. The slot allows the app to have the name
-  `dev.pages.traco_manga.Traco` on the session bus, and the Store requires a manual review of whoever
+  `io.github.iandark.Traco` on the session bus, and the Store requires a manual review of whoever
   asks for it. It does not affect the local installation. The warning is kept visible in the release tests.
 - The file manager hands over paths, not permissions: outside the home folder, the
   file only opens through the dialog or with `removable-media`. Hidden files do not open this way.
