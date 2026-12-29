@@ -51,6 +51,32 @@ The rules come from the Linux app and are tested with the same cases: `src/book.
 `src/reader.rs`, `src/progress.rs`, `src/api.rs`, `src/server.rs`, `src/search.rs`, `src/source.rs`, `src/updates.rs`,
 `src/settings.rs`, `src/tracking.rs` and `src/theme.rs` (the colors). A change in one must be made in the other.
 
+## Release
+
+```sh
+./release.sh OUTPUT                     # the disk image and the source code of its Java, after prepare.sh
+./check_release.py OUTPUT --run         # checks them, installs the app in a new folder and opens a comic
+./cask.sh OUTPUT                        # the Homebrew cask
+```
+
+`release.yml` does the first two for each tag, together with Linux: the files of both are published at once, or
+none. The version is the one of `Cargo.toml`. `check_release.py` requires, among other things, that each
+program has only the permissions of its file in `Config`, that all of them run on macOS 15, and that the notices
+are there; with `--server`, also that the app downloads and starts the server.
+
+macOS refuses in another computer an app that Apple did not notarize. That takes the Apple Developer Program:
+
+1. Create a "Developer ID Application" certificate, in Xcode → Settings → Accounts.
+2. Save the access to the notarization in the keychain: `xcrun notarytool store-credentials traco`.
+3. Run `SIGN_IDENTITY="Developer ID Application: NAME (TEAM)" NOTARY_PROFILE=traco ./release.sh OUTPUT`, and then
+   `./check_release.py OUTPUT --notarized --run --server`.
+
+Without them the signature is ad hoc, for trials in this computer. `APP_IDENTIFIER` makes a trial app with data of its
+own. In GitHub, a tag stops in the job `macos` until the credentials are there: they are not configured yet.
+
+The end-to-end tests do not run there: they need somebody to allow the use of the mouse and the keyboard. Run
+`e2e.py` before each release.
+
 ## The reader
 
 The keys are those of the Linux app: arrows, `H` `L` `A` `D` `J` `K` `S` `W`, `Space`, `Page Up`, `Page Down`,

@@ -14,36 +14,11 @@ build=$here/.build
 export MACOSX_DEPLOYMENT_TARGET=15.0
 jobs=$(sysctl -n hw.logicalcpu)
 
-XZ_URL=https://github.com/tukaani-project/xz/releases/download/v5.8.5/xz-5.8.5.tar.gz
-XZ_SHA256=7393bd41ebac79c9817547f27b599a55db5574978f5902453f5a9e6665fec789
-ARCHIVE_URL=https://github.com/libarchive/libarchive/releases/download/v3.8.12/libarchive-3.8.12.tar.gz
-ARCHIVE_SHA256=6f7a14d9988277aa115ef9b6c83a4aaae8e0ff0aa5861ed1e743dbd81f4d7454
-JDK=https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jdk
-JDK_VERSION=21.0.13.1_2
-JDK_SHA256_arm64=48067f2b7c958ed104a9d8a5749be7d25220b0a356b4d2d1bcfaab3e16ad0b14
-JDK_SHA256_x86_64=1b5eff1741bb83d32e2e19aade71452bb42e40f047c01d3e178d438304c9a26d
+. "$here/downloads.sh"
 
-fail() { echo "prepare.sh: $1" >&2; exit 1; }
 command -v cargo >/dev/null || fail "Rust not found: install it from https://rustup.rs and open another terminal"
 for tool in python3 xcrun; do command -v "$tool" >/dev/null || fail "$tool not found"; done
 python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))' || fail "python3 is older than 3.11"
-
-matches() { [ "$(shasum -a 256 "$1" | cut -d' ' -f1)" = "$2" ]; }
-
-# Prints the path of the file with this checksum, downloading it if needed.
-download() {  # URL SHA256
-    local dir=${BUILD_TEST_ROOT:+$BUILD_TEST_ROOT/shared/downloads}
-    dir=${dir:-$build/downloads}
-    local file=$dir/$2 partial
-    if ! { [ -f "$file" ] && matches "$file" "$2"; }; then
-        mkdir -p "$dir"
-        partial=$(mktemp "$dir/.partial.XXXXXX")
-        curl --proto '=https' --tlsv1.2 -fsSL --retry 3 -o "$partial" "$1" || { rm -f "$partial"; fail "could not download $1"; }
-        matches "$partial" "$2" || { rm -f "$partial"; fail "wrong checksum: $1"; }
-        mv "$partial" "$file"
-    fi
-    echo "$file"
-}
 
 # Builds a static library, reading only: no programs, no writing features, no other libraries.
 compile() {  # ARCH NAME ARCHIVE CONFIGURE_OPTION...
