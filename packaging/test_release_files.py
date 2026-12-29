@@ -261,11 +261,9 @@ class Verify(Files):
         for version in ("", "latest", "1.2", "1.2.3.4"):
             self.refused(lambda: rf.has_all_formats(version), "Not a version")
 
-    def test_the_ones_up_to_1_0_0_are_only_for_linux(self):
-        for version, has in (("1.0.0", False), ("v1.0.1", True), ("1.1.0", True)):
-            self.assertEqual(any("macos" in name for name in rf.published(version)), has, version)
-            self.assertNotIn("dmg", " ".join(rf.artifacts(version).values()), "the tests of Linux do not install it")
-        # Never a new one without it.
+    def test_macos_is_required_but_not_installed_by_the_tests_of_linux(self):
+        self.assertLess(set(rf.built_by("macos", VERSION)), rf.published(VERSION))
+        self.assertNotIn("dmg", " ".join(rf.artifacts(VERSION).values()))
         (self.dist / "traco-v1.2.3-macos-arm64.dmg").unlink()
         self.refused(self.verify, "missing: traco-v1.2.3-macos-arm64.dmg")
 

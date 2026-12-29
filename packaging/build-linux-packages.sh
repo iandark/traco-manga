@@ -6,7 +6,7 @@ set -eu
 
 version="${1:?Usage: packaging/build-linux-packages.sh VERSION [OUTPUT_DIR]}"
 out="${2:-dist}"
-app_id="io.github.iandark.Traco"
+app_id="dev.pages.traco_manga.Traco"
 root="$(CDPATH='' cd -- "$(dirname "$0")/.." && pwd)"
 stage="$(mktemp -d "${TMPDIR:-/tmp}/traco-package.XXXXXX")"
 trap 'rm -rf "$stage"' EXIT HUP INT TERM
@@ -26,7 +26,7 @@ fi
 : "${SOURCE_DATE_EPOCH:=$(git -C "$root" log -1 --format=%ct)}"
 export SOURCE_DATE_EPOCH
 
-homepage="$(sed -n 's/^repository = "\(.*\)"/\1/p' "$root/Cargo.toml")"
+homepage="$(sed -n 's/^homepage = "\(.*\)"/\1/p' "$root/Cargo.toml")"
 share="$stage/usr/share"
 install -Dm755 "$root/target/release/traco" "$stage/usr/bin/traco"
 install -Dm644 "$root/data/$app_id.desktop" "$share/applications/$app_id.desktop"

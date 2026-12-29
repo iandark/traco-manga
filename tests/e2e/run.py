@@ -46,7 +46,7 @@ import proxy  # noqa: E402
 import release_test as samples  # noqa: E402  (images, PDFs and comics)
 import ui  # noqa: E402
 
-APP_ID = "io.github.iandark.Traco"
+APP_ID = "dev.pages.traco_manga.Traco"
 SERVER_START = 180
 DISPLAY_START = 10
 MANAGED_PORT = 4567  # where the app starts its own server: fixed in src/server.rs

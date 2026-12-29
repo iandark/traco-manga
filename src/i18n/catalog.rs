@@ -428,7 +428,7 @@ pub const CATALOG: &[(&str, &str, &str)] = &[
     ("In development", "Em desenvolvimento", "En desarrollo"),
     ("Version {version}", "Versão {version}", "Versión {version}"),
     ("No notes for this version.", "Sem notas para esta versão.", "No hay notas para esta versión."),
-    ("Open on GitHub", "Abrir no GitHub", "Abrir en GitHub"),
+    ("Open the website", "Abrir o site", "Abrir el sitio web"),
 
     // Language names
     ("Multilingual", "Multilíngue", "Multilingüe"),

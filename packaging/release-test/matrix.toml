@@ -4,7 +4,7 @@
 
 [app]
 repo = "iandark/traco-manga"
-id = "io.github.iandark.Traco"
+id = "dev.pages.traco_manga.Traco"
 binary = "traco"
 package = "traco"
 window_title = "Traçô"

@@ -9,21 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added
+## [1.0.0] - 2026-12-29
 
-- macOS: native app for macOS 15 or later, on Apple silicon, with the functions of the one for Linux.
-
-### Changed
-
-- Opening a local file no longer starts Suwayomi-Server: it starts when you leave the reader for the library, and uses no memory before that.
-
-### Fixed
-
-- A file opened right after closing another one could be closed too.
-
-## [1.0.0] - 2026-12-26
-
-Initial public release of Traçô, a native manga reader for Linux made with GTK 4 and libadwaita.
+Initial public release of Traçô, a native manga reader for Linux, made with GTK 4 and libadwaita, and for macOS, made with SwiftUI and AppKit.
 
 ### Added
 
@@ -36,11 +24,12 @@ Initial public release of Traçô, a native manga reader for Linux made with GTK
 - Extensions, through Suwayomi-Server, which Traçô downloads, checks, starts and stops by itself. A remote server also works, with `TRACO_SERVER`.
 - Browse sources by language, with popular, latest and search, and manage extensions and their repositories.
 - Global search in all sources at once, with sorting, an 18+ filter and the reason for each source that fails.
-- CBZ, CBR, CB7, CBT, ZIP, RAR, 7z, TAR, PDF, image folders and single images, opened from the app, the file manager or the command line, also without the server. Traçô remembers the page of each file.
+- CBZ, CBR, CB7, CBT, ZIP, RAR, 7z, TAR, PDF, image folders and single images, opened from the app, the file manager or the command line, without starting the server. Traçô remembers the page of each file.
 - PDFs are rendered in a separate process, limited in memory and time: a malicious or broken file shows an error on its page instead of closing the app. PDFs that need a password do not open.
 - Create backups, and restore the ones of Mihon, Tachiyomi and Suwayomi, merging them with the library.
 - Tracking with AniList, MyAnimeList, Kitsu, Shikimori, Bangumi and MangaUpdates.
 - English, Portuguese and Spanish, following the system language.
 - Light and dark styles, and the color themes Catppuccin, Gruvbox, Nord, Tokyo Night and Dracula.
 - Keyboard shortcuts for navigation and reading.
+- Disk image for macOS 15 or later on Apple silicon, with Java.
 - Flatpak, AppImage, Snap, `.deb`, `.rpm` and tarball for Linux x86_64. The Flatpak and the Snap include Java; the others need Java 21 or later.

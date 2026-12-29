@@ -8,7 +8,7 @@ use crate::i18n::{t, tr};
 
 const CHANGELOG: &str = include_str!("../CHANGELOG.md");
 const VERSION: &str = env!("CARGO_PKG_VERSION");
-const REPOSITORY: &str = env!("CARGO_PKG_REPOSITORY");
+const WEBSITE: &str = env!("CARGO_PKG_HOMEPAGE");
 const UNRELEASED: &str = "Unreleased";
 
 /// Body of the `## [name]` section, up to the next version section.
@@ -122,10 +122,10 @@ pub fn show(parent: &impl IsA<gtk::Widget>) {
         .child(&notes())
         .css_classes(["changelog"])
         .build();
-    let link = REPOSITORY.trim_start_matches("https://");
+    let link = WEBSITE.trim_start_matches("https://");
     let dialog = adw::AlertDialog::builder()
         .heading(format!("Traçô {VERSION}"))
-        .body(format!("<a href=\"{REPOSITORY}\">{link}</a>"))
+        .body(format!("<a href=\"{WEBSITE}\">{link}</a>"))
         .body_use_markup(true)
         .extra_child(&scroller)
         .close_response("close")
@@ -135,15 +135,11 @@ pub fn show(parent: &impl IsA<gtk::Widget>) {
     if dialog.find_property("prefer-wide-layout").is_some() {
         dialog.set_property("prefer-wide-layout", true);
     }
-    dialog.add_responses(&[("close", t("Close")), ("github", t("Open on GitHub"))]);
-    dialog.set_response_appearance("github", adw::ResponseAppearance::Suggested);
-    dialog.connect_response(Some("github"), |dialog, _| {
+    dialog.add_responses(&[("close", t("Close")), ("website", t("Open the website"))]);
+    dialog.set_response_appearance("website", adw::ResponseAppearance::Suggested);
+    dialog.connect_response(Some("website"), |dialog, _| {
         let window = dialog.root().and_downcast::<gtk::Window>();
-        gtk::UriLauncher::new(REPOSITORY).launch(
-            window.as_ref(),
-            gtk::gio::Cancellable::NONE,
-            |_| {},
-        );
+        gtk::UriLauncher::new(WEBSITE).launch(window.as_ref(), gtk::gio::Cancellable::NONE, |_| {});
     });
     dialog.present(Some(parent));
 }
@@ -163,7 +159,7 @@ mod tests {
     /// Software centers show the version and date from the metainfo file.
     #[test]
     fn metainfo_lists_current_version() {
-        let metainfo = include_str!("../data/io.github.iandark.Traco.metainfo.xml");
+        let metainfo = include_str!("../data/dev.pages.traco_manga.Traco.metainfo.xml");
         assert!(
             metainfo.contains(&format!("<release version=\"{VERSION}\"")),
             "the metainfo file has no release {VERSION}"
@@ -172,7 +168,8 @@ mod tests {
 
     #[test]
     fn sections_do_not_overlap() {
-        let changelog = "# Changelog\n\n## [1.1.0]\n\n- Second\n\n## [1.0.0] - 2026-01-01\n\n- First\n";
+        let changelog =
+            "# Changelog\n\n## [1.1.0]\n\n- Second\n\n## [1.0.0] - 2026-01-01\n\n- First\n";
         assert_eq!(section_of(changelog, "1.1.0"), Some("- Second"));
         assert_eq!(section_of(changelog, "1.0.0"), Some("- First"));
         assert_eq!(section_of(changelog, "0.9.0"), None);

@@ -42,8 +42,6 @@ SOURCES = {"linux": "traco-v{version}-appimage-sources.tar", "flatpak": "traco-v
 # macos/check_release.py checks and opens the disk image.
 MACOS = "traco-v{version}-macos-arm64.dmg", "traco-v{version}-macos-sources.tar"
 KINDS = (*CONTRACT, "macos")
-# The last version only for Linux.
-LAST_OF_LINUX = "1.0.0"
 # The last version without a Snap and without these records, from before this repository.
 LAST_OF_FIVE = "0.1.3"
 # What the builds that bring a Java say about themselves, one "name value" per line; see docs/SNAP.md.
@@ -79,11 +77,6 @@ def artifacts(version, kinds=tuple(CONTRACT)):
 def sources(version):
     """The name of the file of sources of each build."""
     return {kind: name.format(version=version) for kind, name in SOURCES.items()}
-
-
-def kinds_of(version):
-    """What a release that is already published was built from. A new one always has all of KINDS."""
-    return KINDS if numbers(version) > numbers(LAST_OF_LINUX) else tuple(CONTRACT)
 
 
 def built_by(kind, version):
@@ -225,7 +218,7 @@ def check_build(kind, folder, version, commit):
     return build
 
 
-def collect(folder, output, version, commit, kinds=KINDS):
+def collect(folder, output, version, commit):
     require_folder(folder)
     if links := [path for path in folder.rglob("*") if path.is_symlink()]:
         raise Problem(f"A link in place of a file or folder: {links[0]}")
@@ -235,11 +228,11 @@ def collect(folder, output, version, commit, kinds=KINDS):
         other = seen.setdefault(path.name.casefold(), path)
         if other != path:
             raise Problem(f"The same name twice: {other} and {path}")
-    wanted, found = {f"packages-{kind}" for kind in kinds}, {path.name for path in folder.iterdir()}
+    wanted, found = {f"packages-{kind}" for kind in KINDS}, {path.name for path in folder.iterdir()}
     if found != wanted:
         raise Problem(f"Builds: missing: {', '.join(sorted(wanted - found)) or 'none'}; "
                       f"unexpected: {', '.join(sorted(found - wanted)) or 'none'}")
-    builds = {kind: check_build(kind, folder / f"packages-{kind}", version, commit) for kind in kinds}
+    builds = {kind: check_build(kind, folder / f"packages-{kind}", version, commit) for kind in KINDS}
     if output.exists() and any(output.iterdir()):
         raise Problem(f"{output} is not empty")
     output.mkdir(parents=True, exist_ok=True)
@@ -250,25 +243,24 @@ def collect(folder, output, version, commit, kinds=KINDS):
     (output / BUILD_INFO).write_text(json.dumps({"version": version, "commit": commit, "builds": builds}, indent=2) + "\n")
     lines = [f"{sha256(path)}  {path.name}\n" for path in sorted(output.iterdir())]
     (output / sums_name(version)).write_text("".join(lines))
-    verify(output, version, commit, kinds)
+    verify(output, version, commit)
 
 
-def published(version, kinds=None):
+def published(version):
     """Everything in a release that its sums list."""
-    return RECORDS.union(*(built_by(kind, version) for kind in kinds or kinds_of(version)))
+    return RECORDS.union(*(built_by(kind, version) for kind in KINDS))
 
 
-def verify(folder, version, commit, kinds=KINDS):
+def verify(folder, version, commit):
     """Everything about the set that can be known without opening the packages."""
-    require_exactly(folder, {*published(version, kinds), sums_name(version)})
-    return check_metadata(folder, version, commit, kinds=kinds)
+    require_exactly(folder, {*published(version), sums_name(version)})
+    return check_metadata(folder, version, commit)
 
 
-def check_metadata(folder, version, commit, packages=None, kinds=None):
+def check_metadata(folder, version, commit, packages=None):
     """The sums and the records of a set, and that the files are the ones they are of: all of them or,
     for who did not get the sources nor every package, the ones in `packages`. Returns the sum of each file."""
-    kinds = kinds or kinds_of(version)
-    listed = published(version, kinds)
+    listed = published(version)
     sums = {}
     for line in read_text(folder / sums_name(version)).splitlines():
         if not (match := re.fullmatch(r"([0-9a-f]{64})  (\S+)", line)) or match[2] in sums:
@@ -286,7 +278,7 @@ def check_metadata(folder, version, commit, packages=None, kinds=None):
     info = read_json(folder / BUILD_INFO)
     check_types(BUILD_INFO, info, {"version": str, "commit": str, "builds": dict})
     check_source(BUILD_INFO, info, version, commit)
-    check_types(f"{BUILD_INFO}, builds", info["builds"], dict.fromkeys(kinds, dict))
+    check_types(f"{BUILD_INFO}, builds", info["builds"], dict.fromkeys(KINDS, dict))
     for kind, build in info["builds"].items():
         check_record(f"{BUILD_INFO}, {kind}", build, kind, version, commit)
         if build["files"] != {name: sums[name] for name in built_by(kind, version)}:

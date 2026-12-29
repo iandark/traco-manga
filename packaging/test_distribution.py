@@ -435,7 +435,7 @@ class Tarball(unittest.TestCase):
     def test_the_notices_are_installed(self):
         with tempfile.TemporaryDirectory() as folder:
             bundle, scratch = Path(folder) / "traco", Path(folder) / "scratch"
-            for name in ("bin/traco", "share/applications/io.github.iandark.Traco.desktop", "share/metainfo/io.github.iandark.Traco.metainfo.xml",
+            for name in ("bin/traco", "share/applications/dev.pages.traco_manga.Traco.desktop", "share/metainfo/dev.pages.traco_manga.Traco.metainfo.xml",
                          "share/doc/traco/copyright", "share/doc/traco/third-party.txt"):
                 Materials.put(bundle / name, name.encode())
             (bundle / "bin/traco").chmod(0o755)

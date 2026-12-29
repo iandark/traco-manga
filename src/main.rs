@@ -28,7 +28,7 @@ mod window;
 use adw::prelude::*;
 use gtk::{gdk, gio, glib};
 
-pub const APP_ID: &str = "io.github.iandark.Traco";
+pub const APP_ID: &str = "dev.pages.traco_manga.Traco";
 
 fn main() -> glib::ExitCode {
     // Decoded pages take tens of MB. With glibc's dynamic threshold, after the

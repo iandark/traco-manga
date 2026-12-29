@@ -5,7 +5,7 @@ base: core26
 grade: devel
 confinement: strict
 license: Apache-2.0
-icon: data/icons/hicolor/512x512/apps/io.github.iandark.Traco.png   # the Store shows it; at most 256 KB
+icon: data/icons/hicolor/512x512/apps/dev.pages.traco_manga.Traco.png   # the Store shows it; at most 256 KB
 adopt-info: traco
 platforms:
   amd64:
@@ -15,8 +15,8 @@ apps:
     command: usr/bin/traco
     command-chain: [bin/launch]
     extensions: [gnome]
-    desktop: usr/share/applications/io.github.iandark.Traco.desktop
-    common-id: io.github.iandark.Traco
+    desktop: usr/share/applications/dev.pages.traco_manga.Traco.desktop
+    common-id: dev.pages.traco_manga.Traco
     environment:
       JAVA_HOME: $SNAP/jre
       PATH: $SNAP/jre/bin:$SNAP/usr/bin:$SNAP/bin:$PATH
@@ -32,7 +32,7 @@ slots:
   dbus-traco:
     interface: dbus
     bus: session
-    name: io.github.iandark.Traco
+    name: dev.pages.traco_manga.Traco
 
 lint:
   ignore:
@@ -47,7 +47,7 @@ parts:
     source: .
     build-snaps: [rustup]
     build-packages: [build-essential, curl, libarchive-dev, pkg-config]
-    parse-info: [usr/share/metainfo/io.github.iandark.Traco.metainfo.xml]
+    parse-info: [usr/share/metainfo/dev.pages.traco_manga.Traco.metainfo.xml]
     override-build: |
       rustup default "$(sed -n 's/^  RUST_VERSION: "\(.*\)"/\1/p' .github/workflows/release.yml)"
       # The toolchain itself: through the snap's commands, output sent to a file is lost.
@@ -56,8 +56,8 @@ parts:
       install -Dm755 target/release/traco "$CRAFT_PART_INSTALL/usr/bin/traco"
       packaging/third-party-notices.sh target/licenses/third-party.txt
       share="$CRAFT_PART_INSTALL/usr/share"
-      install -Dm644 -t "$share/applications" data/io.github.iandark.Traco.desktop
-      install -Dm644 -t "$share/metainfo" data/io.github.iandark.Traco.metainfo.xml
+      install -Dm644 -t "$share/applications" data/dev.pages.traco_manga.Traco.desktop
+      install -Dm644 -t "$share/metainfo" data/dev.pages.traco_manga.Traco.metainfo.xml
       install -Dm644 -t "$share/doc/traco" CHANGELOG.md LICENSE NOTICE packaging/licenses/copyright target/licenses/third-party.txt
       cp -r --no-preserve=mode data/icons "$share/icons"
       install -Dm755 -t "$CRAFT_PART_INSTALL/bin" snap/local/launch

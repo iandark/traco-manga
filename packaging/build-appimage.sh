@@ -8,7 +8,7 @@ set -eu
 
 version="${1:?Usage: packaging/build-appimage.sh VERSION [OUTPUT_DIR]}"
 out="${2:-dist}"
-app_id="io.github.iandark.Traco"
+app_id="dev.pages.traco_manga.Traco"
 root="$(CDPATH='' cd -- "$(dirname "$0")/.." && pwd)"
 work="$root/target/appimage"
 prefix="$work/prefix"

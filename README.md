@@ -1,11 +1,14 @@
 <p align="center">
-  <img src="data/icons/hicolor/128x128/apps/io.github.iandark.Traco.png" width="128" height="128" alt="Traçô icon">
+  <img src="data/icons/hicolor/128x128/apps/dev.pages.traco_manga.Traco.png" width="128" height="128" alt="Traçô icon">
 </p>
 
 <h1 align="center">Traçô</h1>
 
 Native manga and comic reader for Linux (GTK4 + libadwaita, in Rust) and for
 macOS (SwiftUI + AppKit), with online sources through extensions. Website: <https://traco-manga.pages.dev>.
+
+**Read responsibly.** Using Traçô with works you don't own is expressly discouraged,
+unless the rights holders offer them for free. See [Responsible use](#responsible-use).
 
 The extensions are Android APKs and do not run in native code, so Traçô uses
 [Suwayomi-Server](https://github.com/Suwayomi/Suwayomi-Server) as its backend.
@@ -85,9 +88,9 @@ it, is in [`macos`](macos/README.md). The sections below are about Linux.
 To update, run `git pull && ./install.sh` in the source folder. To uninstall:
 
 ```sh
-rm -f ~/.local/bin/traco ~/.local/share/applications/io.github.iandark.Traco.desktop
-rm -f ~/.local/share/metainfo/io.github.iandark.Traco.metainfo.xml
-rm -f ~/.local/share/icons/hicolor/*/apps/io.github.iandark.Traco.png
+rm -f ~/.local/bin/traco ~/.local/share/applications/dev.pages.traco_manga.Traco.desktop
+rm -f ~/.local/share/metainfo/dev.pages.traco_manga.Traco.metainfo.xml
+rm -f ~/.local/share/icons/hicolor/*/apps/dev.pages.traco_manga.Traco.png
 rm -rf ~/.local/share/doc/traco
 ```
 
@@ -139,10 +142,10 @@ Flathub during installation:
 ```sh
 flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 flatpak install --user ./traco-v1.0.0-x86_64.flatpak
-flatpak run io.github.iandark.Traco
+flatpak run dev.pages.traco_manga.Traco
 ```
 
-To remove: `flatpak uninstall --user io.github.iandark.Traco`.
+To remove: `flatpak uninstall --user dev.pages.traco_manga.Traco`.
 
 ### Snap
 
@@ -189,7 +192,7 @@ not removed: Java reports the problem.
 | `~/.local/share/traco/data/server.log` | server output |
 | `~/.config/traco/config.json` | reader preferences |
 
-In the Flatpak, these folders are in `~/.var/app/io.github.iandark.Traco/`. In the Snap, the
+In the Flatpak, these folders are in `~/.var/app/dev.pages.traco_manga.Traco/`. In the Snap, the
 first three are in `~/snap/traco-manga/common/.local/share/traco/`, and the preferences in
 `~/snap/traco-manga/current/.config/`.
 
@@ -297,7 +300,7 @@ comic from disk in the reader, even with the server starting or down. You can
 also open files from the file manager ("Open with") or the command line, and then the
 server, with its Java, only starts when you leave the reader for the library:
 `traco file.cbz` (in the Flatpak,
-`flatpak run --file-forwarding io.github.iandark.Traco @@ file.cbz @@`).
+`flatpak run --file-forwarding dev.pages.traco_manga.Traco @@ file.cbz @@`).
 
 - **CBZ, CBR, CB7 and CBT** (and ZIP, RAR, 7z and TAR): read by libarchive, which
   detects the format from the contents (a `.cbr` that is really a ZIP opens
@@ -356,7 +359,7 @@ Before creating the tag, move the notes from the "Unreleased" section of
 `CHANGELOG.md` to a section with the new version: the app shows that text when
 clicking the version, in Settings → About, and a development build also shows
 what is under "Unreleased". Also add the version and its date to
-`data/io.github.iandark.Traco.metainfo.xml`, which software centers read; a test
+`data/dev.pages.traco_manga.Traco.metainfo.xml`, which software centers read; a test
 fails if it is missing.
 
 Each release is created by pushing a `vX.Y.Z` tag that matches the version in
@@ -399,6 +402,32 @@ messages. To keep the changelog concise and useful, use short PR titles aimed at
 people who use the app and apply one of the labels `enhancement`, `bug`,
 `documentation` or `maintenance`. Internal changes with no impact on users can
 get `skip-changelog`.
+
+## Responsible use
+
+**Using Traçô to read works you don't own is expressly discouraged.** Use it with copies you
+acquired lawfully, or with works whose authors or publishers allow them to be read for free.
+
+- **Independent authors.** The creator of Traçô encourages reading independent authors who offer
+  their work for free, such as [Pepper&Carrot](https://www.peppercarrot.com), by David Revoy. If you
+  enjoy a work, support its author: buy it, donate or recommend it.
+- **Against piracy.** Traçô and its creator do not support, encourage or endorse piracy. The app was
+  not made to get around payment, subscriptions or copy protection, and must not be used for that.
+- **No content included.** Traçô is only a reader. The project does not host, sell, index or
+  distribute works, and the app comes with no sources or extension repositories configured.
+- **Third-party extensions.** Extensions, repositories and websites belong to third parties and have
+  no ties to Traçô. Being compatible with them is not an endorsement. Before adding one, check that
+  it is authorized to offer the works.
+- **Free software values.** Traçô shares the ideas of free software: freedom to use, study, change and
+  share. Its code is open, under the Apache 2.0 license, and we encourage the use of free, quality
+  apps. Free software is not piracy: it exists because its authors allow it.
+- **Authors and publishers.** Traçô respects copyright. As the project stores no works, removal
+  requests should go to whoever hosts them. For anything about the app or its website,
+  [open an issue on GitHub](../../issues).
+
+Each person is responsible for how they use the app and for following the laws of their country.
+Works, names and trademarks mentioned belong to their owners, with no ties to Traçô. This notice is
+guidance and does not change the terms of the app's license.
 
 ## License
 

@@ -1,5 +1,5 @@
 {
-  "app-id": "io.github.iandark.Traco",
+  "app-id": "dev.pages.traco_manga.Traco",
   "runtime": "org.gnome.Platform",
   "runtime-version": "50",
   "sdk": "org.gnome.Sdk",
@@ -25,10 +25,10 @@
       "build-commands": [
         "PATH=\"$PWD/rust-toolchain/bin:$PATH\" cargo build --offline --release --locked",
         "install -Dm755 target/release/traco /app/bin/traco",
-        "install -Dm644 data/io.github.iandark.Traco.desktop /app/share/applications/io.github.iandark.Traco.desktop",
-        "install -Dm644 data/io.github.iandark.Traco.metainfo.xml /app/share/metainfo/io.github.iandark.Traco.metainfo.xml",
+        "install -Dm644 data/dev.pages.traco_manga.Traco.desktop /app/share/applications/dev.pages.traco_manga.Traco.desktop",
+        "install -Dm644 data/dev.pages.traco_manga.Traco.metainfo.xml /app/share/metainfo/dev.pages.traco_manga.Traco.metainfo.xml",
         "install -Dm644 -t /app/share/doc/traco CHANGELOG.md LICENSE NOTICE copyright third-party.txt",
-        "install -Dm644 data/icons/hicolor/512x512/apps/io.github.iandark.Traco.png /app/share/icons/hicolor/512x512/apps/io.github.iandark.Traco.png"
+        "install -Dm644 data/icons/hicolor/512x512/apps/dev.pages.traco_manga.Traco.png /app/share/icons/hicolor/512x512/apps/dev.pages.traco_manga.Traco.png"
       ],
       "sources": [
         {

@@ -144,7 +144,7 @@ server, its notes should warn about this.
   reader and open the app again.
 - **Snap Store**: the checker (`snap-review`) warns about
   `declaration-snap-v2:slots_connection:dbus-traco:dbus`. The slot allows the app to have the name
-  `io.github.iandark.Traco` on the session bus, and the Store requires a manual review of whoever
+  `dev.pages.traco_manga.Traco` on the session bus, and the Store requires a manual review of whoever
   asks for it. It does not affect the local installation. The warning is kept visible in the release tests.
 - The file manager hands over paths, not permissions: outside the home folder, the
   file only opens through the dialog or with `removable-media`. Hidden files do not open this way.
@@ -212,7 +212,7 @@ The manual validation (*Actions → Release → Run workflow*, on any branch) st
 it has: exactly the files of the contract, by GitHub's inventory, with the records checked against the commit of the tag
 itself. One file more or less fails, and the sources are not downloaded. Without a reference sum, nothing is
 installed. The same applies to the previous version, used in the upgrade test. (The rules also accept versions
-up to 0.1.3, from before this repository, with five formats and only `SHA256SUMS`; and the ones up to 1.0.0, without macOS.)
+up to 0.1.3, from before this repository, with five formats and only `SHA256SUMS`.)
 
 **How long files are kept.** `packages-linux`, `packages-flatpak`, `packages-snap` and `packages-macos`, 3 days; `release-files`, 14.
 
