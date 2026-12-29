@@ -45,7 +45,7 @@ confirm. Only do this with a file from the Releases of this repository.
 
 The first time that the library is opened, it downloads Suwayomi-Server (183 MB); local files need
 nothing else. To remove, delete the app; its data is in
-`~/Library/Containers/io.github.iandark.Traco`. What differs from Linux, and how to build
+`~/Library/Containers/dev.pages.traco-manga.Traco`. What differs from Linux, and how to build
 it, is in [`macos`](macos/README.md). The sections below are about Linux.
 
 ### From source
