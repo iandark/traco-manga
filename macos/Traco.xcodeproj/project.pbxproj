@@ -481,7 +481,7 @@
 				INFOPLIST_FILE = "Config/Traco-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Traçô";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.books";
-				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright 2026 The Traçô authors";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright 2026 Traçô";
 				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_IDENTIFIER)";
 			};
 			name = Debug;
@@ -494,7 +494,7 @@
 				INFOPLIST_FILE = "Config/Traco-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Traçô";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.books";
-				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright 2026 The Traçô authors";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright 2026 Traçô";
 				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_IDENTIFIER)";
 			};
 			name = Release;
