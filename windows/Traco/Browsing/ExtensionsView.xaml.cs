@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Traco.Look;
 using Traco.Server;
 
 namespace Traco.Browsing;
@@ -18,6 +19,10 @@ internal sealed partial class ExtensionsView : UserControl
         InitializeComponent();
         ExtensionList.ItemsSource = rows;
         FilterBox.Text = extensions.Search;
+        FilterBox.Changed += extensions.Find;
+        Layouts.Center(ExtensionList, 860);
+        // Over the list, with the same edges.
+        ExtensionList.SizeChanged += (_, _) => Tools.Margin = new(ExtensionList.Padding.Left, 12, ExtensionList.Padding.Right, 6);
     }
 
     public void Enter()
@@ -44,8 +49,7 @@ internal sealed partial class ExtensionsView : UserControl
     {
         var shown = extensions.Shown;
         rows.Update([.. Enum.GetValues<ExtensionGroup>().Where(shown.Contains).SelectMany(group =>
-            shown[group].Select(extension => (Row)new ExtensionRow(extension, extensions.IsBusy(extension)))
-                .Prepend(new TitleRow($"{Strings.Get($"Extensions{group}")} · {shown[group].Count()}")))]);
+            Row.Group($"{Strings.Get($"Extensions{group}")} · {shown[group].Count()}", [.. shown[group].Select(extension => new ExtensionRow(extension, extensions.IsBusy(extension)))]))]);
         if (extensions.Failure is { } failure) Status.ShowFailure(Strings.Get("CouldNotLoad"), Strings.Reason(failure), Load);
         else if (!extensions.IsLoaded) Status.ShowBusy();
         else if (rows.Count > 0) Status.Hide();
@@ -53,7 +57,6 @@ internal sealed partial class ExtensionsView : UserControl
         else Status.ShowMessage("\uE721", Strings.Get("NoExtensions"), Strings.Get("NoExtensionsHelp"));
     }
 
-    private void FilterWasChanged(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs e) => extensions.Find(sender.Text);
     private void RefreshWasClicked(object sender, RoutedEventArgs e) => Refresh();
     private void InstallWasClicked(object sender, RoutedEventArgs e) => Change(sender, ExtensionAction.Install);
     private void UpdateWasClicked(object sender, RoutedEventArgs e) => Change(sender, ExtensionAction.Update);
@@ -65,8 +68,7 @@ internal sealed partial class ExtensionsView : UserControl
             shell.Notice(Strings.Format($"Extension{action}Done", row.Name));
     }
 
-    private async void StoresWasClicked(object sender, RoutedEventArgs e) =>
-        await new StoresDialog(extensions) { XamlRoot = XamlRoot, RequestedTheme = ActualTheme }.ShowAsync();
+    private async void StoresWasClicked(object sender, RoutedEventArgs e) => await shell.Show(new StoresDialog(extensions));
 
     private void RowIsShown(ListViewBase sender, ContainerContentChangingEventArgs e)
     {

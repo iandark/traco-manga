@@ -19,6 +19,7 @@ public sealed partial class ListedChapterView : UserControl
         {
             if (value == field || value is null) return;
             field = value;
+            Root.Ends = value.Ends;
             (Cover.Path, TitleText.Text, SubtitleText.Text, Texts.Opacity) = (value.Cover, value.Title, value.Subtitle, value.Opacity);
             AutomationProperties.SetName(CoverButton, value.OpenManga);
             ToolTipService.SetToolTip(CoverButton, value.OpenManga);

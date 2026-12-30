@@ -1,7 +1,9 @@
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Traco.Browsing;
+using Traco.Look;
 using Traco.Server;
 using Windows.System;
 using DispatcherQueueTimer = Microsoft.UI.Dispatching.DispatcherQueueTimer;
@@ -9,35 +11,44 @@ using DispatcherQueueTimer = Microsoft.UI.Dispatching.DispatcherQueueTimer;
 namespace Traco;
 
 /// <summary>In the order in which they are listed.</summary>
-public enum Section { Library, Updates, History, Browse, Downloads, Files, Settings }
+public enum Section { Library, Updates, History, Browse, Downloads, Settings }
 
 /// <summary>Everything but the reader: the sections, each one with the screens that were opened over it.</summary>
 internal sealed partial class Shell : UserControl, IShell
 {
     private static readonly TimeSpan NoticeTime = TimeSpan.FromSeconds(5);
+    /// <summary>In a narrower window, the sections are only shown when asked for.</summary>
+    private const double SmallestWidth = 860;
 
     private readonly PreferencesFile preferences;
-    private readonly LocalServer server;
+    private readonly LibraryServer server;
     private readonly Sections sections;
     private readonly DispatcherQueueTimer noticeTimer;
     private readonly Dictionary<Section, Stack<UserControl>> screens = [];
+    private ContentDialog? dialog;
     /// <summary>The one that was told that it is on the screen.</summary>
     private UserControl? shown;
+    private bool isNarrow;
 
-    public Shell(Section section, PreferencesFile preferences, LocalServer server, Sections sections)
+    public Shell(Section section, PreferencesFile preferences, LibraryServer server, Sections sections)
     {
         (this.preferences, this.server, this.sections) = (preferences, server, sections);
         InitializeComponent();
         noticeTimer = DispatcherQueue.CreateTimer();
         (noticeTimer.Interval, noticeTimer.IsRepeating) = (NoticeTime, false);
-        noticeTimer.Tick += (_, _) => NoticeBar.IsOpen = false;
+        noticeTimer.Tick += (_, _) => NoticeBox.Visibility = Visibility.Collapsed;
         // The button of the mouse to go back, also over a list.
         Root.AddHandler(PointerPressedEvent, new PointerEventHandler((_, e) =>
         {
             if (e.GetCurrentPoint(null).Properties.IsXButton1Pressed) e.Handled = GoBack();
         }), handledEventsToo: true);
-        foreach (var other in Enum.GetValues<Section>()) AddShortcut(other);
-        Navigation.SelectedItem = ItemOf(section);
+        foreach (var other in Enum.GetValues<Section>())
+        {
+            ItemOf(other).Checked += (_, _) => Choose(other);
+            ItemOf(other).ChosenAgain += GoHome;
+            AddShortcut(other);
+        }
+        ItemOf(section).IsChecked = true;
     }
 
     public Section Section { get; private set; }
@@ -48,10 +59,12 @@ internal sealed partial class Shell : UserControl, IShell
     public event Action? FolderAsked;
     public event Action<string>? FileChosen;
     public event Action? AppearanceChanged;
+    /// <summary>With the address of a remote server, or none for the one of this computer.</summary>
+    public event Action<string?>? ServerChosen;
     public event Action<Manga, Chapter[], int>? ChapterAsked;
     public event Action<ListedChapter>? ListedChapterAsked;
 
-    private bool NeedsServer => Section is not (Section.Files or Section.Settings);
+    private bool NeedsServer => Section != Section.Settings;
 
     /// <summary>It is on the screen, and not a book: only now the server is needed.</summary>
     public void Enter()
@@ -77,16 +90,7 @@ internal sealed partial class Shell : UserControl, IShell
 
     // Sections
 
-    private NavigationViewItem ItemOf(Section section) => section switch
-    {
-        Section.Library => LibraryItem,
-        Section.Updates => UpdatesItem,
-        Section.History => HistoryItem,
-        Section.Browse => BrowseItem,
-        Section.Downloads => DownloadsItem,
-        Section.Files => FilesItem,
-        _ => SettingsItem,
-    };
+    private SideItem ItemOf(Section section) => (SideItem)Items.Children[(int)section];
 
     /// <summary>Alt and its number.</summary>
     private void AddShortcut(Section section)
@@ -94,30 +98,58 @@ internal sealed partial class Shell : UserControl, IShell
         var shortcut = new KeyboardAccelerator { Modifiers = VirtualKeyModifiers.Menu, Key = VirtualKey.Number1 + (int)section };
         shortcut.Invoked += (_, e) =>
         {
-            Navigation.SelectedItem = ItemOf(section);
+            ItemOf(section).IsChecked = true;
             e.Handled = true;
         };
         Root.KeyboardAccelerators.Add(shortcut);
     }
 
-    /// <summary>Comes before the section changes: when it is already the one, goes back to its first screen.</summary>
-    private void SectionWasInvoked(NavigationView sender, NavigationViewItemInvokedEventArgs e)
+    private void Choose(Section section)
     {
-        if (e.InvokedItemContainer != ItemOf(Section) || !screens.TryGetValue(Section, out var stack) || stack.Count == 1) return;
+        Section = section;
+        ShowSide(false);
+        if (IsLoaded) ShowSection();
+    }
+
+    /// <summary>To the first screen of the section.</summary>
+    private void GoHome()
+    {
+        ShowSide(false);
+        if (!screens.TryGetValue(Section, out var stack) || stack.Count == 1) return;
         while (stack.Count > 1) stack.Pop();
         ShowSection();
     }
 
-    private void SectionWasChosen(NavigationView sender, NavigationViewSelectionChangedEventArgs e)
+    private void SizeWasChanged(object sender, SizeChangedEventArgs e)
     {
-        Section = Enum.Parse<Section>((string)e.SelectedItemContainer.Tag);
-        if (IsLoaded) ShowSection();
+        if (e.NewSize.Width < SmallestWidth == isNarrow) return;
+        isNarrow = !isNarrow;
+        SideColumn.Width = new(isNarrow ? 0 : Side.Width);
+        ShowSide(false);
+        UpdateHeader();
+    }
+
+    /// <summary>In a wide window it is always there.</summary>
+    private void ShowSide(bool isOpen)
+    {
+        Shade.Visibility = isNarrow && isOpen ? Visibility.Visible : Visibility.Collapsed;
+        Side.Visibility = !isNarrow || isOpen ? Visibility.Visible : Visibility.Collapsed;
+        if (isNarrow && isOpen) ItemOf(Section).Focus(FocusState.Programmatic);
+    }
+
+    private void ShadeWasTapped(object sender, TappedRoutedEventArgs e) => ShowSide(false);
+
+    /// <summary>The first button of the screen: back or, in a narrow window, the sections.</summary>
+    private void UpdateHeader()
+    {
+        if (shown is not IScreen screen) return;
+        if (screens[Section].Count > 1) screen.Header.SetStart("\uE76B", Strings.Get("Back"), () => GoBack());
+        else if (isNarrow) screen.Header.SetStart("\uE700", Strings.Get("Sections"), () => ShowSide(Side.Visibility == Visibility.Collapsed));
+        else screen.Header.SetStart(null);
     }
 
     private void ShowSection()
     {
-        // These two show the preferences as they are now.
-        if (!NeedsServer) screens.Remove(Section);
         if (!screens.TryGetValue(Section, out var stack)) screens[Section] = stack = new([Create(Section)]);
         var screen = stack.Peek();
         if (screen != shown)
@@ -131,8 +163,9 @@ internal sealed partial class Shell : UserControl, IShell
             }
             (screen as IScreen)?.Enter();
         }
-        BackButton.IsEnabled = stack.Count > 1;
-        if (NeedsServer && server.State is ServerState.Stopped or ServerState.Failed) server.Start();
+        UpdateHeader();
+        // The settings are also where another server is chosen: they do not try again one that failed.
+        if (server.State == ServerState.Stopped || NeedsServer && server.State == ServerState.Failed) server.Start();
         else ShowServer();
     }
 
@@ -140,11 +173,16 @@ internal sealed partial class Shell : UserControl, IShell
     private void ShowServer()
     {
         var isWaiting = NeedsServer && server.State != ServerState.Ready;
-        Host.Visibility = isWaiting ? Visibility.Collapsed : Visibility.Visible;
+        ServerArea.Visibility = isWaiting ? Visibility.Visible : Visibility.Collapsed;
         if (!isWaiting)
         {
             Status.Hide();
             Reload();
+        }
+        else if (server.IsRemote)
+        {
+            if (server.State == ServerState.Failed) Status.ShowFailure(Strings.Get("CouldNotConnect"), Strings.Format("ServerAddressHelp", server.Name, Strings.Reason(server.Failure!)), server.Start);
+            else Status.ShowBusy(Strings.Get("ConnectingTo"), server.Name);
         }
         else if (server.State == ServerState.Failed)
             Status.ShowFailure(Strings.Get("CouldNotStartServer"), $"{Strings.Reason(server.Failure!)}\n{Strings.Format("ServerLog", server.Log)}", server.Start);
@@ -160,28 +198,14 @@ internal sealed partial class Shell : UserControl, IShell
         Section.History => new HistoryPage(sections.History, this),
         Section.Browse => new BrowsePage(sections, server.LocalMangaFolder, this),
         Section.Downloads => new DownloadsPage(sections.Downloads, this),
-        Section.Files => CreateFiles(),
         _ => CreateSettings(),
     };
 
-    private StartPage CreateFiles()
-    {
-        var page = new StartPage(preferences.Values.Recent);
-        page.FileAsked += () => FileAsked?.Invoke();
-        page.FolderAsked += () => FolderAsked?.Invoke();
-        page.Chosen += path => FileChosen?.Invoke(path);
-        page.Cleared += () =>
-        {
-            preferences.Values.Recent.Clear();
-            preferences.Save();
-        };
-        return page;
-    }
-
     private SettingsPage CreateSettings()
     {
-        var page = new SettingsPage(preferences.Values);
-        page.Changed += () =>
+        var page = new SettingsPage(preferences.Values, server, sections, this);
+        page.ServerChosen += address => ServerChosen?.Invoke(address);
+        page.AppearanceChanged += () =>
         {
             preferences.Save();
             AppearanceChanged?.Invoke();
@@ -191,11 +215,58 @@ internal sealed partial class Shell : UserControl, IShell
 
     // What the screens ask
 
+    public IReadOnlyList<string> Recent => preferences.Values.Recent;
+    public void OpenFile() => FileAsked?.Invoke();
+    public void OpenFolder() => FolderAsked?.Invoke();
+    public void Open(string path) => FileChosen?.Invoke(path);
+
+    public void ClearRecent()
+    {
+        preferences.Values.Recent.Clear();
+        preferences.Save();
+    }
+
     public void OpenManga(int id, string title) => Open(new DetailsPage(sections.Manga(id, title), this));
-    public void OpenSource(Source source, string search = "") => Open(new SourcePage(sections.Source(source, search), this));
-    public void OpenSearch(string text, Source[] sources) => Open(new SearchPage(sections.Search(text, sources), this));
+    public void OpenSource(Source source, string search = "") => Open(new SourcePage(sections.Source(source, search), sections.Marks, this));
+    public void OpenSearch(string text, Source[] sources) => Open(new SearchPage(sections.Search(text, sources), sections.Marks, this));
+
+    public async void AddToLibrary(MangaCard card)
+    {
+        if (server.Api is not { } api) return;
+        var isAdded = await Try(() => api.SetInLibrary(card.Id, true));
+        // Also when it failed: its button waits for the answer.
+        sections.Marks.Set(card.Id, isAdded);
+        if (isAdded) Notice(Strings.Format("NamedAddedToLibrary", card.Title));
+    }
+
     public void Read(Manga manga, Chapter[] chapters, int index) => ChapterAsked?.Invoke(manga, chapters, index);
     public void Read(ListedChapter chapter) => ListedChapterAsked?.Invoke(chapter);
+
+    public async void ManageCategories()
+    {
+        await Show(new CategoriesDialog(sections.Categories()));
+        Reload();
+    }
+
+    public async void ChooseCategories(int manga, bool onlyIfAny)
+    {
+        var categories = sections.Categories(manga);
+        // If they cannot be read now, there is nothing to ask either.
+        if (onlyIfAny && (await categories.Load() is not null || categories.Categories.Length == 0)) return;
+        // The choices stay while the categories are changed.
+        while (await Show(new ChooseCategoriesDialog(categories)) == ContentDialogResult.Secondary) await Show(new CategoriesDialog(categories));
+    }
+
+    public async void Track(int manga, string title) => await Show(new TrackingDialog(sections.Tracking(manga), title));
+
+    public async Task<ContentDialogResult> Show(ContentDialog dialog)
+    {
+        if (this.dialog is not null || XamlRoot is null) return ContentDialogResult.None;
+        this.dialog = dialog;
+        (dialog.XamlRoot, dialog.RequestedTheme) = (XamlRoot, ActualTheme);
+        try { return await dialog.ShowAsync(); }
+        finally { this.dialog = null; }
+    }
 
     /// <summary>Over the section that is on the screen.</summary>
     private void Open(UserControl screen)
@@ -226,14 +297,17 @@ internal sealed partial class Shell : UserControl, IShell
         }
     }
 
-    private void Tell(Exception failure) => Notice(Strings.Format("ErrorWith", Strings.Reason(failure)), InfoBarSeverity.Warning);
+    private void Tell(Exception failure) => Notice(Strings.Format("ErrorWith", Strings.Reason(failure)));
 
-    public void Notice(string text, InfoBarSeverity severity = InfoBarSeverity.Informational)
+    public void Notice(string text)
     {
-        (NoticeBar.Message, NoticeBar.Severity, NoticeBar.IsOpen) = (text, severity, true);
+        (NoticeText.Text, NoticeBox.Visibility) = (text, Visibility.Visible);
         noticeTimer.Stop();
         noticeTimer.Start();
+        FrameworkElementAutomationPeer.FromElement(NoticeText)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
     }
+
+    private void NoticeWasClosed(object sender, RoutedEventArgs e) => NoticeBox.Visibility = Visibility.Collapsed;
 
     // Shortcuts
 
@@ -245,8 +319,11 @@ internal sealed partial class Shell : UserControl, IShell
         return true;
     }
 
-    private void BackWasClicked(object sender, RoutedEventArgs e) => GoBack();
-    private void BackWasPressed(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs e) => e.Handled = GoBack();
+    private void BackWasPressed(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs e) 
+    {
+        e.Handled = true;
+        if (Shade.Visibility == Visibility.Visible) ShowSide(false); else e.Handled = GoBack();
+    }
 
     private void RefreshWasPressed(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs e)
     {
@@ -260,7 +337,7 @@ internal sealed partial class Shell : UserControl, IShell
     {
         e.Handled = true;
         if (server.State != ServerState.Ready || (shown as IScreen)?.FocusSearch() == true) return;
-        Navigation.SelectedItem = LibraryItem;
+        ItemOf(Section.Library).IsChecked = true;
         while (screens[Section.Library].Count > 1) GoBack();
         // Once it is on the screen.
         DispatcherQueue.TryEnqueue(() => (shown as IScreen)?.FocusSearch());

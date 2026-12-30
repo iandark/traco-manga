@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json.Nodes;
+using Traco.Browsing;
 using Traco.Server;
 
 namespace Traco.Tests;
@@ -245,7 +247,7 @@ public sealed class ServerTests : IDisposable
         var files = new ServerFiles(Path.Combine(folder, "Traçô 漢字"));
         Directory.CreateDirectory(files.Folder);
         File.Copy(jar, files.Jar);
-        var local = new LocalServer(files, java);
+        var local = new LibraryServer(files, java);
         for (var run = 0; run < 2; run++)
         {
             local.Start();
@@ -268,6 +270,81 @@ public sealed class ServerTests : IDisposable
         Assert.AreEqual(ServerState.Stopping, local.State);
     }
 
+    /// <summary>What only Suwayomi can tell: that it takes each question of the settings, categories, backups and trackers.</summary>
+    [STATestMethod(UseSTASynchronizationContext = true)]
+    [DoNotParallelize]
+    public async Task TheRealServerTakesTheSettings()
+    {
+        // MSTest never ends a test like this one that stops before its first await.
+        await Task.Yield();
+        var (java, jar) = RealServer();
+        var files = new ServerFiles(folder);
+        File.Copy(jar, files.Jar);
+        var pages = Directory.CreateDirectory(Path.Combine(folder, "data", "local", "Aurora", "Capítulo 1"));
+        await File.WriteAllBytesAsync(Path.Combine(pages.FullName, "1.png"), Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="), Cancellation);
+        var local = new LibraryServer(files, java);
+        local.Start();
+        await Until(() => local.State is ServerState.Ready or ServerState.Failed);
+        Assert.AreEqual(ServerState.Ready, local.State, local.Failure?.ToString());
+        // Its files can only be deleted after it ends.
+        try { await TakeTheSettings(local.Api!); }
+        finally { await local.Stop(); }
+    }
+
+    private async Task TakeTheSettings(Api server)
+    {
+        var settings = new SettingsModel(() => server);
+        Assert.IsNull(await settings.Load());
+        Assert.StartsWith("v", settings.Version);
+        settings.SaveFailed += e => Assert.Fail(e.ToString());
+        foreach (var (name, value) in new Dictionary<string, JsonNode>
+        {
+            ["excludeUnreadChapters"] = false, ["excludeNotStarted"] = false, ["excludeCompleted"] = false, ["globalUpdateInterval"] = 24.0,
+            ["updateMangas"] = true, ["autoDownloadNewChapters"] = true, ["downloadAsCbz"] = true,
+        }) Assert.IsNull(await settings.Change(name, value));
+        Assert.AreEqual(new ServerSettings(false, false, false, 24, true, true, true), settings.Values);
+        // Not once a day while the test runs, and never.
+        Assert.IsNull(await settings.Change("globalUpdateInterval", 0.0));
+
+        var manga = (await server.Browse("0", SourceList.Popular, "", 1)).Mangas.Single().Id;
+        await server.SetInLibrary(manga, true);
+        var categories = new CategoriesModel(() => server, manga);
+        foreach (var name in (string[])["Lendo", "Relidos", "Pausados"]) await categories.Create(name);
+        await categories.Move(categories.Categories[2], -1);
+        await categories.Rename(categories.Categories[0], "Ação");
+        await categories.Delete(categories.Categories[2]);
+        Assert.AreEqual("Ação, Pausados", string.Join(", ", categories.Categories.Select(category => category.Name)));
+        categories.Chosen.Add(categories.Categories[1].Id);
+        Assert.IsTrue(await categories.SaveChosen());
+        CollectionAssert.AreEqual(new[] { categories.Categories[1].Id }, await server.CategoriesOf(manga));
+
+        var backup = new MemoryStream();
+        Assert.IsGreaterThan(0, await server.CreateBackup(backup));
+        await categories.Delete(categories.Categories[1]);
+        Assert.IsEmpty((await server.CheckBackup("a.tachibk", backup.ToArray())).MissingTrackers);
+        var restore = new RestoreModel(() => server);
+        await restore.Restore("a.tachibk", backup.ToArray());
+        Assert.IsNull(await categories.Load());
+        Assert.AreEqual("Ação, Pausados", string.Join(", ", categories.Categories.Select(category => category.Name)));
+        Assert.HasCount(1, (await server.Library()).Mangas);
+        // Another file is refused, or fails when it is read.
+        await Assert.ThrowsAsync<ServerException>(() => new RestoreModel(() => server).Restore("b.tachibk", [1, 2, 3]));
+        Assert.AreEqual(PreviousRestore.None, await restore.Previous());
+
+        Assert.IsNotEmpty(await server.Trackers());
+        Assert.IsEmpty(await server.TrackRecords(manga));
+        await server.TrackProgress(manga);
+        // With a tracker that does not exist, nothing leaves this computer: only the question itself is checked.
+        foreach (var ask in (Func<Task>[])[() => server.LogIn(9999, "http://127.0.0.1/?code=1"), () => server.LogIn(9999, "a", "b"), () => server.LogOut(9999),
+            () => server.SearchTracker(9999, "a"), () => server.Link(manga, 9999, "1"), () => server.Unlink(9999), () => server.ChangeRecord(9999, 1, "1", 2.5)])
+        {
+            var failure = await Assert.ThrowsAsync<ServerException>(ask);
+            Assert.AreEqual(ServerError.Message, failure.Error, failure.ToString());
+            Assert.DoesNotContain("Validation", failure.Message);
+            Assert.DoesNotContain("Syntax", failure.Message);
+        }
+    }
+
     [STATestMethod(UseSTASynchronizationContext = true)]
     [DoNotParallelize]
     public async Task TheRealServerEndsWhileStarting()
@@ -277,7 +354,7 @@ public sealed class ServerTests : IDisposable
         var (java, jar) = RealServer();
         var files = new ServerFiles(folder);
         File.Copy(jar, files.Jar);
-        var local = new LocalServer(files, java);
+        var local = new LibraryServer(files, java);
         local.Start();
         await Task.Delay(700, Cancellation);
         await local.Stop();

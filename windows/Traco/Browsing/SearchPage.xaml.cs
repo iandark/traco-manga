@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Traco.Look;
 using Traco.Server;
 
 namespace Traco.Browsing;
@@ -10,16 +11,17 @@ namespace Traco.Browsing;
 internal sealed partial class SearchPage : UserControl, IScreen
 {
     private readonly SearchModel search;
+    private readonly LibraryMarks marks;
     private readonly IShell shell;
     private readonly ObservableCollection<SearchRow> rows = [];
     private readonly bool isReady;
 
-    public SearchPage(SearchModel search, IShell shell)
+    public SearchPage(SearchModel search, LibraryMarks marks, IShell shell)
     {
-        (this.search, this.shell) = (search, shell);
+        (this.search, this.marks, this.shell) = (search, marks, shell);
         InitializeComponent();
-        TitleText.Text = $"“{search.Text}”";
-        AutomationProperties.SetName(GroupList, TitleText.Text);
+        Bar.Title = $"“{search.Text}”";
+        AutomationProperties.SetName(GroupList, Bar.Title);
         AdultSwitch.IsOn = search.ShowsAdult;
         foreach (var order in Enum.GetValues<SearchOrder>()) OrderBox.Items.Add(Strings.Get($"Order{order}"));
         OrderBox.SelectedIndex = 0;
@@ -27,8 +29,11 @@ internal sealed partial class SearchPage : UserControl, IScreen
         isReady = true;
     }
 
+    public HeaderBar Header => Bar;
+
     public void Enter()
     {
+        marks.Changed += Update;
         search.Changed += Update;
         Update();
     }
@@ -36,6 +41,7 @@ internal sealed partial class SearchPage : UserControl, IScreen
     public void Leave()
     {
         search.Changed -= Update;
+        marks.Changed -= Update;
         search.Pause();
     }
 
@@ -62,7 +68,7 @@ internal sealed partial class SearchPage : UserControl, IScreen
         if (group.Counts.Unchecked > 0) parts.Add(Strings.Format("AwaitingCheck", group.Counts.Unchecked));
         if (group.Counts.Unanswered > 0) parts.Add(Strings.Format("Unanswered", group.Counts.Unanswered));
         return new(group.Source, Strings.Name(group.Source), string.Join(" · ", parts), [.. group.Shown.Select(manga =>
-            new MangaCard(manga.Id, manga.Title, manga.Cover, "", Caption: search.ChaptersOf(manga) is { } count ? Strings.Count("Chapters", count) : ""))]);
+            new MangaCard(manga.Id, manga.Title, manga.Cover, "", InLibrary: marks.Has(manga), Caption: search.ChaptersOf(manga) is { } count ? Strings.Count("Chapters", count) : ""))]);
     }
 
     private string Summary(bool isSearching)
@@ -81,6 +87,10 @@ internal sealed partial class SearchPage : UserControl, IScreen
         if (isReady) search.Choose(AdultSwitch.IsOn, ChaptersSwitch.IsOn, (SearchOrder)OrderBox.SelectedIndex);
     }
 
+    private void OptionsWereClicked(object sender, RoutedEventArgs e) => Split.IsPaneOpen = OptionsButton.IsChecked == true;
+    private void PaneWasClosed(SplitView sender, object e) => OptionsButton.IsChecked = false;
+    private void SizeWasChanged(object sender, SizeChangedEventArgs e) => Layouts.Fit(Split, e.NewSize.Width);
+    private void AddWasAsked(MangaCard card) => shell.AddToLibrary(card);
     private void MangaWasAsked(MangaCard card) => shell.OpenManga(card.Id, card.Title);
     private void SourceWasAsked(Source source) => shell.OpenSource(source, search.Text);
 

@@ -3,17 +3,18 @@ namespace Traco.Server;
 public enum ServerState { Stopped, Downloading, Starting, Ready, Stopping, Failed }
 
 /// <summary>
-/// The server that the library comes from. It starts on the first screen that needs it, never for a local file. It belongs to
-/// the thread of the window.
+/// The server that the library comes from: the one of this app or, if there is a remote one, that one. It starts on the first
+/// screen that needs it, never for a local file. It belongs to the thread of the window.
 /// </summary>
 /// <param name="java">java.exe.</param>
-public sealed class LocalServer(ServerFiles files, string java)
+public sealed class LibraryServer(ServerFiles files, string java, RemoteServer? remote = null)
 {
     private static readonly TimeSpan StartLimit = TimeSpan.FromSeconds(120), SaveLimit = TimeSpan.FromSeconds(5), HoldLimit = TimeSpan.FromSeconds(20);
     private const int StartAttempts = 3;
 
     /// <summary>In what is remembered of its manga: their numbers are other ones in each server.</summary>
-    public const string Name = "local";
+    public string Name => remote?.Address ?? "local";
+    public bool IsRemote => remote is not null;
 
     private CancellationTokenSource? starting;
     private Task start = Task.CompletedTask;
@@ -30,6 +31,8 @@ public sealed class LocalServer(ServerFiles files, string java)
     public ProgressQueue? Progress { get; private set; }
     public Api? Api => State == ServerState.Ready ? Progress!.Api : null;
     public string Log => files.Log;
+    /// <summary>Where it keeps everything, if it is the one of this app.</summary>
+    public string Folder => files.Folder;
     /// <summary>Its source of the manga of the computer.</summary>
     public string LocalMangaFolder => Path.Combine(files.Data, "local");
 
@@ -48,6 +51,16 @@ public sealed class LocalServer(ServerFiles files, string java)
         Set(ServerState.Starting);
         try
         {
+            if (remote is not null)
+            {
+                var login = await Task.Run(remote.Login, cancellation);
+                // The file of the preferences may have been changed by hand.
+                var api = new Api(RemoteServer.Check(remote.Address, RemoteServer.AllowsHttp), login.UserName, login.Password);
+                await api.Greet(cancellation);
+                cancellation.ThrowIfCancellationRequested();
+                Use(api);
+                return;
+            }
             hold ??= await files.Take(HoldLimit, cancellation);
             if (!files.HasJar)
             {
@@ -57,13 +70,18 @@ public sealed class LocalServer(ServerFiles files, string java)
                 Set(ServerState.Starting);
             }
             var run = await StartProcess(cancellation);
-            if (Progress is null) Progress = new(run.Api); else Progress.Api = run.Api;
-            Set(ServerState.Ready);
+            Use(run.Api);
             Watch(run);
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
         // Whatever it is, the screen that needs the server shows it.
         catch (Exception e) { Fail(e); }
+    }
+
+    private void Use(Api api)
+    {
+        if (Progress is null) Progress = new(api); else Progress.Api = api;
+        Set(ServerState.Ready);
     }
 
     private void Advance(double fraction)
@@ -123,7 +141,7 @@ public sealed class LocalServer(ServerFiles files, string java)
     }
 
     /// <summary>Whether there is something to do before the app ends.</summary>
-    public bool HasWork => process is not null || State is ServerState.Starting or ServerState.Downloading;
+    public bool HasWork => process is not null || IsRemote && State == ServerState.Ready || State is ServerState.Starting or ServerState.Downloading;
 
     private void Fail(Exception failure)
     {

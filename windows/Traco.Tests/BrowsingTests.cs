@@ -137,7 +137,7 @@ public sealed class BrowsingTests : IDisposable
             {"data":{"chapters":{"nodes":[{{{Node(1, true)}}},{{{Node(2, false)}}},{{{Node(3, false)}}}] },
             "manga":{"id":7,"title":"T","author":null,"artist":null,"description":null,"genre":[],"status":"ONGOING","realUrl":"javascript:x","inLibrary":true,"thumbnailUrl":null,"source":null} } }
             """);
-        var details = new DetailsModel(7, "?", () => progress);
+        var details = new DetailsModel(7, "?", () => progress, new());
         Assert.IsNull(await details.Load());
         Assert.AreEqual(("T", 1, null), (details.Title, details.Next, details.Manga!.WebPage));
         Assert.AreEqual("3 2 1", string.Join(' ', details.Shown.Select(chapter => chapter.Id)));

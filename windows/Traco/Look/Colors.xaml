@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Painted again by Themes.cs, except in high contrast. Not in Look.xaml: its styles would always take these. -->
+<ResourceDictionary
+  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <ResourceDictionary.ThemeDictionaries>
+    <ResourceDictionary x:Key="Default">
+      <SolidColorBrush x:Key="AccentSoftBrush" Color="#383584E4" />
+      <SolidColorBrush x:Key="CardHoverBrush" Color="#FF3E3E41" />
+      <SolidColorBrush x:Key="CardDividerBrush" Color="#FF222226" />
+      <SolidColorBrush x:Key="InfoBackgroundBrush" Color="#06FFFFFF" />
+    </ResourceDictionary>
+    <ResourceDictionary x:Key="Light">
+      <SolidColorBrush x:Key="AccentSoftBrush" Color="#383584E4" />
+      <SolidColorBrush x:Key="CardHoverBrush" Color="#FFF5F5F5" />
+      <SolidColorBrush x:Key="CardDividerBrush" Color="#12000006" />
+      <SolidColorBrush x:Key="InfoBackgroundBrush" Color="#06000006" />
+    </ResourceDictionary>
+    <ResourceDictionary x:Key="HighContrast">
+      <SolidColorBrush x:Key="AccentSoftBrush" Color="{ThemeResource SystemColorButtonFaceColor}" />
+      <SolidColorBrush x:Key="CardHoverBrush" Color="{ThemeResource SystemColorButtonFaceColor}" />
+      <SolidColorBrush x:Key="CardDividerBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+      <SolidColorBrush x:Key="InfoBackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
+    </ResourceDictionary>
+  </ResourceDictionary.ThemeDictionaries>
+</ResourceDictionary>

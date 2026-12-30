@@ -4,12 +4,14 @@ using System.Globalization;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Traco.Look;
 using Traco.Server;
 
 namespace Traco.Browsing;
 
 /// <summary>A manga in the grid.</summary>
-public sealed partial record MangaCard(int Id, string Title, string Cover, string Source, int Unread = 0, int Downloads = 0, string Caption = "")
+/// <param name="InLibrary">Only told in what a source has.</param>
+public sealed partial record MangaCard(int Id, string Title, string Cover, string Source, int Unread = 0, int Downloads = 0, string Caption = "", bool? InLibrary = null)
 {
     public static MangaCard Of(LibraryManga manga) =>
         new(manga.Id, manga.Title, manga.Cover, manga.Source?.DisplayName ?? "", manga.UnreadCount, manga.DownloadCount);
@@ -25,19 +27,31 @@ public sealed partial record MangaCard(int Id, string Title, string Cover, strin
 public sealed partial record ChapterRow(Chapter Chapter)
 {
     public string Name => Chapter.Name;
-    public double Opacity => Chapter.IsRead ? 0.5 : 1;
+    public double Opacity => Chapter.IsRead ? 0.45 : 1;
     public string Subtitle => string.Join(" · ", ((string?[])[
         Chapter.Uploaded is { } date ? Strings.Day(date) : null, Chapter.Scanlator,
         !Chapter.IsRead && Chapter.LastPageRead > 0 ? Strings.Format("PageNumber", Chapter.LastPageRead + 1) : null]).Where(text => !string.IsNullOrWhiteSpace(text)));
     public bool HasSubtitle => Subtitle.Length > 0;
     public bool IsBookmarked => Chapter.IsBookmarked;
     public bool IsDownloaded => Chapter.IsDownloaded;
-    public string ReadGlyph => Chapter.IsRead ? "\uE73E" : "\uECCA";
+    /// <summary>Of the button to mark it, which only the read ones always show.</summary>
+    public double MarkOpacity => Chapter.IsRead ? 1 : 0;
+    public Style MarkStyle => (Style)Application.Current.Resources[Chapter.IsRead ? "ReadMark" : "UnreadMark"];
     public string ReadHelp => Strings.Get(Chapter.IsRead ? "MarkUnread" : "MarkRead");
 }
 
 /// <summary>In a list with titles between its rows.</summary>
-public abstract record Row;
+public abstract record Row
+{
+    /// <summary>Where it is in its group.</summary>
+    public RowEnds Ends { get; init; }
+
+    public static RowEnds EndsAt(int index, int count) => (index == 0 ? RowEnds.First : 0) | (index == count - 1 ? RowEnds.Last : 0);
+
+    /// <summary>The title of a group and its rows.</summary>
+    public static IEnumerable<Row> Group(string title, IReadOnlyCollection<Row> rows) =>
+        rows.Select((row, index) => row with { Ends = EndsAt(index, rows.Count) }).Prepend(new TitleRow(title));
+}
 
 public sealed partial record TitleRow(string Title) : Row;
 
@@ -54,16 +68,13 @@ public sealed partial record ListedRow(ListedChapter Chapter, string Subtitle, s
     /// <summary>By day, the newest first, as they come.</summary>
     public static Row[] ByDay(IEnumerable<ListedChapter> chapters, Func<ListedChapter, DateTimeOffset?> time, Func<ListedChapter, string, ListedRow> create)
     {
-        List<Row> rows = [];
-        DateTime? day = null;
+        List<(DateTime Moment, Row Row)> rows = [];
         foreach (var chapter in chapters)
         {
             if (time(chapter)?.LocalDateTime is not { } moment) continue;
-            if (moment.Date != day) rows.Add(new TitleRow(Strings.Day(moment)));
-            day = moment.Date;
-            rows.Add(create(chapter, $"{chapter.Name} · {moment.ToString("t", CultureInfo.CurrentCulture)}"));
+            rows.Add((moment, create(chapter, $"{chapter.Name} · {moment.ToString("t", CultureInfo.CurrentCulture)}")));
         }
-        return [.. rows];
+        return [.. rows.GroupBy(row => row.Moment.Date).SelectMany(day => Group(Strings.Day(day.First().Moment), [.. day.Select(row => row.Row)]))];
     }
 }
 
@@ -106,7 +117,9 @@ public sealed partial class DownloadRow(Download download) : INotifyPropertyChan
     public string State { get; private set; } = "";
     public bool HasFailed { get; private set; }
 
-    public void Update(Download download, bool isRunning)
+    public RowEnds Ends { get; private set; }
+
+    public void Update(Download download, bool isRunning, RowEnds ends)
     {
         var state = download.State switch
         {
@@ -116,8 +129,8 @@ public sealed partial class DownloadRow(Download download) : INotifyPropertyChan
             _ => download.Tries > 0 ? Strings.Format("FailedAttempts", download.Tries) : Strings.Get("Failed"),
         };
         var (progress, hasFailed) = (Math.Clamp(download.Progress, 0, 1), download.State == DownloadState.Error);
-        if ((progress, state, hasFailed) == (Progress, State, HasFailed)) return;
-        (Progress, State, HasFailed) = (progress, state, hasFailed);
+        if ((progress, state, hasFailed, ends) == (Progress, State, HasFailed, Ends)) return;
+        (Progress, State, HasFailed, Ends) = (progress, state, hasFailed, ends);
         // All of them.
         PropertyChanged?.Invoke(this, new(null));
     }

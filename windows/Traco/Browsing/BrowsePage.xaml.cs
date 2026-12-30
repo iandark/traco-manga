@@ -1,6 +1,8 @@
 using System.Collections.ObjectModel;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Traco.Look;
 
 namespace Traco.Browsing;
 
@@ -21,10 +23,14 @@ internal sealed partial class BrowsePage : UserControl, IScreen
     {
         (sources, extensions, filter, this.localFolder, this.shell) = (sections.Sources, sections.Extensions, sections.Filter, localFolder, shell);
         InitializeComponent();
+        SearchBox.Submitted += SearchWasAsked;
+        Layouts.Center(SourceList, 860);
         SourceList.ItemsSource = rows;
     }
 
-    private bool ShowsExtensions => Tabs.SelectedItem == ExtensionsTab;
+    private bool ShowsExtensions => ExtensionsTab.IsChecked == true;
+
+    public HeaderBar Header => Bar;
 
     public void Enter()
     {
@@ -52,7 +58,7 @@ internal sealed partial class BrowsePage : UserControl, IScreen
         if (ShowsExtensions) extensionsView!.Refresh(); else Load();
     }
 
-    public bool FocusSearch() => SearchBox.Focus(FocusState.Keyboard);
+    public bool FocusSearch() => SearchBox.FocusText();
 
     private void Update()
     {
@@ -61,9 +67,8 @@ internal sealed partial class BrowsePage : UserControl, IScreen
         foreach (var group in sources.Shown.GroupBy(source => source.Lang).OrderBy(group => !group.First().IsLocal)
             .ThenBy(group => Strings.Language(group.Key), StringComparer.CurrentCultureIgnoreCase))
         {
-            wanted.Add(new TitleRow(Strings.Language(group.Key)));
-            wanted.AddRange(group.Select(source => new SourceRow(source, Strings.Name(source),
-                source.IsLocal ? Strings.Format("FilesIn", localFolder) : source.SupportsLatest ? Strings.Get("PopularAndLatest") : "")));
+            wanted.AddRange(Row.Group(Strings.Language(group.Key), [.. group.Select(source => new SourceRow(source, Strings.Name(source),
+                source.IsLocal ? Strings.Format("FilesIn", localFolder) : source.SupportsLatest ? Strings.Get("PopularAndLatest") : ""))]));
         }
         rows.Update(wanted);
         if (sources.Failure is { } failure) Status.ShowFailure(Strings.Get("CouldNotLoad"), Strings.Reason(failure), Load);
@@ -72,7 +77,7 @@ internal sealed partial class BrowsePage : UserControl, IScreen
         else Status.Hide();
     }
 
-    private void TabWasChosen(SelectorBar sender, SelectorBarSelectionChangedEventArgs e)
+    private void TabWasChosen(object sender, RoutedEventArgs e)
     {
         if (ExtensionArea is null) return;
         (SourceArea.Visibility, ExtensionArea.Visibility) = ShowsExtensions ? (Visibility.Collapsed, Visibility.Visible) : (Visibility.Visible, Visibility.Collapsed);
@@ -88,9 +93,8 @@ internal sealed partial class BrowsePage : UserControl, IScreen
         extensionsView.Load();
     }
 
-    private void SearchWasAsked(AutoSuggestBox sender, AutoSuggestBoxQuerySubmittedEventArgs e)
+    private void SearchWasAsked(string text)
     {
-        var text = e.QueryText.Trim();
         if (text.Length == 0 || !sources.IsLoaded) return;
         if (sources.Shown is { Length: > 0 } asked) shell.OpenSearch(text, asked);
         else shell.Notice(Strings.Get("NoSources"));
@@ -101,17 +105,28 @@ internal sealed partial class BrowsePage : UserControl, IScreen
         if (e.ClickedItem is SourceRow row) shell.OpenSource(row.Source);
     }
 
-    private void FilterIsOpening(object? sender, object e)
+    private void FilterWasClicked(object sender, RoutedEventArgs e)
+    {
+        if (FilterButton.IsChecked == true) FillFilter();
+        Split.IsPaneOpen = FilterButton.IsChecked == true;
+    }
+
+    private void PaneWasClosed(SplitView sender, object e) => FilterButton.IsChecked = false;
+    private void SizeWasChanged(object sender, SizeChangedEventArgs e) => Layouts.Fit(Split, e.NewSize.Width);
+
+    private void FillFilter()
     {
         isUpdating = true;
         AdultSwitch.IsOn = filter.ShowsAdult;
-        LanguageList.Children.Clear();
+        LanguageGroup.Rows.Clear();
         foreach (var language in filter.Choices(sources.Languages.Concat(extensions.Languages)))
         {
-            var box = new CheckBox { Content = Strings.Language(language), IsChecked = filter.Languages.Contains(language) };
+            var box = new CheckBox { MinWidth = 0, IsChecked = filter.Languages.Contains(language) };
+            AutomationProperties.SetName(box, Strings.Language(language));
             box.Click += (_, _) => filter.Show(language, box.IsChecked == true);
-            LanguageList.Children.Add(box);
+            LanguageGroup.Rows.Add(new PreferenceRow { Title = Strings.Language(language), Prefix = box });
         }
+        LanguageGroup.Update();
         isUpdating = false;
     }
 

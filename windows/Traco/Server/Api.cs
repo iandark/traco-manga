@@ -14,6 +14,7 @@ public sealed partial class Api(string address, string user, string password)
     private static readonly TimeSpan UsualLimit = TimeSpan.FromSeconds(90);
     /// <summary>Slower than this, it is a source that is stuck.</summary>
     private static readonly TimeSpan ImageLimit = TimeSpan.FromSeconds(25);
+    private static readonly TimeSpan GreetingLimit = TimeSpan.FromSeconds(5);
     private const long LargestImage = 64 << 20;
 
     /// <summary>With the numbers in them by their value.</summary>
@@ -43,13 +44,15 @@ public sealed partial class Api(string address, string user, string password)
     }
 
     /// <summary>Sends it and uses the response, all within the limit.</summary>
-    private static async Task<T> Send<T>(HttpRequestMessage request, TimeSpan limit, CancellationToken cancellation, Func<HttpContent, CancellationToken, Task<T>> use)
+    private static async Task<T> Send<T>(
+        HttpRequestMessage request, TimeSpan limit, CancellationToken cancellation, Func<HttpContent, CancellationToken, Task<T>> use, HttpClient? client = null)
     {
         using var time = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         time.CancelAfter(limit);
         try
         {
-            using var response = await Client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, time.Token);
+            using var response = await (client ?? Client).SendAsync(request, HttpCompletionOption.ResponseHeadersRead, time.Token);
+            if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized) throw new ServerException(ServerError.Unauthorized);
             if (!response.IsSuccessStatusCode) throw new ServerException(ServerError.InvalidResponse, $"HTTP {(int)response.StatusCode}");
             return await use(response.Content, time.Token);
         }
@@ -61,31 +64,41 @@ public sealed partial class Api(string address, string user, string password)
     /// The data of a GraphQL response, or the error that it reports. A response that is not one, or that has no data, is an
     /// error too.
     /// </summary>
-    private async Task<JsonElement> Query(string query, JsonObject? variables = null, TimeSpan? limit = null, CancellationToken cancellation = default)
+    private async Task<JsonElement> Query(
+        string query, JsonObject? variables = null, TimeSpan? limit = null, CancellationToken cancellation = default, HttpClient? client = null)
+    {
+        var body = new JsonObject { ["query"] = query, ["variables"] = variables ?? [] };
+        return DataOf(await Ask(new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json"), limit ?? UsualLimit, cancellation, client));
+    }
+
+    /// <summary>The whole response, as it came.</summary>
+    private async Task<JsonElement> Ask(HttpContent question, TimeSpan limit, CancellationToken cancellation, HttpClient? client = null)
     {
         using var request = Request(HttpMethod.Post, "/api/graphql");
-        var body = new JsonObject { ["query"] = query, ["variables"] = variables ?? [] };
-        request.Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json");
-        return await Send(request, limit ?? UsualLimit, cancellation, async (content, token) =>
+        request.Content = question;
+        return await Send(request, limit, cancellation, async (content, token) =>
         {
             try
             {
                 using var answer = await JsonDocument.ParseAsync(await content.ReadAsStreamAsync(token), cancellationToken: token);
-                var root = answer.RootElement;
-                if (root.ValueKind != JsonValueKind.Object) throw new ServerException(ServerError.InvalidResponse, "JSON");
-                // Errors first: with them, the data may not have the expected form.
-                if (root.TryGetProperty("errors", out var errors) && errors.ValueKind == JsonValueKind.Array && errors.GetArrayLength() > 0)
-                {
-                    var message = errors[0].ValueKind == JsonValueKind.Object && errors[0].TryGetProperty("message", out var text) && text.ValueKind == JsonValueKind.String
-                        ? text.GetString()! : errors[0].ToString();
-                    throw ServerException.From(message);
-                }
-                if (root.TryGetProperty("data", out var data) && data.ValueKind == JsonValueKind.Object) return data.Clone();
+                if (answer.RootElement.ValueKind == JsonValueKind.Object) return answer.RootElement.Clone();
             }
-            catch (JsonException) { throw new ServerException(ServerError.InvalidResponse, "JSON"); }
-            throw new ServerException(ServerError.InvalidResponse, "data");
-        });
+            catch (JsonException) { }
+            throw new ServerException(ServerError.InvalidResponse, "JSON");
+        }, client);
     }
+
+    private static JsonElement DataOf(JsonElement answer)
+    {
+        // Errors first: with them, the data may not have the expected form.
+        if (answer.TryGetProperty("errors", out var errors) && errors.ValueKind == JsonValueKind.Array && errors.GetArrayLength() > 0)
+            throw ServerException.From(MessageOf(errors[0]) ?? errors[0].ToString());
+        return answer.TryGetProperty("data", out var data) && data.ValueKind == JsonValueKind.Object ? data
+            : throw new ServerException(ServerError.InvalidResponse, "data");
+    }
+
+    private static string? MessageOf(JsonElement error) =>
+        error.ValueKind == JsonValueKind.Object && error.TryGetProperty("message", out var text) && text.ValueKind == JsonValueKind.String ? text.GetString() : null;
 
     /// <summary>
     /// A field of the data, which must be there: GraphQL lets the result of a mutation be null, and that does not confirm the
@@ -139,11 +152,17 @@ public sealed partial class Api(string address, string user, string password)
     {
         try
         {
-            Field(await Query("{ aboutServer { version } }", limit: TimeSpan.FromSeconds(5), cancellation: cancellation), "aboutServer", ServerFormat.Default.About);
+            await Greet(cancellation);
             return true;
         }
         catch (ServerException) { return false; }
     }
+
+    /// <summary>As Ping, but tells why not.</summary>
+    public Task Greet(CancellationToken cancellation = default) => Greet(null, cancellation);
+
+    private async Task Greet(HttpClient? client, CancellationToken cancellation = default) =>
+        Field(await Query("{ aboutServer { version } }", limit: GreetingLimit, cancellation: cancellation, client: client), "aboutServer", ServerFormat.Default.About);
 
     public async Task<Library> Library()
     {

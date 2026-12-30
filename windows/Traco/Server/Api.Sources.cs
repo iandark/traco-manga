@@ -18,7 +18,7 @@ public sealed partial class Api
     public async Task<MangaPage> Browse(string source, SourceList list, string search, int page) => Field(await Query("""
         mutation($source: LongString!, $type: FetchSourceMangaType!, $page: Int!, $query: String) {
             fetchSourceManga(input: { source: $source, type: $type, page: $page, query: $query }) {
-                hasNextPage mangas { id title thumbnailUrl }
+                hasNextPage mangas { id title thumbnailUrl inLibrary }
             }
         }
         """, new()

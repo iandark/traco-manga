@@ -45,7 +45,7 @@ public sealed record Source(string Id, string Lang, string DisplayName, string? 
     public bool IsLocal => Id == "0";
 }
 
-public sealed record SourceManga(int Id, string Title, string? ThumbnailUrl)
+public sealed record SourceManga(int Id, string Title, string? ThumbnailUrl, bool InLibrary = false)
 {
     public string Cover => CoverAddress.Of(Id, ThumbnailUrl);
 }

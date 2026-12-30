@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Traco.Look;
 using Traco.Server;
 
 namespace Traco.Browsing;
@@ -13,30 +14,41 @@ internal sealed partial class SourcePage : UserControl, IScreen
     private const int CardsAhead = 24;
 
     private readonly SourceModel source;
+    private readonly LibraryMarks marks;
     private readonly IShell shell;
     private readonly ObservableCollection<MangaCard> cards = [];
     private bool isUpdating;
 
-    public SourcePage(SourceModel source, IShell shell)
+    public SourcePage(SourceModel source, LibraryMarks marks, IShell shell)
     {
-        (this.source, this.shell) = (source, shell);
+        (this.source, this.marks, this.shell) = (source, marks, shell);
         InitializeComponent();
-        var name = Strings.Name(source.Source);
-        TitleText.Text = source.Source.IsLocal ? name : $"{name} · {Strings.Language(source.Source.Lang)}";
-        AutomationProperties.SetName(Cards, TitleText.Text);
+        Bar.Title = Strings.Name(source.Source);
+        if (!source.Source.IsLocal) Bar.Subtitle = Strings.Language(source.Source.Lang);
+        AutomationProperties.SetName(Cards, Bar.Title);
+        SearchBox.Submitted += SearchWasAsked;
+        Layouts.Spread(Cards);
         SearchBox.Text = source.Search;
-        if (!source.Source.SupportsLatest) Tabs.Items.Remove(LatestTab);
+        if (!source.Source.SupportsLatest) LatestTab.Visibility = Visibility.Collapsed;
         Cards.ItemsSource = cards;
         source.Restarted += cards.Clear;
     }
 
+    public HeaderBar Header => Bar;
+
     public void Enter()
     {
+        marks.Changed += UpdateMarks;
+        UpdateMarks();
         source.Changed += Update;
         Update();
     }
 
-    public void Leave() => source.Changed -= Update;
+    public void Leave()
+    {
+        source.Changed -= Update;
+        marks.Changed -= UpdateMarks;
+    }
 
     /// <summary>What came stays: it may be many pages.</summary>
     public void Load()
@@ -45,15 +57,16 @@ internal sealed partial class SourcePage : UserControl, IScreen
     }
 
     public void Refresh() => _ = shell.Load(source, source.Restart());
-    public bool FocusSearch() => SearchBox.Focus(FocusState.Keyboard);
+    public bool FocusSearch() => SearchBox.FocusText();
 
     private void More() => _ = shell.Load(source, source.LoadMore());
 
     private void Update()
     {
-        foreach (var manga in source.Mangas.Skip(cards.Count)) cards.Add(new(manga.Id, manga.Title, manga.Cover, ""));
+        foreach (var manga in source.Mangas.Skip(cards.Count)) cards.Add(new(manga.Id, manga.Title, manga.Cover, "", InLibrary: marks.Has(manga)));
         isUpdating = true;
-        Tabs.SelectedItem = source.List switch { SourceList.Popular => PopularTab, SourceList.Latest => LatestTab, _ => null };
+        // A search is none of them.
+        (PopularTab.IsChecked, LatestTab.IsChecked) = (source.List == SourceList.Popular, source.List == SourceList.Latest);
         isUpdating = false;
         MoreProgress.IsIndeterminate = source.IsLoadingMore && cards.Count > 0;
         MoreProgress.Visibility = MoreProgress.IsIndeterminate ? Visibility.Visible : Visibility.Collapsed;
@@ -63,19 +76,25 @@ internal sealed partial class SourcePage : UserControl, IScreen
         else Status.ShowMessage("\uE721", Strings.Get("NothingFound"), "");
     }
 
-    private void TabWasChosen(SelectorBar sender, SelectorBarSelectionChangedEventArgs e)
+    /// <summary>What is in the library may have changed in another screen.</summary>
+    private void UpdateMarks()
     {
-        if (isUpdating || sender.SelectedItem is null) return;
+        for (var index = 0; index < cards.Count; index++)
+            if (marks.Has(source.Mangas[index]) is var isThere && cards[index].InLibrary != isThere) cards[index] = cards[index] with { InLibrary = isThere };
+    }
+
+    private void AddWasAsked(MangaCard card) => shell.AddToLibrary(card);
+
+    private void TabWasChosen(object sender, RoutedEventArgs e)
+    {
+        if (isUpdating) return;
         SearchBox.Text = "";
-        _ = shell.Load(source, source.Show(sender.SelectedItem == LatestTab ? SourceList.Latest : SourceList.Popular));
+        _ = shell.Load(source, source.Show(LatestTab.IsChecked == true ? SourceList.Latest : SourceList.Popular));
     }
 
     /// <summary>Without a text, it is back to the popular ones.</summary>
-    private void SearchWasAsked(AutoSuggestBox sender, AutoSuggestBoxQuerySubmittedEventArgs e)
-    {
-        var text = e.QueryText.Trim();
+    private void SearchWasAsked(string text) =>
         _ = shell.Load(source, text.Length > 0 ? source.Show(SourceList.Search, text) : source.Show(SourceList.Popular));
-    }
 
     private void CardWasClicked(object sender, ItemClickEventArgs e)
     {

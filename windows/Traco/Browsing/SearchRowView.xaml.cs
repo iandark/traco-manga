@@ -21,6 +21,7 @@ public sealed partial class SearchRowView : UserControl
 
     public event Action<MangaCard>? MangaAsked;
     public event Action<Source>? SourceAsked;
+    public event Action<MangaCard>? AddAsked;
 
     public SearchRow? Row
     {
@@ -44,6 +45,8 @@ public sealed partial class SearchRowView : UserControl
     private void GoSideways(bool can) => ScrollViewer.SetHorizontalScrollMode(Cards, can ? ScrollMode.Auto : ScrollMode.Disabled);
 
     private void SourceWasClicked(object sender, RoutedEventArgs e) => SourceAsked?.Invoke(Row!.Source);
+
+    private void AddWasAsked(MangaCard card) => AddAsked?.Invoke(card);
 
     private void CardWasClicked(object sender, ItemClickEventArgs e)
     {

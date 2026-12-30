@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Traco.Look;
 
 namespace Traco.Browsing;
 
@@ -16,8 +17,11 @@ internal sealed partial class UpdatesPage : UserControl, IScreen
     {
         (this.updates, this.downloads, this.shell) = (updates, downloads, shell);
         InitializeComponent();
+        Layouts.Center(ChapterList, 900);
         ChapterList.ItemsSource = rows;
     }
+
+    public HeaderBar Header => Bar;
 
     public void Enter()
     {

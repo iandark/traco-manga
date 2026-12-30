@@ -3,61 +3,54 @@
   xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
   xmlns:app="using:Traco"
-  xmlns:browsing="using:Traco.Browsing">
-  <Grid RowSpacing="4">
+  xmlns:browsing="using:Traco.Browsing"
+  xmlns:look="using:Traco.Look">
+  <Grid>
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
-    <Grid Margin="24,0" ColumnSpacing="8">
+    <Grid x:Name="Tools" ColumnSpacing="8">
       <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="*" MaxWidth="320" />
+        <ColumnDefinition Width="*" />
         <ColumnDefinition Width="Auto" />
         <ColumnDefinition Width="Auto" />
       </Grid.ColumnDefinitions>
-      <AutoSuggestBox x:Name="FilterBox" QueryIcon="Find" TextChanged="FilterWasChanged"
-        PlaceholderText="{x:Bind app:Strings.Get('FilterExtensions')}" AutomationProperties.Name="{x:Bind app:Strings.Get('FilterExtensions')}" />
-      <Button x:Name="RefreshButton" Grid.Column="1" Width="36" Height="32" Padding="0" Click="RefreshWasClicked"
+      <look:SearchEntry x:Name="FilterBox" Placeholder="{x:Bind app:Strings.Get('FilterExtensions')}" />
+      <Button x:Name="RefreshButton" Grid.Column="1" Style="{StaticResource FlatIconButton}" Click="RefreshWasClicked"
         ToolTipService.ToolTip="{x:Bind app:Strings.Get('CheckExtensions')}" AutomationProperties.Name="{x:Bind app:Strings.Get('CheckExtensions')}">
         <FontIcon Glyph="&#xE72C;" FontSize="16" />
       </Button>
       <Button Grid.Column="2" Content="{x:Bind app:Strings.Get('Repositories')}" Click="StoresWasClicked" />
     </Grid>
-    <ListView x:Name="ExtensionList" Grid.Row="1" Padding="12,0,12,24" SelectionMode="None" ContainerContentChanging="RowIsShown"
-      AutomationProperties.Name="{x:Bind app:Strings.Get('Extensions')}">
-      <ListView.ItemContainerTransitions><TransitionCollection /></ListView.ItemContainerTransitions>
+    <ListView x:Name="ExtensionList" Grid.Row="1" Style="{StaticResource BareList}" ContainerContentChanging="RowIsShown" AutomationProperties.Name="{x:Bind app:Strings.Get('Extensions')}">
       <ListView.ItemTemplateSelector>
         <browsing:RowSelector>
           <browsing:RowSelector.Title>
-            <DataTemplate x:DataType="browsing:TitleRow">
-              <TextBlock Text="{x:Bind Title}" Style="{ThemeResource BodyStrongTextBlockStyle}" Margin="0,16,0,4" VerticalAlignment="Bottom" />
-            </DataTemplate>
+            <DataTemplate x:DataType="browsing:TitleRow"><TextBlock Text="{x:Bind Title}" Style="{StaticResource GroupTitle}" Margin="10,18,10,6" /></DataTemplate>
           </browsing:RowSelector.Title>
           <browsing:RowSelector.Item>
             <DataTemplate x:DataType="browsing:ExtensionRow">
-              <Grid MinHeight="58" ColumnSpacing="12">
+              <look:RowPanel Style="{StaticResource FlatRow}" MinHeight="54" Padding="10,8" ColumnSpacing="12">
                 <Grid.ColumnDefinitions>
                   <ColumnDefinition Width="Auto" />
                   <ColumnDefinition Width="*" />
                   <ColumnDefinition Width="Auto" />
                   <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <browsing:CoverView Width="36" Height="36" Path="{x:Bind Icon}" />
+                <Border CornerRadius="8" VerticalAlignment="Center"><browsing:CoverView Width="36" Height="36" Path="{x:Bind Icon}" /></Border>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                  <TextBlock Text="{x:Bind Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                  <TextBlock Text="{x:Bind Subtitle}" Style="{ThemeResource CaptionTextBlockStyle}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
-                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                  <TextBlock Text="{x:Bind Name}" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Text="{x:Bind Subtitle}" Style="{StaticResource Caption}" />
                 </StackPanel>
-                <Border Grid.Column="2" Padding="6,1" CornerRadius="4" VerticalAlignment="Center" Background="{ThemeResource SystemFillColorCriticalBackgroundBrush}" Visibility="{x:Bind IsAdult}">
-                  <TextBlock Text="18+" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource SystemFillColorCriticalBrush}" />
-                </Border>
+                <Border Grid.Column="2" Style="{StaticResource AdultTag}" Visibility="{x:Bind IsAdult}"><TextBlock Style="{StaticResource AdultTagText}" /></Border>
                 <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                  <Button Style="{ThemeResource AccentButtonStyle}" Content="{x:Bind app:Strings.Get('Install')}" Visibility="{x:Bind CanInstall}" Tag="{x:Bind}" Click="InstallWasClicked" />
-                  <Button Style="{ThemeResource AccentButtonStyle}" Content="{x:Bind app:Strings.Get('Update')}" Visibility="{x:Bind CanUpdate}" Tag="{x:Bind}" Click="UpdateWasClicked" />
-                  <Button Content="{x:Bind app:Strings.Get('Remove')}" Visibility="{x:Bind CanRemove}" Tag="{x:Bind}" Click="RemoveWasClicked" />
+                  <Button Style="{StaticResource SmallAccentPill}" Content="{x:Bind app:Strings.Get('Install')}" Visibility="{x:Bind CanInstall}" Tag="{x:Bind}" Click="InstallWasClicked" />
+                  <Button Style="{StaticResource SmallAccentPill}" Content="{x:Bind app:Strings.Get('Update')}" Visibility="{x:Bind CanUpdate}" Tag="{x:Bind}" Click="UpdateWasClicked" />
+                  <Button Style="{StaticResource SmallFlatPill}" Content="{x:Bind app:Strings.Get('Remove')}" Visibility="{x:Bind CanRemove}" Tag="{x:Bind}" Click="RemoveWasClicked" />
                   <ProgressRing Width="24" Height="24" IsActive="{x:Bind IsBusy}" Visibility="{x:Bind IsBusy}" />
                 </StackPanel>
-              </Grid>
+              </look:RowPanel>
             </DataTemplate>
           </browsing:RowSelector.Item>
         </browsing:RowSelector>

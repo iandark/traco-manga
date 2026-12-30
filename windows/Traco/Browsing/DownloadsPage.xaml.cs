@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Traco.Look;
 using Traco.Server;
 
 namespace Traco.Browsing;
@@ -17,8 +18,11 @@ internal sealed partial class DownloadsPage : UserControl, IScreen
     {
         (this.downloads, this.shell) = (downloads, shell);
         InitializeComponent();
+        Layouts.Center(Queue, 900);
         Queue.ItemsSource = rows;
     }
+
+    public HeaderBar Header => Bar;
 
     public void Enter()
     {
@@ -36,13 +40,16 @@ internal sealed partial class DownloadsPage : UserControl, IScreen
 
     public void Load() => downloads.Watch();
 
-    private void Tell(Exception failure) => shell.Notice(Strings.Format("ErrorWith", Strings.Reason(failure)), InfoBarSeverity.Warning);
+    private void Tell(Exception failure) => shell.Notice(Strings.Format("ErrorWith", Strings.Reason(failure)));
 
     private void Update()
     {
         UpdateRows(downloads.Queue);
         var pending = downloads.Pending;
-        RunButton.Content = Strings.Get(downloads.IsRunning ? "PauseDownloads" : "ResumeDownloads");
+        RunIcon.Glyph = downloads.IsRunning ? "\uE769" : "\uE768";
+        var help = Strings.Get(downloads.IsRunning ? "PauseDownloads" : "ResumeDownloads");
+        AutomationProperties.SetName(RunButton, help);
+        ToolTipService.SetToolTip(RunButton, help);
         (RunButton.IsEnabled, ClearButton.IsEnabled) = (pending > 0, rows.Count > 0);
         SummaryText.Text = rows.Count == 0 ? "" : pending == 0 ? Strings.Get("QueueFinished") : Strings.Count(downloads.IsRunning ? "DownloadingChapters" : "PausedChapters", pending);
         if (downloads.Failure is { } failure) Status.ShowFailure(Strings.Get("CouldNotLoad"), Strings.Reason(failure), Load);
@@ -63,7 +70,7 @@ internal sealed partial class DownloadsPage : UserControl, IScreen
             while (place < rows.Count && rows[place].Id != download.Chapter.Id) place++;
             if (place == rows.Count) rows.Insert(index, new(download));
             else if (place != index) rows.Move(place, index);
-            rows[index].Update(download, downloads.IsRunning);
+            rows[index].Update(download, downloads.IsRunning, Row.EndsAt(index, queue.Length));
         }
     }
 

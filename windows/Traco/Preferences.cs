@@ -61,6 +61,9 @@ public sealed class Preferences
     public List<string>? Languages { get; set; }
     public bool ShowsAdult { get; set; }
 
+    /// <summary>The address of a remote server. Its login is not here: see ServerLogin.</summary>
+    public string? Server { get; set; }
+
     /// <summary>What was read until then is not in the history: in seconds since 1970.</summary>
     public long HistoryCleared { get; set; }
     /// <summary>As the one before, for a manga, by its server and number.</summary>

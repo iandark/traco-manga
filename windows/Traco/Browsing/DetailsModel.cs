@@ -5,7 +5,7 @@ namespace Traco.Browsing;
 /// <summary>A manga and its chapters.</summary>
 /// <param name="title">What is known of it before it loads.</param>
 /// <param name="server">None while the server is not running.</param>
-public sealed class DetailsModel(int id, string title, Func<ProgressQueue?> server) : Loader
+public sealed class DetailsModel(int id, string title, Func<ProgressQueue?> server, LibraryMarks marks) : Loader
 {
     private bool isNewestFirst = true, showsOnlyUnread;
 
@@ -110,6 +110,7 @@ public sealed class DetailsModel(int id, string title, Func<ProgressQueue?> serv
         if (server()?.Api is not { } api || Manga is not { } manga) return;
         await api.SetInLibrary(id, !manga.InLibrary);
         Manga = Manga with { InLibrary = !manga.InLibrary };
+        marks.Set(id, Manga.InLibrary);
         Notify();
     }
 }

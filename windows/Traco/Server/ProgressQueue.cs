@@ -77,6 +77,20 @@ public sealed class ProgressQueue(Api api)
     }
 
     /// <summary>
+    /// Tells the trackers how far the reading of a manga is, once the server has it. With a newer position waiting, after that
+    /// one. If it could not be saved, or the trackers do not answer, the next reading tells them.
+    /// </summary>
+    public async void Track(int manga)
+    {
+        while (await InTurn(async () =>
+        {
+            var state = State(manga);
+            if (state == ProgressOutcome.Saved) await Twice(() => Api.TrackProgress(manga));
+            return state;
+        }) == ProgressOutcome.Pending) { }
+    }
+
+    /// <summary>
     /// Tells, once what is queued so far was sent, whether the server has every position of the manga, or of all of them.
     /// </summary>
     public async Task<ProgressOutcome> Flush(TimeSpan limit, int? manga = null)

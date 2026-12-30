@@ -22,7 +22,7 @@ namespace Traco;
 public sealed partial class MainWindow : Window
 {
     private static readonly string[] Archives = [".cbz", ".zip", ".cbr", ".rar", ".cb7", ".7z", ".cbt", ".tar", ".pdf"];
-    private static readonly SizeInt32 UsualSize = new(1100, 800), SmallestSize = new(480, 400);
+    private static readonly SizeInt32 UsualSize = new(1280, 820), SmallestSize = new(420, 400);
     /// <summary>What opens faster than this goes from one screen to the other, without a third one between them.</summary>
     private static readonly TimeSpan OpeningDelay = TimeSpan.FromMilliseconds(300);
 
@@ -30,9 +30,10 @@ public sealed partial class MainWindow : Window
 
     private readonly PreferencesFile preferences;
     private readonly Decoder decoder = new(Path.Combine(AppContext.BaseDirectory, "TracoDecoder.exe"));
-    private readonly LocalServer server = new(new ServerFiles(Path.Combine(Program.DataFolder, "server")),
-        Path.Combine(AppContext.BaseDirectory, "java", "bin", "java.exe"));
-    private readonly Sections sections;
+    private LibraryServer server;
+    private Sections sections;
+    /// <summary>The end of the servers that were in use before.</summary>
+    private Task retired = Task.CompletedTask;
     private PageCanvas? canvas;
     private Shell? shell;
     private ReaderView? reader;
@@ -45,7 +46,8 @@ public sealed partial class MainWindow : Window
 
     public MainWindow(PreferencesFile preferences)
     {
-        (this.preferences, sections) = (preferences, new(server, preferences));
+        this.preferences = preferences;
+        (server, sections) = ConnectServer();
         InitializeComponent();
         ExtendsContentIntoTitleBar = true;
         AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall;
@@ -59,8 +61,6 @@ public sealed partial class MainWindow : Window
         {
             if (e.WindowActivationState != WindowActivationState.Deactivated) canvas?.Recover();
         };
-        server.Changed += ServerWasChanged;
-        sections.Updates.Ended += UpdateHasEnded;
         AppWindow.Closing += IsClosing;
         Closed += (_, _) => End();
         preferences.SaveFailed += () => DispatcherQueue.TryEnqueue(() => Notice(Strings.Get("PreferencesNotSaved")));
@@ -153,7 +153,7 @@ public sealed partial class MainWindow : Window
             if (await Task.WhenAny(work, Task.Delay(OpeningDelay)) != work && !cancellation.IsCancellationRequested) ShowOpening(new(name));
             var (manga, chapters, index, opened) = await work;
             if (cancellation.IsCancellationRequested) return;
-            var reading = new ChapterReading(LocalServer.Name, manga, chapters, index, opened, start, progress, preferences);
+            var reading = new ChapterReading(server.Name, manga, chapters, index, opened, start, progress, preferences);
             reading.Left += (chapters, index, start) => Read(manga, chapters, index, start);
             Show(Book.OfChapter(decoder, api, $"{manga.Title} – {name}", opened.Pages), reading);
             chapter = reading;
@@ -185,6 +185,7 @@ public sealed partial class MainWindow : Window
         if (isEnding) return;
         if (outcome != ProgressOutcome.Saved) Notice(Strings.Get(outcome == ProgressOutcome.Failed ? "ProgressNotSaved" : "ProgressNotConfirmed"));
         if (reader is null) shell?.Reload();
+        progress.Track(chapter.Manga.Id);
     }
 
     private void Show(Book book, IReading reading)
@@ -224,14 +225,40 @@ public sealed partial class MainWindow : Window
         created.AppearanceChanged += () =>
         {
             // With other colors, the screens have to be built again.
-            if (!ApplyAppearance()) return;
-            shell = null;
+            if (ApplyAppearance()) Rebuild(created);
+        };
+        created.ServerChosen += address =>
+        {
+            Remember(preferences => preferences.Server = address);
             created.Leave();
-            shell = CreateShell(created.Section);
-            Show(shell, shell.TitleBar);
-            shell.Enter();
+            server.Changed -= ServerWasChanged;
+            sections.Updates.Ended -= UpdateHasEnded;
+            retired = Task.WhenAll(retired, server.Stop());
+            Covers.Forget();
+            (server, sections) = ConnectServer();
+            Rebuild(created);
         };
         return created;
+    }
+
+    private void Rebuild(Shell old)
+    {
+        shell = null;
+        old.Leave();
+        shell = CreateShell(old.Section);
+        Show(shell, shell.TitleBar);
+        shell.Enter();
+    }
+
+    /// <summary>The one that the preferences say. It only starts when a screen needs it.</summary>
+    private (LibraryServer, Sections) ConnectServer()
+    {
+        var remote = preferences.Values.Server is { } address ? new RemoteServer(address, () => ServerLogin.Read(address)) : null;
+        var chosen = new LibraryServer(new(Path.Combine(Program.DataFolder, "server")), Path.Combine(AppContext.BaseDirectory, "java", "bin", "java.exe"), remote);
+        var all = new Sections(chosen, preferences);
+        chosen.Changed += ServerWasChanged;
+        all.Updates.Ended += UpdateHasEnded;
+        return (chosen, all);
     }
 
     private void ShowOpening(OpeningPage page)
@@ -361,7 +388,7 @@ public sealed partial class MainWindow : Window
     /// <summary>The server ends before the app, without the window waiting for it.</summary>
     private async void IsClosing(AppWindow sender, AppWindowClosingEventArgs e)
     {
-        if (!server.HasWork) return;
+        if (!server.HasWork && retired.IsCompleted) return;
         e.Cancel = true;
         if (isEnding) return;
         isEnding = true;
@@ -371,7 +398,7 @@ public sealed partial class MainWindow : Window
         SavePlace();
         preferences.Dispose();
         AppInstance.GetCurrent().UnregisterKey();
-        await server.Stop();
+        await Task.WhenAll(retired, server.Stop());
         Close();
     }
 

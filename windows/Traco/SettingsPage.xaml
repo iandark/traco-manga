@@ -2,48 +2,50 @@
 <UserControl x:Class="Traco.SettingsPage"
   xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-  xmlns:app="using:Traco">
-  <UserControl.Resources>
-    <Style x:Key="Card" TargetType="Grid">
-      <Setter Property="Padding" Value="16,12" />
-      <Setter Property="ColumnSpacing" Value="16" />
-      <Setter Property="CornerRadius" Value="4" />
-      <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
-      <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
-    </Style>
-  </UserControl.Resources>
-  <ScrollViewer>
-    <StackPanel MaxWidth="640" Padding="24,16,24,24" Spacing="4">
-      <TextBlock Style="{ThemeResource TitleTextBlockStyle}" Margin="0,0,0,16" AutomationProperties.HeadingLevel="Level1" Text="{x:Bind app:Strings.Get('Settings')}" />
-      <TextBlock Style="{ThemeResource BodyStrongTextBlockStyle}" Margin="0,0,0,4" Text="{x:Bind app:Strings.Get('Appearance')}" />
-      <Grid Style="{StaticResource Card}">
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="*" />
-          <ColumnDefinition Width="Auto" />
-        </Grid.ColumnDefinitions>
-        <StackPanel VerticalAlignment="Center">
-          <TextBlock Text="{x:Bind app:Strings.Get('Style')}" />
-          <TextBlock Style="{ThemeResource CaptionTextBlockStyle}" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind app:Strings.Get('StyleHelp')}" />
+  xmlns:app="using:Traco"
+  xmlns:look="using:Traco.Look">
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+    <look:HeaderBar x:Name="Bar" Title="{x:Bind app:Strings.Get('Settings')}" />
+    <ScrollViewer Grid.Row="1">
+      <look:ClampPanel Maximum="624">
+        <StackPanel Padding="12,18,12,24" Spacing="24">
+          <look:PreferenceGroup Title="{x:Bind app:Strings.Get('Appearance')}">
+            <look:PreferenceRow Title="{x:Bind app:Strings.Get('Style')}" Subtitle="{x:Bind app:Strings.Get('StyleHelp')}"><ComboBox x:Name="SchemeBox" MinWidth="180" /></look:PreferenceRow>
+            <look:PreferenceRow Title="{x:Bind app:Strings.Get('Theme')}" Subtitle="{x:Bind app:Strings.Get('ThemeHelp')}"><ComboBox x:Name="ThemeBox" MinWidth="180" /></look:PreferenceRow>
+          </look:PreferenceGroup>
+          <look:PreferenceGroup x:Name="FailureGroup" Visibility="Collapsed">
+            <look:RowButton x:Name="RetryRow" Title="{x:Bind app:Strings.Get('SettingsNotLoaded')}" Glyph="&#xE72C;" Click="RetryWasClicked" />
+          </look:PreferenceGroup>
+          <look:PreferenceGroup x:Name="LibraryGroup" Title="{x:Bind app:Strings.Get('LibraryUpdate')}" Description="{x:Bind app:Strings.Get('LibraryUpdateHelp')}" IsEnabled="False">
+            <look:PreferenceRow Title="{x:Bind app:Strings.Get('SkipUnread')}" Subtitle="{x:Bind app:Strings.Get('SkipUnreadHelp')}"><ToggleSwitch x:Name="SkipUnreadSwitch" Style="{StaticResource BareSwitch}" /></look:PreferenceRow>
+            <look:PreferenceRow Title="{x:Bind app:Strings.Get('SkipNotStarted')}" Subtitle="{x:Bind app:Strings.Get('SkipNotStartedHelp')}"><ToggleSwitch x:Name="SkipNotStartedSwitch" Style="{StaticResource BareSwitch}" /></look:PreferenceRow>
+            <look:PreferenceRow Title="{x:Bind app:Strings.Get('SkipCompleted')}" Subtitle="{x:Bind app:Strings.Get('SkipCompletedHelp')}"><ToggleSwitch x:Name="SkipCompletedSwitch" Style="{StaticResource BareSwitch}" /></look:PreferenceRow>
+            <look:PreferenceRow Title="{x:Bind app:Strings.Get('AutomaticUpdate')}"><ComboBox x:Name="IntervalBox" MinWidth="180" /></look:PreferenceRow>
+            <look:PreferenceRow Title="{x:Bind app:Strings.Get('UpdateDetails')}" Subtitle="{x:Bind app:Strings.Get('UpdateDetailsHelp')}"><ToggleSwitch x:Name="DetailsSwitch" Style="{StaticResource BareSwitch}" /></look:PreferenceRow>
+          </look:PreferenceGroup>
+          <look:PreferenceGroup x:Name="DownloadGroup" Title="{x:Bind app:Strings.Get('Downloads')}" IsEnabled="False">
+            <look:PreferenceRow Title="{x:Bind app:Strings.Get('DownloadNew')}" Subtitle="{x:Bind app:Strings.Get('DownloadNewHelp')}"><ToggleSwitch x:Name="DownloadSwitch" Style="{StaticResource BareSwitch}" /></look:PreferenceRow>
+            <look:PreferenceRow Title="{x:Bind app:Strings.Get('SaveAsCbz')}" Subtitle="{x:Bind app:Strings.Get('SaveAsCbzHelp')}"><ToggleSwitch x:Name="CbzSwitch" Style="{StaticResource BareSwitch}" /></look:PreferenceRow>
+          </look:PreferenceGroup>
+          <look:PreferenceGroup x:Name="TrackerGroup" Title="{x:Bind app:Strings.Get('Tracking')}" Description="{x:Bind app:Strings.Get('TrackingHelp')}" />
+          <look:PreferenceGroup x:Name="BackupGroup" Title="{x:Bind app:Strings.Get('Backup')}" IsEnabled="False">
+            <look:RowButton x:Name="RestoreRow" Title="{x:Bind app:Strings.Get('RestoreBackup')}" Subtitle="{x:Bind app:Strings.Get('RestoreBackupHelp')}" Glyph="&#xE8E5;" Click="RestoreWasClicked" />
+            <look:RowButton x:Name="CreateRow" Title="{x:Bind app:Strings.Get('CreateBackup')}" Subtitle="{x:Bind app:Strings.Get('CreateBackupHelp')}" Glyph="&#xE74E;" Click="CreateWasClicked" />
+          </look:PreferenceGroup>
+          <look:PreferenceGroup Title="{x:Bind app:Strings.Get('Server')}">
+            <look:RowButton x:Name="ServerRow" Title="{x:Bind app:Strings.Get('ServerPlace')}" Glyph="&#xE76C;" Click="ServerWasClicked" />
+          </look:PreferenceGroup>
+          <look:PreferenceGroup Title="{x:Bind app:Strings.Get('About')}">
+            <look:RowButton x:Name="VersionRow" Title="Traçô" Glyph="&#xE76C;" Click="VersionWasClicked" ToolTipService.ToolTip="{x:Bind app:Strings.Get('WhatsNew')}" />
+            <look:PreferenceRow x:Name="ServerVersionRow" Title="Suwayomi-Server" Subtitle="…" />
+            <look:RowButton x:Name="FolderRow" Title="{x:Bind app:Strings.Get('DataFolder')}" Glyph="&#xE838;" Click="FolderWasClicked" />
+          </look:PreferenceGroup>
         </StackPanel>
-        <ComboBox x:Name="SchemeBox" Grid.Column="1" MinWidth="200" AutomationProperties.Name="{x:Bind app:Strings.Get('Style')}" />
-      </Grid>
-      <Grid Style="{StaticResource Card}">
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="*" />
-          <ColumnDefinition Width="Auto" />
-        </Grid.ColumnDefinitions>
-        <StackPanel VerticalAlignment="Center">
-          <TextBlock Text="{x:Bind app:Strings.Get('Theme')}" />
-          <TextBlock Style="{ThemeResource CaptionTextBlockStyle}" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind app:Strings.Get('ThemeHelp')}" />
-        </StackPanel>
-        <ComboBox x:Name="ThemeBox" Grid.Column="1" MinWidth="200" AutomationProperties.Name="{x:Bind app:Strings.Get('Theme')}" />
-      </Grid>
-      <TextBlock Style="{ThemeResource BodyStrongTextBlockStyle}" Margin="0,24,0,4" Text="{x:Bind app:Strings.Get('About')}" />
-      <Grid Style="{StaticResource Card}">
-        <TextBlock Text="Traçô" />
-        <TextBlock x:Name="VersionText" HorizontalAlignment="Right" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-      </Grid>
-    </StackPanel>
-  </ScrollViewer>
+      </look:ClampPanel>
+    </ScrollViewer>
+  </Grid>
 </UserControl>

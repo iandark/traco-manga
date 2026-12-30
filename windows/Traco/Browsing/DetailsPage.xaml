@@ -3,41 +3,65 @@
   xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
   xmlns:app="using:Traco"
-  xmlns:browsing="using:Traco.Browsing">
+  xmlns:browsing="using:Traco.Browsing"
+  xmlns:look="using:Traco.Look">
   <Grid SizeChanged="SizeWasChanged">
-    <Grid x:Name="Body" Visibility="Collapsed">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+    <look:HeaderBar x:Name="Bar">
+      <Button x:Name="BrowserButton" Style="{StaticResource FlatIconButton}" Click="BrowserWasClicked"
+        ToolTipService.ToolTip="{x:Bind app:Strings.Get('OpenInBrowser')}" AutomationProperties.Name="{x:Bind app:Strings.Get('OpenInBrowser')}">
+        <FontIcon Glyph="&#xE774;" FontSize="16" />
+      </Button>
+      <Button x:Name="RefreshButton" Style="{StaticResource FlatIconButton}" Click="RefreshWasClicked"
+        ToolTipService.ToolTip="{x:Bind app:Strings.Get('RefreshFromSource')}" AutomationProperties.Name="{x:Bind app:Strings.Get('RefreshFromSource')}">
+        <FontIcon Glyph="&#xE72C;" FontSize="16" />
+      </Button>
+    </look:HeaderBar>
+    <Grid x:Name="Body" Grid.Row="1" Visibility="Collapsed">
       <Grid.ColumnDefinitions>
-        <ColumnDefinition x:Name="InfoColumn" Width="360" />
+        <ColumnDefinition x:Name="InfoColumn" Width="516" />
         <ColumnDefinition Width="*" />
       </Grid.ColumnDefinitions>
+      <Border x:Name="InfoBorder" Background="{ThemeResource InfoBackgroundBrush}" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,0,1,0" />
       <ScrollViewer x:Name="InfoArea">
-        <StackPanel x:Name="Info" Padding="24" Spacing="12">
-          <Grid Width="240" Height="360" CornerRadius="8" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
-            <browsing:CoverView x:Name="Cover" Width="240" Height="360" />
+        <StackPanel x:Name="Info" Padding="24" Spacing="14">
+          <Grid Width="240" Height="360" Margin="0,0,0,6" HorizontalAlignment="Center">
+            <Border x:Name="CoverShadow" />
+            <Grid CornerRadius="12" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"><browsing:CoverView x:Name="Cover" Width="240" Height="360" /></Grid>
           </Grid>
-          <TextBlock x:Name="TitleText" Style="{ThemeResource SubtitleTextBlockStyle}" TextWrapping="Wrap" IsTextSelectionEnabled="True" AutomationProperties.HeadingLevel="Level1" />
-          <TextBlock x:Name="AuthorText" Style="{ThemeResource BodyStrongTextBlockStyle}" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
-          <TextBlock x:Name="StatusText" Style="{ThemeResource CaptionTextBlockStyle}" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-          <Button x:Name="ReadButton" Style="{ThemeResource AccentButtonStyle}" HorizontalAlignment="Stretch" Click="ReadWasClicked">
-            <TextBlock x:Name="ReadText" TextTrimming="CharacterEllipsis" />
-          </Button>
-          <Button x:Name="LibraryButton" HorizontalAlignment="Stretch" Click="LibraryWasClicked">
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <FontIcon x:Name="LibraryIcon" FontSize="16" />
-              <TextBlock x:Name="LibraryText" />
-            </StackPanel>
-          </Button>
-          <Button x:Name="DownloadButton" HorizontalAlignment="Stretch" Content="{x:Bind app:Strings.Get('DownloadChapters')}">
-            <Button.Flyout>
-              <MenuFlyout x:Name="DownloadMenu" Placement="Bottom" />
-            </Button.Flyout>
-          </Button>
-          <Button x:Name="RefreshButton" HorizontalAlignment="Stretch" Click="RefreshWasClicked" ToolTipService.ToolTip="F5"
-            Content="{x:Bind app:Strings.Get('RefreshFromSource')}" />
-          <Button x:Name="BrowserButton" HorizontalAlignment="Stretch" Click="BrowserWasClicked" Content="{x:Bind app:Strings.Get('OpenInBrowser')}" />
-          <TextBlock x:Name="GenreText" Style="{ThemeResource CaptionTextBlockStyle}" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-          <TextBlock x:Name="DescriptionText" TextWrapping="Wrap" MaxLines="6" TextTrimming="CharacterEllipsis" IsTextTrimmedChanged="DescriptionWasTrimmed" />
-          <HyperlinkButton x:Name="MoreButton" Padding="0" Visibility="Collapsed" Content="{x:Bind app:Strings.Get('ShowMore')}" Click="MoreWasClicked" />
+          <TextBlock x:Name="TitleText" FontSize="20" FontWeight="ExtraBold" TextWrapping="Wrap" IsTextSelectionEnabled="True" AutomationProperties.HeadingLevel="Level1" />
+          <TextBlock x:Name="AuthorText" FontWeight="SemiBold" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+          <TextBlock x:Name="StatusText" Style="{StaticResource Caption}" TextWrapping="Wrap" />
+          <StackPanel Spacing="8">
+            <Button x:Name="ReadButton" Style="{StaticResource AccentPill}" HorizontalAlignment="Stretch" Click="ReadWasClicked">
+              <TextBlock x:Name="ReadText" TextTrimming="CharacterEllipsis" />
+            </Button>
+            <Button x:Name="LibraryButton" Style="{StaticResource Pill}" HorizontalAlignment="Stretch" Click="LibraryWasClicked">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <FontIcon x:Name="LibraryIcon" FontSize="16" />
+                <TextBlock x:Name="LibraryText" />
+              </StackPanel>
+            </Button>
+            <Grid ColumnSpacing="8">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <Button x:Name="CategoriesButton" Style="{StaticResource SmallPill}" HorizontalAlignment="Stretch" Click="CategoriesWasClicked" AutomationProperties.Name="{x:Bind app:Strings.Get('Categories')}">
+                <StackPanel Orientation="Horizontal" Spacing="6"><FontIcon Glyph="&#xE8FD;" FontSize="14" /><TextBlock Text="{x:Bind app:Strings.Get('Categories')}" /></StackPanel>
+              </Button>
+              <Button Grid.Column="1" Style="{StaticResource SmallPill}" HorizontalAlignment="Stretch" Click="TrackingWasClicked" AutomationProperties.Name="{x:Bind app:Strings.Get('Tracking')}">
+                <StackPanel Orientation="Horizontal" Spacing="6"><FontIcon Glyph="&#xE895;" FontSize="14" /><TextBlock Text="{x:Bind app:Strings.Get('Tracking')}" /></StackPanel>
+              </Button>
+            </Grid>
+          </StackPanel>
+          <look:WrapPanel x:Name="GenreList" />
+          <TextBlock x:Name="DescriptionText" Opacity="0.88" LineHeight="21" TextWrapping="Wrap" MaxLines="6" TextTrimming="CharacterEllipsis" IsTextTrimmedChanged="DescriptionWasTrimmed" />
+          <Button x:Name="MoreButton" Style="{StaticResource SmallFlatPill}" Padding="6,2" Margin="-6,-8,0,0" Visibility="Collapsed" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+            Content="{x:Bind app:Strings.Get('ShowMore')}" Click="MoreWasClicked" />
         </StackPanel>
       </ScrollViewer>
       <Grid x:Name="ChapterArea" Grid.Column="1">
@@ -45,46 +69,52 @@
           <RowDefinition Height="Auto" />
           <RowDefinition Height="*" />
         </Grid.RowDefinitions>
-        <Grid x:Name="ChapterBar" Padding="24,16,16,8" ColumnSpacing="4">
+        <Grid x:Name="ChapterBar" Padding="20,14,14,8" ColumnSpacing="6">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="Auto" />
           </Grid.ColumnDefinitions>
-          <TextBlock x:Name="CountText" Style="{ThemeResource BodyStrongTextBlockStyle}" TextWrapping="NoWrap" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" AutomationProperties.HeadingLevel="Level2" />
-          <ToggleButton x:Name="UnreadButton" Grid.Column="1" Click="UnreadWasClicked" Content="{x:Bind app:Strings.Get('UnreadOnly')}" />
-          <Button x:Name="OrderButton" Grid.Column="2" Click="OrderWasClicked" />
+          <TextBlock x:Name="CountText" FontSize="17" FontWeight="Bold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" AutomationProperties.HeadingLevel="Level2" />
+          <Button x:Name="DownloadButton" Grid.Column="1" Style="{StaticResource FlatIconButton}"
+            ToolTipService.ToolTip="{x:Bind app:Strings.Get('DownloadChapters')}" AutomationProperties.Name="{x:Bind app:Strings.Get('DownloadChapters')}">
+            <FontIcon Glyph="&#xE896;" FontSize="16" />
+            <Button.Flyout><MenuFlyout x:Name="DownloadMenu" Placement="BottomEdgeAlignedRight" /></Button.Flyout>
+          </Button>
+          <ToggleButton x:Name="UnreadButton" Grid.Column="2" Style="{StaticResource FlatIconToggle}" Click="UnreadWasClicked"
+            ToolTipService.ToolTip="{x:Bind app:Strings.Get('UnreadOnly')}" AutomationProperties.Name="{x:Bind app:Strings.Get('UnreadOnly')}">
+            <FontIcon Glyph="&#xED1A;" FontSize="16" />
+          </ToggleButton>
+          <Button x:Name="OrderButton" Grid.Column="3" Style="{StaticResource FlatIconButton}" Click="OrderWasClicked"><FontIcon x:Name="OrderIcon" FontSize="16" /></Button>
         </Grid>
-        <ListView x:Name="ChapterList" Grid.Row="1" Padding="12,0,12,24" SelectionMode="None" IsItemClickEnabled="True" ItemClick="ChapterWasClicked"
+        <ListView x:Name="ChapterList" Grid.Row="1" Style="{StaticResource BareList}" Padding="8,0,8,16" IsItemClickEnabled="True" ItemClick="ChapterWasClicked"
           ContextRequested="MenuWasAsked" ContainerContentChanging="ChapterIsShown">
-          <ListView.ItemContainerTransitions><TransitionCollection /></ListView.ItemContainerTransitions>
           <ListView.ItemTemplate>
             <DataTemplate x:DataType="browsing:ChapterRow">
-              <Grid MinHeight="54" ColumnSpacing="12">
+              <look:RowPanel Style="{StaticResource FlatRow}" MinHeight="55" Padding="12,9" ColumnSpacing="12" HidesLast="True" RestOpacity="{x:Bind MarkOpacity}">
                 <Grid.ColumnDefinitions>
                   <ColumnDefinition Width="*" />
                   <ColumnDefinition Width="Auto" />
                   <ColumnDefinition Width="Auto" />
                   <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <StackPanel VerticalAlignment="Center" Opacity="{x:Bind Opacity}">
+                <StackPanel VerticalAlignment="Center" Spacing="2" Opacity="{x:Bind Opacity}">
                   <TextBlock Text="{x:Bind Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                  <TextBlock Text="{x:Bind Subtitle}" Style="{ThemeResource CaptionTextBlockStyle}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
-                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" Visibility="{x:Bind HasSubtitle}" />
+                  <TextBlock Text="{x:Bind Subtitle}" Style="{StaticResource Caption}" Visibility="{x:Bind HasSubtitle}" />
                 </StackPanel>
-                <FontIcon Grid.Column="1" Glyph="&#xE8A4;" FontSize="16" Visibility="{x:Bind IsBookmarked}" AutomationProperties.Name="{x:Bind app:Strings.Get('Bookmarked')}" />
-                <FontIcon Grid.Column="2" Glyph="&#xE896;" FontSize="16" Visibility="{x:Bind IsDownloaded}" AutomationProperties.Name="{x:Bind app:Strings.Get('Downloaded')}" />
-                <Button Grid.Column="3" Width="36" Height="36" Padding="0" Background="Transparent" BorderThickness="0" Click="MarkWasClicked"
-                  ToolTipService.ToolTip="{x:Bind ReadHelp}" AutomationProperties.Name="{x:Bind ReadHelp}">
-                  <FontIcon Glyph="{x:Bind ReadGlyph}" FontSize="14" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                <FontIcon Grid.Column="1" Glyph="&#xE8A4;" FontSize="16" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" Visibility="{x:Bind IsBookmarked}" AutomationProperties.Name="{x:Bind app:Strings.Get('Bookmarked')}" />
+                <FontIcon Grid.Column="2" Glyph="&#xE896;" FontSize="16" Opacity="0.55" Visibility="{x:Bind IsDownloaded}" AutomationProperties.Name="{x:Bind app:Strings.Get('Downloaded')}" />
+                <Button Grid.Column="3" Style="{StaticResource FlatIconButton}" Click="MarkWasClicked" ToolTipService.ToolTip="{x:Bind ReadHelp}" AutomationProperties.Name="{x:Bind ReadHelp}">
+                  <FontIcon Style="{x:Bind MarkStyle}" />
                 </Button>
-              </Grid>
+              </look:RowPanel>
             </DataTemplate>
           </ListView.ItemTemplate>
         </ListView>
       </Grid>
     </Grid>
-    <ProgressBar x:Name="RefreshProgress" ShowPaused="False" VerticalAlignment="Top" Visibility="Collapsed" />
-    <app:StatusView x:Name="Status" />
+    <ProgressBar x:Name="RefreshProgress" Grid.Row="1" VerticalAlignment="Top" Visibility="Collapsed" />
+    <app:StatusView x:Name="Status" Grid.Row="1" />
   </Grid>
 </UserControl>

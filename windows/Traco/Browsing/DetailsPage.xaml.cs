@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Traco.Look;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Traco.Server;
@@ -20,6 +21,7 @@ internal sealed partial class DetailsPage : UserControl, IScreen
     private readonly IShell shell;
     private readonly ObservableCollection<ChapterRow> rows = [];
     private bool isWide = true;
+    private string[] shownGenres = [];
 
     public DetailsPage(DetailsModel details, IShell shell)
     {
@@ -38,6 +40,8 @@ internal sealed partial class DetailsPage : UserControl, IScreen
         item.Click += (_, _) => Download(details.NextToDownload(count));
         DownloadMenu.Items.Add(item);
     }
+
+    public HeaderBar Header => Bar;
 
     public void Enter()
     {
@@ -89,6 +93,7 @@ internal sealed partial class DetailsPage : UserControl, IScreen
         (RefreshProgress.IsIndeterminate, RefreshProgress.Visibility) = (details.IsRefreshing, VisibleIf(details.IsRefreshing));
         RefreshButton.IsEnabled = !details.IsRefreshing;
         Body.Visibility = VisibleIf(details.Manga is not null);
+        Bar.Title = details.Title;
         if (details.Manga is { } manga)
         {
             Status.Hide();
@@ -105,11 +110,15 @@ internal sealed partial class DetailsPage : UserControl, IScreen
         SetText(AuthorText, string.Join(" · ", ((string?[])[manga.Author, manga.Artist]).Where(name => !string.IsNullOrWhiteSpace(name)).Distinct()));
         var status = Strings.Get($"Status{manga.Status}");
         SetText(StatusText, string.Join(" · ", ((string?[])[status.Length > 0 ? status : Strings.Get("StatusUNKNOWN"), manga.Source?.DisplayName]).Where(text => !string.IsNullOrEmpty(text))));
-        SetText(GenreText, string.Join(" · ", manga.Genres));
+        FillGenres([.. manga.Genres]);
+        Bar.Subtitle = manga.Source?.DisplayName ?? "";
         SetText(DescriptionText, manga.Description?.Trim() ?? "");
-        BrowserButton.Visibility = VisibleIf(manga.WebPage is not null);
+        BrowserButton.IsEnabled = manga.WebPage is not null;
         LibraryIcon.Glyph = manga.InLibrary ? "\uE735" : "\uE734";
         LibraryText.Text = Strings.Get(manga.InLibrary ? "InLibrary" : "AddToLibrary");
+        AutomationProperties.SetName(LibraryButton, LibraryText.Text);
+        LibraryButton.Style = (Style)Application.Current.Resources[manga.InLibrary ? "ChosenPill" : "Pill"];
+        CategoriesButton.IsEnabled = manga.InLibrary;
 
         ReadText.Text = details.Next is not { } next ? Strings.Get("NoChapters")
             : details.Chapters[next] is { IsRead: true } ? Strings.Get("ReadAgain")
@@ -120,8 +129,26 @@ internal sealed partial class DetailsPage : UserControl, IScreen
         var unread = details.Chapters.Count(chapter => !chapter.IsRead);
         CountText.Text = Strings.Count("Chapters", details.Chapters.Length) + (unread > 0 ? $" · {Strings.Count("Unread", unread)}" : "");
         UnreadButton.IsChecked = details.ShowsOnlyUnread;
-        OrderButton.Content = Strings.Get(details.IsNewestFirst ? "NewestFirst" : "OldestFirst");
+        OrderIcon.Glyph = details.IsNewestFirst ? "\uE74B" : "\uE74A";
+        var order = Strings.Get(details.IsNewestFirst ? "NewestFirst" : "OldestFirst");
+        AutomationProperties.SetName(OrderButton, order);
+        ToolTipService.SetToolTip(OrderButton, order);
         rows.Update([.. details.Shown.Select(chapter => new ChapterRow(chapter))]);
+    }
+
+    private void FillGenres(string[] genres)
+    {
+        GenreList.Visibility = VisibleIf(genres.Length > 0);
+        if (genres.SequenceEqual(shownGenres)) return;
+        shownGenres = genres;
+        GenreList.Children.Clear();
+        foreach (var genre in genres)
+        {
+            GenreList.Children.Add(new Border
+            {
+                Style = (Style)Application.Current.Resources["Chip"], Child = new TextBlock { Text = genre, FontSize = 12 },
+            });
+        }
     }
 
     private static void SetText(TextBlock block, string text) => (block.Text, block.Visibility) = (text, VisibleIf(text.Length > 0));
@@ -134,7 +161,8 @@ internal sealed partial class DetailsPage : UserControl, IScreen
             isWide = !isWide;
             Arrange();
         }
-        InfoColumn.Width = new(isWide ? Math.Clamp(e.NewSize.Width * 0.36, 290, 460) : 0);
+        InfoColumn.Width = new(isWide ? Math.Clamp(e.NewSize.Width * 0.494, 340, 620) : 0);
+        InfoBorder.Visibility = VisibleIf(isWide);
     }
 
     /// <summary>What it is next to the chapters, or over them in the same list.</summary>
@@ -172,6 +200,8 @@ internal sealed partial class DetailsPage : UserControl, IScreen
         if (details.Next is { } next) Read(next);
     }
 
+    private void CategoriesWasClicked(object sender, RoutedEventArgs e) => shell.ChooseCategories(details.Id);
+    private void TrackingWasClicked(object sender, RoutedEventArgs e) => shell.Track(details.Id, details.Title);
     private void LibraryWasClicked(object sender, RoutedEventArgs e) => ToggleLibrary();
     private void RefreshWasClicked(object sender, RoutedEventArgs e) => Refresh();
     private void UnreadWasClicked(object sender, RoutedEventArgs e) => details.ShowsOnlyUnread = UnreadButton.IsChecked == true;
@@ -179,7 +209,10 @@ internal sealed partial class DetailsPage : UserControl, IScreen
 
     private async void ToggleLibrary()
     {
-        if (await shell.Try(details.ToggleLibrary)) shell.Notice(Strings.Get(details.Manga?.InLibrary == true ? "AddedToLibrary" : "RemovedFromLibrary"));
+        if (!await shell.Try(details.ToggleLibrary)) return;
+        var isAdded = details.Manga?.InLibrary == true;
+        shell.Notice(Strings.Get(isAdded ? "AddedToLibrary" : "RemovedFromLibrary"));
+        if (isAdded) shell.ChooseCategories(details.Id, onlyIfAny: true);
     }
 
     private async void BrowserWasClicked(object sender, RoutedEventArgs e)

@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Traco.Look;
 using Traco.Server;
 
 namespace Traco.Browsing;
@@ -16,8 +17,11 @@ internal sealed partial class HistoryPage : UserControl, IScreen
     {
         (this.history, this.shell) = (history, shell);
         InitializeComponent();
+        Layouts.Center(ChapterList, 900);
         ChapterList.ItemsSource = rows;
     }
+
+    public HeaderBar Header => Bar;
 
     public void Enter()
     {

@@ -16,6 +16,15 @@ public enum ServerError
     NotAnswering,
     DownloadFailed,
     WrongDownload,
+    /// <summary>The user or the password.</summary>
+    Unauthorized,
+    AddressInvalid,
+    AddressInsecure,
+    LoginTimedOut,
+    RestoreFailed,
+    RestoreStalled,
+    /// <summary>It started again since, and what ran in it stopped with it.</summary>
+    RestoreGone,
     // The site of a source
     NoInternet,
     SiteNotFound,

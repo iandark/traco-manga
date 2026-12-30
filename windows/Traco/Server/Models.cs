@@ -113,4 +113,13 @@ internal static class CoverAddress
 [JsonSerializable(typeof(Nodes<Extension>))]
 [JsonSerializable(typeof(FetchedExtensions))]
 [JsonSerializable(typeof(Nodes<ExtensionStore>))]
+[JsonSerializable(typeof(ServerSettings))]
+[JsonSerializable(typeof(MangaCategories))]
+[JsonSerializable(typeof(BackupCheck))]
+[JsonSerializable(typeof(StartedRestore))]
+[JsonSerializable(typeof(RestoreStatus))]
+[JsonSerializable(typeof(CreatedBackup))]
+[JsonSerializable(typeof(Nodes<Tracker>))]
+[JsonSerializable(typeof(Nodes<TrackRecord>))]
+[JsonSerializable(typeof(TrackSearch))]
 internal sealed partial class ServerFormat : JsonSerializerContext;

@@ -39,7 +39,7 @@ internal sealed class FakeServer : IDisposable
     /// <summary>One line per change, in order.</summary>
     public string[] Log { get { lock (access) return [.. log]; } }
 
-    public static byte[] Ok(string body) => Http("200 OK", Encoding.UTF8.GetBytes(body));
+    public static byte[] Ok(string body) => Http("200 OK", Encoding.UTF8.GetBytes(body), "Set-Cookie: greeted=1\r\n");
     public static byte[] Http(string status, byte[] body, string headers = "") =>
         [.. Encoding.ASCII.GetBytes($"HTTP/1.1 {status}\r\nContent-Length: {body.Length}\r\nConnection: close\r\n{headers}\r\n"), .. body];
 
@@ -83,8 +83,11 @@ internal sealed class FakeServer : IDisposable
             }
             while (start < 0 || received.Length - start - 4 < Length(text[..start]));
             Received = text;
-            await stream.WriteAsync(Response ?? Ok(await Reply(JsonNode.Parse(text[(start + 4)..])!)));
+            await stream.WriteAsync(Response ?? Ok(await Reply(JsonNode.Parse(Question(text[(start + 4)..]))!)));
         }
+
+        // One that comes with a file has it in its first part.
+        static string Question(string body) => body.StartsWith("--", StringComparison.Ordinal) ? body.Split("\r\n\r\n", 3)[1].Split("\r\n")[0] : body;
 
         static int Length(string head) => head.Split("\r\n").FirstOrDefault(line => line.StartsWith("Content-Length:", StringComparison.OrdinalIgnoreCase)) is { } line
             ? int.Parse(line.AsSpan(15)) : 0;
@@ -92,6 +95,7 @@ internal sealed class FakeServer : IDisposable
 
     private async Task<string> Reply(JsonNode request)
     {
+        if ((string)request["query"]! == "{ aboutServer { version } }" && Answers is not null) return """{"data":{"aboutServer":{"version":"v2"}}}""";
         if (Answers is { } answers) return answers((string)request["query"]!, request["variables"]!);
         return (await Change(request)).ToJsonString();
     }

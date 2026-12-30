@@ -111,7 +111,7 @@ public sealed class ListTests : IDisposable
     [TestMethod]
     public async Task TheHistoryHasOneChapterOfEachMangaAndHidesThem()
     {
-        var history = new HistoryModel(() => server.Api, file);
+        var history = new HistoryModel(() => server.Api, "local", file);
         var last = Listed(9, 1, read: 900);
         server.Answers = (_, _) => Data($$"""
             "chapters":{"nodes":[{{last}},{{Listed(8, 2, read: 800)}},{{Listed(7, 1, read: 700)}},{{Listed(6, 3, read: 600)}}]}

@@ -63,6 +63,13 @@ internal static class Covers
         }
     }
 
+    /// <summary>Those of another server have the same addresses.</summary>
+    public static void Forget()
+    {
+        Cache.Clear();
+        size = 0;
+    }
+
     public static void End() => Decoder.Dispose();
 
     private static void Keep((string, int) key, Entry entry)

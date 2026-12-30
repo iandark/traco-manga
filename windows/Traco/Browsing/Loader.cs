@@ -42,6 +42,9 @@ public abstract class Loader
         }
     }
 
+    /// <summary>What is being loaded no longer counts.</summary>
+    protected void Drop() => number++;
+
     /// <summary>As if nothing had been loaded.</summary>
     protected void Reset()
     {

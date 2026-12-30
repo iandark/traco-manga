@@ -17,7 +17,7 @@ pub fn decode(data: &[u8], target: Target) -> Result<SharedPixels, Error> {
             ImageError::Limits(_) => Error::TooLarge,
             _ => Error::Damaged,
         })?;
-    share(&reduce(image, target))
+    share(&reduce(image, target), target.cover)
 }
 
 /// Never enlarges: the screen does it better, and with less memory.
@@ -36,7 +36,16 @@ fn reduce(image: DynamicImage, target: Target) -> DynamicImage {
     }
 }
 
-fn share(image: &DynamicImage) -> Result<SharedPixels, Error> {
+/// The icons of the sources, which come as covers, may have transparent parts. A page never has.
+fn share(image: &DynamicImage, keeps_transparency: bool) -> Result<SharedPixels, Error> {
+    if keeps_transparency && image.color().has_alpha() {
+        let rgba = image.to_rgba8();
+        return SharedPixels::new(rgba.width(), rgba.height(), |pixels| {
+            for (to, from) in pixels.as_chunks_mut::<4>().0.iter_mut().zip(rgba.as_raw().as_chunks::<4>().0) {
+                *to = premultiplied(*from);
+            }
+        });
+    }
     let converted;
     let rgb = match image {
         DynamicImage::ImageRgb8(rgb) => rgb,
@@ -50,6 +59,12 @@ fn share(image: &DynamicImage) -> Result<SharedPixels, Error> {
             *to = [from[2], from[1], from[0], 255];
         }
     })
+}
+
+/// From RGBA to BGRA, with the colors already reduced by the opacity, as Windows wants them.
+fn premultiplied([red, green, blue, alpha]: [u8; 4]) -> [u8; 4] {
+    let reduce = |color: u8| ((u16::from(color) * u16::from(alpha) + 127) / 255) as u8;
+    [reduce(blue), reduce(green), reduce(red), alpha]
 }
 
 #[cfg(test)]
@@ -66,5 +81,12 @@ mod tests {
         assert_eq!(size(100, 100, true), (200, 100));
         assert_eq!(size(1000, 1000, false), (400, 200));
         assert_eq!(size(1, 1, false), (1, 1));
+    }
+
+    #[test]
+    fn transparent_colors_are_premultiplied() {
+        assert_eq!(premultiplied([10, 20, 30, 255]), [30, 20, 10, 255]);
+        assert_eq!(premultiplied([200, 100, 50, 128]), [25, 50, 100, 128]);
+        assert_eq!(premultiplied([255, 255, 255, 0]), [0, 0, 0, 0]);
     }
 }
