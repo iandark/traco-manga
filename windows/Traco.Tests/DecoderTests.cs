@@ -14,6 +14,17 @@ public sealed class DecoderTests : IDisposable
 
     public void Dispose() => decoder.Dispose();
 
+    /// <summary>The screens know how to show this error, and no other.</summary>
+    [TestMethod]
+    public async Task ADecoderThatDoesNotStartIsAnErrorOfTheFile()
+    {
+        using var missing = new Decoder(Files.Program + ".missing");
+        using var file = Files.Open("order.cbz");
+        using var pages = Files.Temporary();
+        var error = await Assert.ThrowsExactlyAsync<DecoderException>(() => missing.Extract(file, pages, Cancellation));
+        Assert.AreEqual(DecoderError.Stopped, error.Error);
+    }
+
     /// <summary>The first four colors of the archives, in the order of reading: the path outside, 3/2, 3/10 and 10/1.</summary>
     [TestMethod]
     [DataRow("order.cbz", "ffff00 ff0000 00ff00 0000ff")]

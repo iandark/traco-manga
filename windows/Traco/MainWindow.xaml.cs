@@ -418,6 +418,8 @@ public sealed partial class MainWindow : Window
         decoder.Dispose();
         Covers.End();
         preferences.Dispose();
+        // Everything was saved and ended. A timer or a cover that arrived now would look for a window that is gone, and crash.
+        Environment.Exit(0);
     }
 
     // Choosing

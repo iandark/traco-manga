@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
 
 namespace Traco.Decoding;
@@ -29,6 +30,7 @@ public sealed class Decoder(string program, TimeSpan? pageTimeout = null) : IDis
     /// How long a page that nobody wants anymore may still take. Starting another process takes longer than most pages, and
     /// whoever goes fast through a book leaves many behind.
     /// </summary>
+    private const int StartAttempts = 5;
     private static readonly TimeSpan Patience = TimeSpan.FromMilliseconds(300);
 
     /// <summary>Longest time for a page: a real one takes milliseconds.</summary>
@@ -127,7 +129,7 @@ public sealed class Decoder(string program, TimeSpan? pageTimeout = null) : IDis
 
     private T Answer<T>(TimeSpan timeout, CancellationToken cancellation, Func<DecoderProcess, T> request)
     {
-        var run = process ??= new DecoderProcess(program);
+        var run = process ??= Start();
         using var limit = new CancellationTokenSource(timeout);
         using var hurry = cancellation.Register(() => limit.CancelAfter(timeout == Timeout.InfiniteTimeSpan ? TimeSpan.Zero : Patience));
         // Nothing can stop a decoder from inside: it is ended, and the read below fails.
@@ -147,6 +149,17 @@ public sealed class Decoder(string program, TimeSpan? pageTimeout = null) : IDis
         {
             // Killed after it answered: the next request needs another one.
             if (limit.IsCancellationRequested) Drop();
+        }
+    }
+
+    private DecoderProcess Start()
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try { return new DecoderProcess(program); }
+            // Windows also refuses while another program creates the profile of its container, or this one in another process.
+            catch (ExternalException) when (attempt < StartAttempts) { Thread.Sleep(50); }
+            catch (ExternalException e) { throw new DecoderException(DecoderError.Stopped, e.Message); }
         }
     }
 

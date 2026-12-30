@@ -22,8 +22,8 @@ internal sealed unsafe class DecoderProcess : IDisposable
     private const int ExitUnprotected = 3;
     private static readonly HRESULT AlreadyExists = PInvoke.HRESULT_FROM_WIN32(WIN32_ERROR.ERROR_ALREADY_EXISTS);
 
-    /// <summary>Made once: it is the same for every run.</summary>
-    private static readonly Lazy<nint> Container = new(() => (nint)ContainerSid().Value);
+    private static readonly Lock MakingContainer = new();
+    private static nint container;
     private static readonly Lazy<nint> PackageContents = new(() => (nint)CapabilitySid("packageContents").Value);
 
     private readonly SafeFileHandle job;
@@ -130,7 +130,7 @@ internal sealed unsafe class DecoderProcess : IDisposable
         using var attributes = new ProcessAttributes(4);
         // Without it, the decoder could not even start from the folder of an installed package.
         SID_AND_ATTRIBUTES capability = new() { Sid = new((void*)PackageContents.Value), Attributes = PInvoke.SE_GROUP_ENABLED };
-        SECURITY_CAPABILITIES capabilities = new() { AppContainerSid = new((void*)Container.Value), Capabilities = &capability, CapabilityCount = 1 };
+        SECURITY_CAPABILITIES capabilities = new() { AppContainerSid = new((void*)Container), Capabilities = &capability, CapabilityCount = 1 };
         attributes.Add(PInvoke.PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES, &capabilities, (nuint)sizeof(SECURITY_CAPABILITIES));
         // Only these reach the decoder, whatever other handles the app has open.
         var handles = stackalloc HANDLE[2] { (HANDLE)input.ClientSafePipeHandle.DangerousGetHandle(), (HANDLE)output.ClientSafePipeHandle.DangerousGetHandle() };
@@ -160,6 +160,22 @@ internal sealed unsafe class DecoderProcess : IDisposable
         }
         new SafeFileHandle(information.hThread, ownsHandle: true).Dispose();
         return new SafeFileHandle(information.hProcess, ownsHandle: true);
+    }
+
+    /// <summary>
+    /// Made once: it is the same for every run. One at a time: the profile already exists for the others before Windows can start
+    /// something in it. After a failure, the next run tries again.
+    /// </summary>
+    private static nint Container
+    {
+        get
+        {
+            lock (MakingContainer)
+            {
+                if (container == 0) container = (nint)ContainerSid().Value;
+                return container;
+            }
+        }
     }
 
     private static PSID CapabilitySid(string name)
