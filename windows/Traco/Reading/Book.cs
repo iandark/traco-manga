@@ -3,35 +3,42 @@ using Traco.Decoding;
 
 namespace Traco.Reading;
 
-/// <summary>A comic or PDF of the computer, open in the reader.</summary>
+/// <summary>A comic, PDF, image or folder of images of the computer, open in the reader.</summary>
 public sealed class Book : IDisposable
 {
-    /// <summary>The file, or the one with the extracted pages.</summary>
-    private readonly SafeFileHandle file;
-    private readonly Func<int, CancellationToken, Task<DecodedImage>> page;
+    /// <summary>The file, or the one with the extracted pages; none for images.</summary>
+    private readonly SafeFileHandle? file;
+    private readonly Func<int, Target, CancellationToken, Task<DecodedImage>> page;
 
-    private Book(string path, SafeFileHandle file, int count, Func<int, CancellationToken, Task<DecodedImage>> page)
+    private Book(string path, SafeFileHandle? file, int count, Func<int, Target, CancellationToken, Task<DecodedImage>> page)
     {
         (this.file, this.page) = (file, page);
-        (Title, PageCount) = (Path.GetFileNameWithoutExtension(path), count);
+        (Key, Title, PageCount) = (path, file is null ? Path.GetFileName(path) : Path.GetFileNameWithoutExtension(path), count);
     }
 
+    /// <summary>What it is known by, to go back to its last page: the path of the file or folder.</summary>
+    public string Key { get; }
     public string Title { get; }
+    /// <summary>The page to open at, when an image was chosen.</summary>
+    public int? Start { get; private init; }
     public int PageCount { get; }
 
     public static async Task<Book> Open(Decoder decoder, string path, CancellationToken cancellation)
     {
+        path = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+        if (Directory.Exists(path)) return await Task.Run(() => OpenFolder(decoder, path, null), cancellation);
+        if (PageNames.IsImage(path)) return await Task.Run(() => OpenFolder(decoder, Path.GetDirectoryName(path)!, path), cancellation);
         var file = File.OpenHandle(path, options: FileOptions.RandomAccess);
         try
         {
             if (Path.GetExtension(path).Equals(".pdf", StringComparison.OrdinalIgnoreCase))
             {
                 var count = await decoder.OpenPdf(file, cancellation);
-                return new(path, file, count, (index, token) => decoder.PdfPage(file, index, Target.Page, token));
+                return new(path, file, count, (index, target, token) => decoder.PdfPage(file, index, target, token));
             }
             var numbers = await decoder.ListZip(file, cancellation);
             if (numbers.Length > 0)
-                return new(path, file, numbers.Length, (index, token) => decoder.ZipPage(file, numbers[index], Target.Page, token));
+                return new(path, file, numbers.Length, (index, target, token) => decoder.ZipPage(file, numbers[index], target, token));
         }
         catch
         {
@@ -41,9 +48,26 @@ public sealed class Book : IDisposable
         using (file) return await Extract(decoder, path, file, cancellation);
     }
 
-    public Task<DecodedImage> Page(int index, CancellationToken cancellation) => page(index, cancellation);
+    /// <summary>A page, reduced to fit in the target.</summary>
+    public Task<DecodedImage> Page(int index, Target target, CancellationToken cancellation) => page(index, target, cancellation);
 
-    public void Dispose() => file.Dispose();
+    public void Dispose() => file?.Dispose();
+
+    /// <param name="chosen">The image to open the folder at.</param>
+    private static Book OpenFolder(Decoder decoder, string folder, string? chosen)
+    {
+        string[] images = [.. Directory.EnumerateFiles(folder).Where(path => PageNames.IsPage(Path.GetFileName(path)))];
+        Array.Sort(images, (a, b) => PageNames.Compare(Path.GetFileName(a), Path.GetFileName(b)));
+        // A hidden image is not among the pages, but it was asked for.
+        if (chosen is not null && !images.Contains(chosen, StringComparer.OrdinalIgnoreCase)) images = [chosen];
+        if (images.Length == 0) throw new DecoderException(DecoderError.Empty);
+        return new(folder, null, images.Length, async (index, target, token) =>
+        {
+            using var file = File.OpenHandle(images[index]);
+            return await decoder.Image(file, new(0, RandomAccess.GetLength(file)), target, token);
+        })
+        { Start = chosen is null ? null : Array.FindIndex(images, path => path.Equals(chosen, StringComparison.OrdinalIgnoreCase)) };
+    }
 
     private static async Task<Book> Extract(Decoder decoder, string path, SafeFileHandle file, CancellationToken cancellation)
     {
@@ -53,7 +77,7 @@ public sealed class Book : IDisposable
         try
         {
             var extents = await decoder.Extract(file, pages, cancellation);
-            return new(path, pages, extents.Length, (index, token) => decoder.Image(pages, extents[index], Target.Page, token));
+            return new(path, pages, extents.Length, (index, target, token) => decoder.Image(pages, extents[index], target, token));
         }
         catch
         {

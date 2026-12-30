@@ -34,3 +34,7 @@ D3D11_TEXTURE2D_DESC
 D3D11_MAPPED_SUBRESOURCE
 DeriveCapabilitySidsFromName
 SE_GROUP_ENABLED
+AllowSetForegroundWindow
+SetForegroundWindow
+CommandLineToArgvW
+GetDpiForWindow

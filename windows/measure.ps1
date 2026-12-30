@@ -12,6 +12,8 @@ Processors that the app may use, to come close to a modest computer. 0: all.
 param([Parameter(Mandatory)][string]$Program, [string]$File, [int]$Runs = 5, [int]$Cores = 0, [switch]$Scroll)
 $ErrorActionPreference = 'Stop'
 $log = [IO.Path]::GetTempFileName()
+# Not the preferences of who uses the computer.
+$data = Join-Path ([IO.Path]::GetTempPath()) "traco-measure-$PID"
 
 function Get-Family([int]$Id) {
     @(Get-Process -Id $Id -ErrorAction Ignore) + @(Get-CimInstance Win32_Process -Filter "ParentProcessId=$Id" |
@@ -43,6 +45,7 @@ function Stop-App($App) {
 }
 
 $env:TRACO_MEASURE = $log
+$env:TRACO_DATA = $data
 try {
     $last = if ($File) { '^\d+ page$' } else { '^\d+ window$' }
     $times = foreach ($run in 1..$Runs) {
@@ -60,6 +63,8 @@ try {
     }
 
     if ($Scroll) { $env:TRACO_MEASURE_SCROLL = 1 }
+    # Each measurement starts at the first page.
+    Remove-Item $data -Recurse -ErrorAction Ignore
     $app = Start-App
     $null = Wait-Log $last 30
     if ($Scroll) { Wait-Log 'scroll' 40 }
@@ -73,9 +78,13 @@ try {
         '{0}: private {1:n0} MB (peak {2:n0}), working set {3:n0} MB (peak {4:n0})' -f $process.Name, ($process.PrivateMemorySize64 / 1MB),
             ($process.PeakPagedMemorySize64 / 1MB), ($process.WorkingSet64 / 1MB), ($process.PeakWorkingSet64 / 1MB)
     }
+    # The names of the counters are in the language of Windows; those of the classes are not.
+    $card = Get-CimInstance Win32_PerfFormattedData_GPUPerformanceCounters_GPUProcessMemory -Filter "Name LIKE 'pid_$($app.Id)_%'"
+    'graphics card: {0:n0} MB of its own, {1:n0} MB of the computer' -f (($card | Measure-Object DedicatedUsage -Sum).Sum / 1MB),
+        (($card | Measure-Object SharedUsage -Sum).Sum / 1MB)
     Stop-App $app
 }
 finally {
-    Remove-Item env:TRACO_MEASURE, env:TRACO_MEASURE_SCROLL -ErrorAction Ignore
-    Remove-Item $log -ErrorAction Ignore
+    Remove-Item env:TRACO_MEASURE, env:TRACO_MEASURE_SCROLL, env:TRACO_DATA -ErrorAction Ignore
+    Remove-Item $log, $data -Recurse -ErrorAction Ignore
 }

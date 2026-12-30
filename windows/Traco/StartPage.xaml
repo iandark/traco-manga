@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl x:Class="Traco.StartPage"
+  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:app="using:Traco">
+  <Grid x:Name="Root">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="48" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+    <Grid x:Name="TitleArea" Background="Transparent">
+      <StackPanel Orientation="Horizontal" Spacing="12" Margin="16,0" VerticalAlignment="Center">
+        <Image Width="20" Height="20" Source="ms-appx:///Assets/Square44x44Logo.targetsize-48_altform-unplated.png" />
+        <TextBlock Style="{ThemeResource CaptionTextBlockStyle}" VerticalAlignment="Center" Text="Traçô" />
+      </StackPanel>
+    </Grid>
+
+    <ScrollViewer x:Name="Choices" Grid.Row="1">
+      <StackPanel MaxWidth="560" Padding="24,32" Spacing="12">
+        <Image Width="96" Height="96" Source="ms-appx:///Assets/Square44x44Logo.targetsize-256_altform-unplated.png" />
+        <TextBlock Style="{ThemeResource TitleTextBlockStyle}" HorizontalAlignment="Center" Text="{x:Bind app:Strings.Get('OpenComic')}" />
+        <TextBlock HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+          Text="{x:Bind app:Strings.Get('DropHere')}" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="8" Margin="0,8">
+          <Button x:Name="OpenButton" Style="{ThemeResource AccentButtonStyle}" Content="{x:Bind app:Strings.Get('Open')}" ToolTipService.ToolTip="Ctrl+O"
+            Click="FileWasClicked" />
+          <Button Content="{x:Bind app:Strings.Get('OpenFolder')}" ToolTipService.ToolTip="Ctrl+Shift+O" Click="FolderWasClicked" />
+          <Button Content="{x:Bind app:Strings.Get('Settings')}" Click="SettingsWasClicked" />
+        </StackPanel>
+        <Grid x:Name="RecentTitle" Margin="0,16,0,0">
+          <TextBlock Style="{ThemeResource BodyStrongTextBlockStyle}" VerticalAlignment="Center" Text="{x:Bind app:Strings.Get('Recent')}" />
+          <HyperlinkButton HorizontalAlignment="Right" Content="{x:Bind app:Strings.Get('Clear')}" Click="ClearWasClicked" />
+        </Grid>
+        <StackPanel x:Name="RecentList" Spacing="4" />
+      </StackPanel>
+    </ScrollViewer>
+
+    <StackPanel x:Name="Status" Grid.Row="1" Visibility="Collapsed" MaxWidth="480" Padding="24" Spacing="12" VerticalAlignment="Center">
+      <ProgressRing x:Name="Ring" IsActive="False" Width="40" Height="40" />
+      <FontIcon x:Name="Warning" Glyph="&#xE7BA;" FontSize="36" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+      <TextBlock x:Name="StatusTitle" Style="{ThemeResource SubtitleTextBlockStyle}" HorizontalAlignment="Center" />
+      <TextBlock x:Name="StatusName" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+      <TextBlock x:Name="StatusReason" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="8" Margin="0,8">
+        <Button x:Name="RetryButton" Style="{ThemeResource AccentButtonStyle}" Content="{x:Bind app:Strings.Get('TryAgain')}" Click="RetryWasClicked" />
+        <Button x:Name="BackButton" Content="{x:Bind app:Strings.Get('Back')}" Click="BackWasClicked">
+          <Button.KeyboardAccelerators><KeyboardAccelerator Key="Escape" /></Button.KeyboardAccelerators>
+        </Button>
+      </StackPanel>
+    </StackPanel>
+
+    <InfoBar x:Name="NoticeBar" Grid.Row="1" VerticalAlignment="Bottom" Margin="24" Severity="Warning" />
+  </Grid>
+</UserControl>

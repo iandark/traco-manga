@@ -1,139 +1,300 @@
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Hosting;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.Windows.Storage.Pickers;
 using Traco.Decoding;
 using Traco.Reading;
 using Windows.ApplicationModel.DataTransfer;
-using Windows.Storage;
-using Windows.System;
+using Windows.Graphics;
+using Windows.Win32;
+using Windows.Win32.Foundation;
+using WinRT;
 
 namespace Traco;
 
+/// <summary>The window: the start, the settings or a book.</summary>
 public sealed partial class MainWindow : Window
 {
+    private static readonly string[] Archives = [".cbz", ".zip", ".cbr", ".rar", ".cb7", ".7z", ".cbt", ".tar", ".pdf"];
+    private static readonly SizeInt32 UsualSize = new(1100, 800), SmallestSize = new(480, 400);
+    /// <summary>What opens faster than this goes from one screen to the other, without a third one between them.</summary>
+    private static readonly TimeSpan OpeningDelay = TimeSpan.FromMilliseconds(300);
+
+    private readonly PreferencesFile preferences;
     private readonly Decoder decoder = new(Path.Combine(AppContext.BaseDirectory, "TracoDecoder.exe"));
     private PageCanvas? canvas;
     private ReaderView? reader;
     private CancellationTokenSource? opening;
+    /// <summary>Its place when it is neither maximized nor in full screen.</summary>
+    private RectInt32 place;
 
-    public MainWindow()
+    public MainWindow(PreferencesFile preferences)
     {
+        this.preferences = preferences;
         InitializeComponent();
         ExtendsContentIntoTitleBar = true;
-        Root.DragOver += (_, e) => e.AcceptedOperation = DataPackageOperation.Copy;
-        Root.Drop += Drop;
-        Root.PreviewKeyDown += KeyDown;
+        AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall;
+        AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "Traco.ico"));
+        ApplyAppearance();
+        RestorePlace();
+        AppWindow.Changed += PlaceWasChanged;
         Root.Loaded += (_, _) => Timing.Log("window");
-        Closed += (_, _) =>
+        // The graphics card may have restarted in the meantime.
+        Activated += (_, e) =>
         {
-            reader?.Dispose();
-            canvas?.Dispose();
-            decoder.Dispose();
+            if (e.WindowActivationState != WindowActivationState.Deactivated) canvas?.Recover();
         };
+        Closed += (_, _) => End();
+        preferences.SaveFailed += () => DispatcherQueue.TryEnqueue(() => Notice(Strings.Get("PreferencesNotSaved")));
     }
 
-    public async void Open(string path)
+    /// <summary>What it is out of the full screen. Native AOT does not know the class of the presenter by itself.</summary>
+    private OverlappedPresenter? Frame =>
+        AppWindow.Presenter is { Kind: AppWindowPresenterKind.Overlapped } presenter ? presenter.As<OverlappedPresenter>() : null;
+    private bool IsFullScreen => AppWindow.Presenter.Kind == AppWindowPresenterKind.FullScreen;
+
+    /// <summary>Shows the window for the first time.</summary>
+    public void Start(string? path)
+    {
+        // With a book to open, the start is not even built.
+        if (path is null) ShowStart(); else Open(path);
+        Activate();
+        if (preferences.Problem is { } problem) Notice(Strings.Get($"Preferences{problem}"));
+    }
+
+    public void ComeToFront(string? path)
+    {
+        if (Frame is { State: OverlappedPresenterState.Minimized } frame) frame.Restore();
+        Activate();
+        PInvoke.SetForegroundWindow((HWND)WinRT.Interop.WindowNative.GetWindowHandle(this));
+        if (path is not null) Open(path);
+    }
+
+    // Books
+
+    private async void Open(string path)
     {
         opening?.Cancel();
-        var token = (opening = new()).Token;
+        var cancellation = opening = new();
+        var token = cancellation.Token;
         try
         {
-            var book = await Book.Open(decoder, path, token);
+            var work = Book.Open(decoder, path, token);
+            if (await Task.WhenAny(work, Task.Delay(OpeningDelay, token)) != work && !token.IsCancellationRequested) ShowStart().ShowOpening(Path.GetFileName(path));
+            var book = await work;
             if (token.IsCancellationRequested)
             {
                 book.Dispose();
                 return;
             }
             Show(book);
+            Remember(preferences => preferences.AddRecent(path));
         }
-        catch (OperationCanceledException) { }
-        catch (Exception e) when (e is DecoderException or IOException or UnauthorizedAccessException)
+        catch (Exception) when (token.IsCancellationRequested) { }
+        catch (Exception e) when (e is DecoderException or IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception
+            or ArgumentException or NotSupportedException)
         {
             Timing.Log($"failed: {e.Message}");
-            Message.Text = e.Message;
+            if (e is FileNotFoundException or DirectoryNotFoundException) Remember(preferences => preferences.Recent.Remove(path));
+            ShowStart().ShowFailure(Path.GetFileName(path), Strings.Reason(e), () => Open(path));
+        }
+        finally
+        {
+            if (opening == cancellation) opening = null;
+            cancellation.Dispose();
         }
     }
 
     private void Show(Book book)
     {
-        var compositor = ElementCompositionPreview.GetElementVisual(Root).Compositor;
-        canvas ??= new PageCanvas(compositor);
-        if (reader is not null)
-        {
-            Root.Children.Remove(reader);
-            reader.Dispose();
-        }
-        reader = new ReaderView(book, canvas, compositor);
-        reader.FirstPageShown += () => Timing.Log("page");
-        reader.Loaded += (sender, _) => ((ReaderView)sender).TakeFocus();
-        Root.Children.Add(reader);
+        canvas ??= new(ElementCompositionPreview.GetElementVisual(Root).Compositor);
+        var view = new ReaderView(book, canvas, preferences) { IsFullScreen = IsFullScreen };
+        view.FirstPageShown += () => Timing.Log("page");
+        view.Closed += () => ShowStart();
+        view.FullScreenToggled += ToggleFullScreen;
+        view.BarsChanged += UpdateTitleBar;
+        Show(view, view.TitleBar);
+        reader = view;
         Title = $"{book.Title} – Traçô";
-        if (Timing.IsOn) MeasureReading(reader);
+        UpdateTitleBar();
+        Timing.MeasureScroll(view);
     }
 
-    /// <summary>For measure.ps1: scrolls the whole book as a webtoon and counts the frames that came late.</summary>
-    private async void MeasureReading(ReaderView target)
+    // Screens
+
+    private StartPage ShowStart()
     {
-        if (Environment.GetEnvironmentVariable("TRACO_MEASURE_SCROLL") is null) return;
-        await Task.Delay(1500);
-        target.Change(ReadingMode.Webtoon);
-        await Task.Delay(1500);
-        var times = new List<double>();
-        var watch = System.Diagnostics.Stopwatch.StartNew();
-        var offset = 0.0;
-        var end = new TaskCompletionSource();
-        void Frame(object? sender, object e)
+        opening = null;
+        if (IsFullScreen) ToggleFullScreen();
+        var page = new StartPage(preferences.Values.Recent);
+        page.FileAsked += () => _ = PickFile();
+        page.FolderAsked += () => _ = PickFolder();
+        page.Chosen += Open;
+        page.Cleared += () => Remember(preferences => preferences.Recent.Clear());
+        page.SettingsAsked += () => ShowSettings(isThemeChosen: false);
+        page.Canceled += () =>
         {
-            var now = watch.Elapsed.TotalSeconds;
-            // 4000 points per second, as in the measurements of the macOS app.
-            if (times.Count > 0) offset += 4000 * (now - times[^1]);
-            times.Add(now);
-            if (offset > target.ScrollTo(offset) || now > 20) end.TrySetResult();
-        }
-        Microsoft.UI.Xaml.Media.CompositionTarget.Rendering += Frame;
-        await end.Task;
-        Microsoft.UI.Xaml.Media.CompositionTarget.Rendering -= Frame;
-        double[] frames = [.. times.Zip(times.Skip(1), (a, b) => (b - a) * 1000).Order()];
-        var usual = frames[frames.Length / 2];
-        Timing.Log($"scroll frames={frames.Length} usual={usual:0.0}ms late={frames.Count(f => f > usual * 1.5)} worst={frames[^1]:0.0}ms");
+            opening?.Cancel();
+            ShowStart();
+        };
+        Show(page, page.TitleBar);
+        return page;
     }
 
-    private async void Open(object sender, RoutedEventArgs e)
+    private void ShowSettings(bool isThemeChosen)
     {
-        var picker = new Microsoft.Windows.Storage.Pickers.FileOpenPicker(AppWindow.Id);
-        foreach (var extension in (string[])[".cbz", ".zip", ".cbr", ".rar", ".cb7", ".7z", ".cbt", ".tar", ".pdf"]) picker.FileTypeFilter.Add(extension);
+        var page = new SettingsPage(preferences.Values, isThemeChosen);
+        page.Changed += () =>
+        {
+            preferences.Save();
+            // With other colors, the screen has to be built again.
+            if (ApplyAppearance()) ShowSettings(isThemeChosen: true);
+        };
+        page.Closed += () => ShowStart();
+        Show(page, page.TitleBar);
+    }
+
+    private void Show(UserControl screen, UIElement titleBar)
+    {
+        reader?.Dispose();
+        reader = null;
+        Title = "Traçô";
+        Root.Children.Clear();
+        Root.Children.Add(screen);
+        SetTitleBar(titleBar);
+        UpdateTitleBar();
+    }
+
+    private void Notice(string text)
+    {
+        if (reader is not null) reader.Notice(text);
+        else (Root.Children.FirstOrDefault() as StartPage)?.Notice(text);
+    }
+
+    private void Remember(Action<Preferences> change)
+    {
+        change(preferences.Values);
+        preferences.Save();
+    }
+
+    // Window
+
+    /// <summary>Says whether the colors are others.</summary>
+    private bool ApplyAppearance()
+    {
+        var isChanged = Themes.Apply(preferences.Values.Theme);
+        var (theme, titleBar) = preferences.Values.Scheme switch
+        {
+            Scheme.Light => (ElementTheme.Light, TitleBarTheme.Light),
+            Scheme.Dark => (ElementTheme.Dark, TitleBarTheme.Dark),
+            _ => (ElementTheme.Default, TitleBarTheme.UseDefaultAppMode),
+        };
+        // The background of the window only looks for its brush again when the variant changes.
+        if (isChanged) Root.RequestedTheme = theme == ElementTheme.Light ? ElementTheme.Dark : ElementTheme.Light;
+        Root.RequestedTheme = theme;
+        AppWindow.TitleBar.PreferredTheme = titleBar;
+        return isChanged;
+    }
+
+    /// <summary>In the reader, the buttons of the window go away with the bars.</summary>
+    private void UpdateTitleBar()
+    {
+        var isShown = reader?.AreBarsShown != false;
+        AppWindow.TitleBar.PreferredHeightOption = isShown ? TitleBarHeightOption.Tall : TitleBarHeightOption.Collapsed;
+        AppWindow.TitleBar.PreferredTheme = reader is null && preferences.Values.Scheme != Scheme.Dark
+            ? preferences.Values.Scheme == Scheme.Light ? TitleBarTheme.Light : TitleBarTheme.UseDefaultAppMode
+            : TitleBarTheme.Dark;
+        if (isShown) reader?.SetCaptionWidth(IsFullScreen ? 0 : AppWindow.TitleBar.RightInset / (Root.XamlRoot?.RasterizationScale ?? 1));
+    }
+
+    private void ToggleFullScreen()
+    {
+        AppWindow.SetPresenter(IsFullScreen ? AppWindowPresenterKind.Default : AppWindowPresenterKind.FullScreen);
+        if (reader is not null) reader.IsFullScreen = IsFullScreen;
+        UpdateTitleBar();
+    }
+
+    private void RestorePlace()
+    {
+        var presenter = Frame!;
+        var scale = PInvoke.GetDpiForWindow((HWND)WinRT.Interop.WindowNative.GetWindowHandle(this)) / 96.0;
+        (presenter.PreferredMinimumWidth, presenter.PreferredMinimumHeight) = (Scaled(SmallestSize.Width), Scaled(SmallestSize.Height));
+        if (preferences.Values.Window is { } saved)
+        {
+            place = new(saved.X, saved.Y, saved.Width, saved.Height);
+            // The screen where it was may be gone.
+            var area = DisplayArea.GetFromRect(place, DisplayAreaFallback.Nearest).WorkArea;
+            place.Width = Math.Clamp(place.Width, Math.Min(presenter.PreferredMinimumWidth.Value, area.Width), area.Width);
+            place.Height = Math.Clamp(place.Height, Math.Min(presenter.PreferredMinimumHeight.Value, area.Height), area.Height);
+            place.X = Math.Clamp(place.X, area.X, area.X + area.Width - place.Width);
+            place.Y = Math.Clamp(place.Y, area.Y, area.Y + area.Height - place.Height);
+            AppWindow.MoveAndResize(place);
+            if (saved.IsMaximized) presenter.Maximize();
+            return;
+        }
+        var work = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Nearest).WorkArea;
+        var (width, height) = (Math.Min(Scaled(UsualSize.Width), work.Width), Math.Min(Scaled(UsualSize.Height), work.Height));
+        place = new(work.X + (work.Width - width) / 2, work.Y + (work.Height - height) / 2, width, height);
+        AppWindow.MoveAndResize(place);
+
+        int Scaled(int size) => (int)(size * scale);
+    }
+
+    private void PlaceWasChanged(AppWindow sender, AppWindowChangedEventArgs e)
+    {
+        if ((e.DidPositionChange || e.DidSizeChange) && Frame is { State: OverlappedPresenterState.Restored })
+            place = new(sender.Position.X, sender.Position.Y, sender.Size.Width, sender.Size.Height);
+        if (e.DidPresenterChange && reader is not null) reader.IsFullScreen = IsFullScreen;
+        if (e.DidSizeChange) UpdateTitleBar();
+    }
+
+    private void End()
+    {
+        opening?.Cancel();
+        var isMaximized = Frame is { State: OverlappedPresenterState.Maximized };
+        Remember(preferences => preferences.Window = new(place.X, place.Y, place.Width, place.Height, isMaximized));
+        reader?.Dispose();
+        canvas?.Dispose();
+        decoder.Dispose();
+        preferences.Dispose();
+    }
+
+    // Choosing
+
+    private async void OpenFileWasPressed(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs e)
+    {
+        e.Handled = true;
+        await PickFile();
+    }
+
+    private async void OpenFolderWasPressed(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs e)
+    {
+        e.Handled = true;
+        await PickFolder();
+    }
+
+    private async Task PickFile()
+    {
+        var picker = new FileOpenPicker(AppWindow.Id);
+        foreach (var extension in (string[])[.. Archives, .. PageNames.ImageExtensions]) picker.FileTypeFilter.Add(extension);
         if (await picker.PickSingleFileAsync() is { } file) Open(file.Path);
     }
 
-    private async void Drop(object sender, DragEventArgs e)
+    private async Task PickFolder()
+    {
+        if (await new FolderPicker(AppWindow.Id).PickSingleFolderAsync() is { } folder) Open(folder.Path);
+    }
+
+    private void SomethingIsOver(object sender, DragEventArgs e) =>
+        e.AcceptedOperation = e.DataView.Contains(StandardDataFormats.StorageItems) ? DataPackageOperation.Copy : DataPackageOperation.None;
+
+    private async void SomethingWasDropped(object sender, DragEventArgs e)
     {
         if (!e.DataView.Contains(StandardDataFormats.StorageItems)) return;
         var items = await e.DataView.GetStorageItemsAsync();
-        if (items.OfType<StorageFile>().FirstOrDefault() is { } file) Open(file.Path);
-    }
-
-    private void KeyDown(object sender, KeyRoutedEventArgs e)
-    {
-        if (reader is null) return;
-        var isWebtoon = reader.Mode == ReadingMode.Webtoon;
-        e.Handled = true;
-        switch (e.Key)
-        {
-            case VirtualKey.M: reader.Change(isWebtoon ? ReadingMode.SinglePage : ReadingMode.Webtoon); break;
-            case VirtualKey.F or VirtualKey.F11:
-                AppWindow.SetPresenter(AppWindow.Presenter.Kind == AppWindowPresenterKind.FullScreen ? AppWindowPresenterKind.Default : AppWindowPresenterKind.FullScreen);
-                break;
-            case VirtualKey.Escape: AppWindow.SetPresenter(AppWindowPresenterKind.Default); break;
-            case VirtualKey.Home: reader.GoTo(0); break;
-            case VirtualKey.End: reader.GoTo(int.MaxValue); break;
-            case VirtualKey.Space or VirtualKey.PageDown or VirtualKey.Down or VirtualKey.Right or VirtualKey.D or VirtualKey.J:
-                if (isWebtoon) reader.ScrollBy(0.8); else reader.GoTo(reader.Current + 1);
-                break;
-            case VirtualKey.Back or VirtualKey.PageUp or VirtualKey.Up or VirtualKey.Left or VirtualKey.A or VirtualKey.K:
-                if (isWebtoon) reader.ScrollBy(-0.8); else reader.GoTo(reader.Current - 1);
-                break;
-            default: e.Handled = false; break;
-        }
+        // Without a path: something that is not in the computer, such as an attachment of a message.
+        if (items.FirstOrDefault(item => item.Path.Length > 0) is { } item) Open(item.Path);
     }
 }

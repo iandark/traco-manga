@@ -25,6 +25,12 @@ public sealed class Decoder(string program, TimeSpan? pageTimeout = null) : IDis
 
     private enum Kind : byte { OpenPdf, PdfPage, Extract, Image, ListZip, ZipPage }
 
+    /// <summary>
+    /// How long a page that nobody wants anymore may still take. Starting another process takes longer than most pages, and
+    /// whoever goes fast through a book leaves many behind.
+    /// </summary>
+    private static readonly TimeSpan Patience = TimeSpan.FromMilliseconds(300);
+
     /// <summary>Longest time for a page: a real one takes milliseconds.</summary>
     private readonly TimeSpan pageTimeout = pageTimeout ?? TimeSpan.FromSeconds(20);
     private readonly SemaphoreSlim turn = new(1);
@@ -122,8 +128,8 @@ public sealed class Decoder(string program, TimeSpan? pageTimeout = null) : IDis
     private T Answer<T>(TimeSpan timeout, CancellationToken cancellation, Func<DecoderProcess, T> request)
     {
         var run = process ??= new DecoderProcess(program);
-        using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
-        limit.CancelAfter(timeout);
+        using var limit = new CancellationTokenSource(timeout);
+        using var hurry = cancellation.Register(() => limit.CancelAfter(timeout == Timeout.InfiniteTimeSpan ? TimeSpan.Zero : Patience));
         // Nothing can stop a decoder from inside: it is ended, and the read below fails.
         using var end = limit.Token.Register(run.Kill);
         try

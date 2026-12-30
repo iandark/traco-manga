@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="About" xml:space="preserve"><value>Sobre</value></data>
+  <data name="Appearance" xml:space="preserve"><value>Aparência</value></data>
+  <data name="Back" xml:space="preserve"><value>Voltar (Esc)</value></data>
+  <data name="Clear" xml:space="preserve"><value>Limpar</value></data>
+  <data name="CouldNotOpen" xml:space="preserve"><value>Não foi possível abrir o arquivo</value></data>
+  <data name="Dark" xml:space="preserve"><value>Escuro</value></data>
+  <data name="DirectionLeftToRight" xml:space="preserve"><value>Esq. → Dir.</value></data>
+  <data name="DirectionRightToLeft" xml:space="preserve"><value>Dir. → Esq.</value></data>
+  <data name="DropHere" xml:space="preserve"><value>Solte aqui um CBZ, CBR, CB7, CBT, PDF, imagem ou pasta de imagens.</value></data>
+  <data name="EndOfFile" xml:space="preserve"><value>Fim do arquivo</value></data>
+  <data name="ErrorCannotWrite" xml:space="preserve"><value>Não foi possível gravar no disco. Verifique o espaço livre.</value></data>
+  <data name="ErrorDamaged" xml:space="preserve"><value>O arquivo está danificado.</value></data>
+  <data name="ErrorEmpty" xml:space="preserve"><value>Nenhuma imagem encontrada.</value></data>
+  <data name="ErrorNoPage" xml:space="preserve"><value>A página não existe ou não tem tamanho.</value></data>
+  <data name="ErrorNotFound" xml:space="preserve"><value>O arquivo não existe mais.</value></data>
+  <data name="ErrorPassword" xml:space="preserve"><value>O arquivo é protegido por senha.</value></data>
+  <data name="ErrorRead" xml:space="preserve"><value>Não é possível ler o arquivo.</value></data>
+  <data name="ErrorService" xml:space="preserve"><value>O serviço que abre arquivos falhou.</value></data>
+  <data name="ErrorShow" xml:space="preserve"><value>Não foi possível mostrar a página.</value></data>
+  <data name="ErrorTooBig" xml:space="preserve"><value>O arquivo é maior do que o Traçô consegue abrir.</value></data>
+  <data name="ErrorTooLarge" xml:space="preserve"><value>Precisa de mais memória do que o permitido.</value></data>
+  <data name="ErrorTooLargeExtracted" xml:space="preserve"><value>O arquivo fica grande demais ao ser extraído.</value></data>
+  <data name="ErrorTooManyEntries" xml:space="preserve"><value>O arquivo tem entradas demais.</value></data>
+  <data name="ErrorTooManyImages" xml:space="preserve"><value>O arquivo tem imagens demais.</value></data>
+  <data name="ErrorTooSlow" xml:space="preserve"><value>Demorou demais para abrir.</value></data>
+  <data name="ErrorUnrecognizedFormat" xml:space="preserve"><value>Formato não reconhecido.</value></data>
+  <data name="FailedPage" xml:space="preserve"><value>Falha ao carregar a página</value></data>
+  <data name="FirstPage" xml:space="preserve"><value>Esta é a primeira página</value></data>
+  <data name="Fit" xml:space="preserve"><value>Ajuste da página</value></data>
+  <data name="FitHeight" xml:space="preserve"><value>Altura</value></data>
+  <data name="FitHelp" xml:space="preserve"><value>Ajuste da página (Z)</value></data>
+  <data name="FitOriginal" xml:space="preserve"><value>Tamanho original</value></data>
+  <data name="FitPage" xml:space="preserve"><value>Página inteira</value></data>
+  <data name="FitWidth" xml:space="preserve"><value>Largura</value></data>
+  <data name="FullScreen" xml:space="preserve"><value>Tela cheia (F)</value></data>
+  <data name="Light" xml:space="preserve"><value>Claro</value></data>
+  <data name="Mode" xml:space="preserve"><value>Modo de leitura</value></data>
+  <data name="ModeDouble" xml:space="preserve"><value>Página dupla</value></data>
+  <data name="ModeHelp" xml:space="preserve"><value>Modo de leitura (M)</value></data>
+  <data name="ModeSingle" xml:space="preserve"><value>Página única</value></data>
+  <data name="ModeWebtoon" xml:space="preserve"><value>Webtoon</value></data>
+  <data name="OneDescription" xml:space="preserve"><value>Página {0} de {1}</value></data>
+  <data name="OnePage" xml:space="preserve"><value>{0} página</value></data>
+  <data name="Open" xml:space="preserve"><value>Abrir…</value></data>
+  <data name="OpenComic" xml:space="preserve"><value>Abra um quadrinho</value></data>
+  <data name="OpenFolder" xml:space="preserve"><value>Abrir pasta…</value></data>
+  <data name="Page" xml:space="preserve"><value>Página</value></data>
+  <data name="Pages" xml:space="preserve"><value>{0} páginas</value></data>
+  <data name="PreferencesNotSaved" xml:space="preserve"><value>Não foi possível salvar as preferências.</value></data>
+  <data name="PreferencesReset" xml:space="preserve"><value>As preferências eram inválidas e foram redefinidas; o arquivo antigo foi mantido.</value></data>
+  <data name="PreferencesUnreadable" xml:space="preserve"><value>Não foi possível ler as preferências; as mudanças não serão salvas até o Traçô reiniciar.</value></data>
+  <data name="ReadLeftToRight" xml:space="preserve"><value>Leitura da esquerda para a direita</value></data>
+  <data name="ReadRightToLeft" xml:space="preserve"><value>Leitura da direita para a esquerda (mangá)</value></data>
+  <data name="Recent" xml:space="preserve"><value>Recentes</value></data>
+  <data name="Settings" xml:space="preserve"><value>Configurações</value></data>
+  <data name="Style" xml:space="preserve"><value>Estilo</value></data>
+  <data name="StyleHelp" xml:space="preserve"><value>Claro ou escuro</value></data>
+  <data name="SystemDefault" xml:space="preserve"><value>Padrão do sistema</value></data>
+  <data name="SystemScheme" xml:space="preserve"><value>Seguir o sistema</value></data>
+  <data name="Theme" xml:space="preserve"><value>Tema</value></data>
+  <data name="ThemeHelp" xml:space="preserve"><value>Cores da interface, na variante do estilo atual</value></data>
+  <data name="TryAgain" xml:space="preserve"><value>Tentar novamente</value></data>
+  <data name="TwoDescription" xml:space="preserve"><value>Páginas {0} e {1} de {2}</value></data>
+  <data name="WebtoonWidth" xml:space="preserve"><value>Largura: {0} px</value></data>
+  <data name="ZoomIn" xml:space="preserve"><value>Ampliar</value></data>
+  <data name="ZoomOut" xml:space="preserve"><value>Reduzir</value></data>
+</root>
