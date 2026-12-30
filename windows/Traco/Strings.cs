@@ -1,5 +1,6 @@
 using System.Globalization;
 using Microsoft.Windows.ApplicationModel.Resources;
+using Traco.Browsing;
 using Traco.Decoding;
 using Traco.Server;
 
@@ -30,6 +31,10 @@ public static class Strings
         };
     }
 
+    /// <summary>Of a source or an extension.</summary>
+    public static string Language(string code) => SourceFilter.Name(code) ?? Get($"Language_{code}");
+
+    public static string Name(Source source) => source.IsLocal ? Get("LocalSource") : source.DisplayName;
     public static string Name(ReadingMode mode) => Get($"Mode{mode}");
     public static string Name(PageFit fit) => Get($"Fit{fit}");
 

@@ -56,8 +56,35 @@ public sealed class DetailsModel(int id, string title, Func<ProgressQueue?> serv
         var isFirst = Manga is null;
         var (manga, chapters) = await api.Manga(id, isRefreshing);
         // Outside the library, the server only has what the list of the source brought.
-        var isIncomplete = chapters.Length == 0 || isFirst && !manga.InLibrary;
+        var isIncomplete = isFirst && (chapters.Length == 0 || !manga.InLibrary);
         return isIncomplete && !isRefreshing ? await api.Manga(id, isRefreshing: true) : (manga, chapters);
+    }
+
+    /// <summary>Those to download: the next ones not read, without the downloaded ones.</summary>
+    public int[] NextToDownload(int count) =>
+        [.. Chapters.Where(chapter => chapter is { IsRead: false, IsDownloaded: false }).Take(count).Select(chapter => chapter.Id)];
+
+    /// <summary>
+    /// The library is how what was downloaded is found: a manga that is not there is added first. Returns whether it was.
+    /// </summary>
+    public async Task<bool> AddForDownload()
+    {
+        if (Manga is not { InLibrary: false }) return false;
+        await ToggleLibrary();
+        return true;
+    }
+
+    public async Task Download(int[] chapters)
+    {
+        if (server()?.Api is { } api) await api.Enqueue(chapters);
+    }
+
+    public async Task DeleteDownload(int id)
+    {
+        if (server()?.Api is not { } api) return;
+        await api.DeleteDownloads([id]);
+        Chapters = [.. Chapters.Select(chapter => chapter.Id == id ? chapter with { IsDownloaded = false } : chapter)];
+        Notify();
     }
 
     private void SetRefreshing(bool value)

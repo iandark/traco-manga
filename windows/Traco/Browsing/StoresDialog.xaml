@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ContentDialog x:Class="Traco.Browsing.StoresDialog"
+  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:app="using:Traco"
+  xmlns:browsing="using:Traco.Browsing"
+  Style="{ThemeResource DefaultContentDialogStyle}" Title="{x:Bind app:Strings.Get('Repositories')}" CloseButtonText="{x:Bind app:Strings.Get('Close')}">
+  <StackPanel Width="440" Spacing="12">
+    <StackPanel x:Name="List" Spacing="4" />
+    <Grid ColumnSpacing="8">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <TextBox x:Name="AddressBox" Header="{x:Bind app:Strings.Get('RepositoryAddress')}" InputScope="Url" IsSpellCheckEnabled="False" KeyDown="KeyWasPressed" />
+      <Button x:Name="AddButton" Grid.Column="1" VerticalAlignment="Bottom" Content="{x:Bind app:Strings.Get('Add')}" Click="AddWasClicked" />
+    </Grid>
+    <TextBlock Style="{ThemeResource CaptionTextBlockStyle}" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+      Text="{x:Bind app:Strings.Get('RepositoryHelp')}" />
+    <ProgressBar x:Name="Progress" IsIndeterminate="True" Visibility="Collapsed" />
+    <TextBlock x:Name="FailureText" TextWrapping="Wrap" IsTextSelectionEnabled="True" Foreground="{ThemeResource SystemFillColorCriticalBrush}" Visibility="Collapsed"
+      AutomationProperties.LiveSetting="Assertive" />
+  </StackPanel>
+</ContentDialog>

@@ -32,6 +32,8 @@ internal sealed class FakeServer : IDisposable
     public HashSet<int> Failing { get; } = [];
     /// <summary>When set, the whole response to anything, with its headers.</summary>
     public byte[]? Response { get; set; }
+    /// <summary>When set, the body of the response to a query, from its text and its variables.</summary>
+    public Func<string, JsonNode, string>? Answers { get; set; }
     /// <summary>What was received last, with its headers.</summary>
     public string Received { get; private set; } = "";
     /// <summary>One line per change, in order.</summary>
@@ -81,14 +83,20 @@ internal sealed class FakeServer : IDisposable
             }
             while (start < 0 || received.Length - start - 4 < Length(text[..start]));
             Received = text;
-            await stream.WriteAsync(Response ?? Ok((await Reply(JsonNode.Parse(text[(start + 4)..])!)).ToJsonString()));
+            await stream.WriteAsync(Response ?? Ok(await Reply(JsonNode.Parse(text[(start + 4)..])!)));
         }
 
         static int Length(string head) => head.Split("\r\n").FirstOrDefault(line => line.StartsWith("Content-Length:", StringComparison.OrdinalIgnoreCase)) is { } line
             ? int.Parse(line.AsSpan(15)) : 0;
     }
 
-    private async Task<JsonObject> Reply(JsonNode request)
+    private async Task<string> Reply(JsonNode request)
+    {
+        if (Answers is { } answers) return answers((string)request["query"]!, request["variables"]!);
+        return (await Change(request)).ToJsonString();
+    }
+
+    private async Task<JsonObject> Change(JsonNode request)
     {
         var query = (string)request["query"]!;
         var variables = request["variables"]!;

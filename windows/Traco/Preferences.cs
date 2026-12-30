@@ -57,6 +57,16 @@ public sealed class Preferences
     [JsonObjectCreationHandling(JsonObjectCreationHandling.Populate)]
     public Dictionary<string, MangaStyle> Styles { get; } = [];
 
+    /// <summary>Of the sources and extensions that are shown; null for those of the user.</summary>
+    public List<string>? Languages { get; set; }
+    public bool ShowsAdult { get; set; }
+
+    /// <summary>What was read until then is not in the history: in seconds since 1970.</summary>
+    public long HistoryCleared { get; set; }
+    /// <summary>As the one before, for a manga, by its server and number.</summary>
+    [JsonObjectCreationHandling(JsonObjectCreationHandling.Populate)]
+    public Dictionary<string, long> HistoryHidden { get; } = [];
+
     /// <summary>Files and folders opened last, the newest first.</summary>
     [JsonObjectCreationHandling(JsonObjectCreationHandling.Populate)]
     public List<string> Recent { get; } = [];

@@ -25,7 +25,8 @@ public abstract class Loader
         }
         try
         {
-            var result = await request();
+            // Large lists are read and sorted away from the window.
+            var result = await Task.Run(request);
             if (mine != number) return null;
             use(result);
             IsLoaded = true;
@@ -39,6 +40,14 @@ public abstract class Loader
             Notify();
             return e;
         }
+    }
+
+    /// <summary>As if nothing had been loaded.</summary>
+    protected void Reset()
+    {
+        number++;
+        (IsLoaded, Failure) = (false, null);
+        Notify();
     }
 
     protected void Notify() => Changed?.Invoke();

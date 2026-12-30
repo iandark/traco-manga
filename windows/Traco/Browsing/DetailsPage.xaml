@@ -27,6 +27,11 @@
               <TextBlock x:Name="LibraryText" />
             </StackPanel>
           </Button>
+          <Button x:Name="DownloadButton" HorizontalAlignment="Stretch" Content="{x:Bind app:Strings.Get('DownloadChapters')}">
+            <Button.Flyout>
+              <MenuFlyout x:Name="DownloadMenu" Placement="Bottom" />
+            </Button.Flyout>
+          </Button>
           <Button x:Name="RefreshButton" HorizontalAlignment="Stretch" Click="RefreshWasClicked" ToolTipService.ToolTip="F5"
             Content="{x:Bind app:Strings.Get('RefreshFromSource')}" />
           <Button x:Name="BrowserButton" HorizontalAlignment="Stretch" Click="BrowserWasClicked" Content="{x:Bind app:Strings.Get('OpenInBrowser')}" />
@@ -79,7 +84,7 @@
         </ListView>
       </Grid>
     </Grid>
-    <ProgressBar x:Name="RefreshProgress" IsIndeterminate="True" ShowPaused="False" VerticalAlignment="Top" Visibility="Collapsed" />
+    <ProgressBar x:Name="RefreshProgress" ShowPaused="False" VerticalAlignment="Top" Visibility="Collapsed" />
     <app:StatusView x:Name="Status" />
   </Grid>
 </UserControl>

@@ -5,25 +5,43 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
   <data name="About" xml:space="preserve"><value>About</value></data>
+  <data name="Add" xml:space="preserve"><value>Add</value></data>
   <data name="AddedToLibrary" xml:space="preserve"><value>Added to the library</value></data>
   <data name="AddToLibrary" xml:space="preserve"><value>Add to library</value></data>
   <data name="All" xml:space="preserve"><value>All</value></data>
+  <data name="AllUnread" xml:space="preserve"><value>All unread</value></data>
   <data name="Appearance" xml:space="preserve"><value>Appearance</value></data>
+  <data name="AwaitingCheck" xml:space="preserve"><value>{0} awaiting the 18+ check</value></data>
   <data name="Back" xml:space="preserve"><value>Back (Esc)</value></data>
   <data name="Bookmarked" xml:space="preserve"><value>Bookmarked</value></data>
+  <data name="Browse" xml:space="preserve"><value>Browse</value></data>
   <data name="Chapters" xml:space="preserve"><value>{0} chapters</value></data>
+  <data name="CheckExtensions" xml:space="preserve"><value>Check the repositories for updates</value></data>
+  <data name="CheckingResults" xml:space="preserve"><value>Looking up {0} results…</value></data>
+  <data name="CheckNewChapters" xml:space="preserve"><value>Check for new chapters (F5)</value></data>
   <data name="Clear" xml:space="preserve"><value>Clear</value></data>
+  <data name="ClearHistory" xml:space="preserve"><value>Clear history</value></data>
+  <data name="ClearHistoryHelp" xml:space="preserve"><value>Your reading progress is kept; only the history list is cleared.</value></data>
+  <data name="ClearQueue" xml:space="preserve"><value>Clear queue</value></data>
+  <data name="Close" xml:space="preserve"><value>Close</value></data>
   <data name="Continue" xml:space="preserve"><value>Continue · {0}</value></data>
   <data name="CouldNotLoad" xml:space="preserve"><value>Could not load</value></data>
+  <data name="CouldNotLoadSource" xml:space="preserve"><value>Could not load the source</value></data>
   <data name="CouldNotOpen" xml:space="preserve"><value>Could not open the file</value></data>
   <data name="CouldNotOpenChapter" xml:space="preserve"><value>Could not open the chapter</value></data>
   <data name="CouldNotStartServer" xml:space="preserve"><value>Could not start the server</value></data>
   <data name="Dark" xml:space="preserve"><value>Dark</value></data>
   <data name="DaysAgo" xml:space="preserve"><value>{0} days ago</value></data>
+  <data name="DeleteDownload" xml:space="preserve"><value>Delete download</value></data>
   <data name="DirectionLeftToRight" xml:space="preserve"><value>Left → Right</value></data>
   <data name="DirectionRightToLeft" xml:space="preserve"><value>Right → Left</value></data>
+  <data name="Download" xml:space="preserve"><value>Download</value></data>
+  <data name="DownloadChapters" xml:space="preserve"><value>Download chapters</value></data>
+  <data name="DownloadDeleted" xml:space="preserve"><value>Download deleted</value></data>
   <data name="Downloaded" xml:space="preserve"><value>Downloaded</value></data>
+  <data name="DownloadingChapters" xml:space="preserve"><value>Downloading {0} chapters</value></data>
   <data name="DownloadingServer" xml:space="preserve"><value>Downloading Suwayomi-Server…</value></data>
+  <data name="Downloads" xml:space="preserve"><value>Downloads</value></data>
   <data name="DropHere" xml:space="preserve"><value>Drop here a CBZ, CBR, CB7, CBT, PDF, image or folder of images.</value></data>
   <data name="EmptyLibrary" xml:space="preserve"><value>Your library is empty</value></data>
   <data name="EmptyLibraryHelp" xml:space="preserve"><value>Use Browse to add manga.</value></data>
@@ -45,8 +63,22 @@
   <data name="ErrorTooSlow" xml:space="preserve"><value>It took too long to open.</value></data>
   <data name="ErrorUnrecognizedFormat" xml:space="preserve"><value>Unrecognized format.</value></data>
   <data name="ErrorWith" xml:space="preserve"><value>Error: {0}</value></data>
+  <data name="ExtensionInstallDone" xml:space="preserve"><value>{0} installed</value></data>
+  <data name="Extensions" xml:space="preserve"><value>Extensions</value></data>
+  <data name="ExtensionsAvailable" xml:space="preserve"><value>Available</value></data>
+  <data name="ExtensionsInstalled" xml:space="preserve"><value>Installed</value></data>
+  <data name="ExtensionsUpdates" xml:space="preserve"><value>Updates</value></data>
+  <data name="ExtensionsUpToDate" xml:space="preserve"><value>Extensions are up to date</value></data>
+  <data name="ExtensionUninstallDone" xml:space="preserve"><value>{0} removed</value></data>
+  <data name="ExtensionUpdateDone" xml:space="preserve"><value>{0} updated</value></data>
+  <data name="ExtensionUpdates" xml:space="preserve"><value>{0} updates available</value></data>
+  <data name="Failed" xml:space="preserve"><value>Error</value></data>
+  <data name="FailedAttempts" xml:space="preserve"><value>Error (attempts: {0})</value></data>
   <data name="FailedPage" xml:space="preserve"><value>Failed to load page</value></data>
   <data name="Files" xml:space="preserve"><value>Files</value></data>
+  <data name="FilesIn" xml:space="preserve"><value>Files in {0}</value></data>
+  <data name="FilterExtensions" xml:space="preserve"><value>Filter extensions</value></data>
+  <data name="Finished" xml:space="preserve"><value>Finished</value></data>
   <data name="FirstChapter" xml:space="preserve"><value>This is the first chapter</value></data>
   <data name="FirstPage" xml:space="preserve"><value>This is the first page</value></data>
   <data name="Fit" xml:space="preserve"><value>Page fit</value></data>
@@ -56,9 +88,19 @@
   <data name="FitPage" xml:space="preserve"><value>Fit page</value></data>
   <data name="FitWidth" xml:space="preserve"><value>Fit width</value></data>
   <data name="FullScreen" xml:space="preserve"><value>Full screen (F)</value></data>
+  <data name="HiddenAdults" xml:space="preserve"><value>{0} 18+ hidden</value></data>
+  <data name="History" xml:space="preserve"><value>History</value></data>
   <data name="InLibrary" xml:space="preserve"><value>In library</value></data>
+  <data name="Install" xml:space="preserve"><value>Install</value></data>
+  <data name="Language_all" xml:space="preserve"><value>Multilingual</value></data>
+  <data name="Language_localsourcelang" xml:space="preserve"><value>Local</value></data>
+  <data name="Language_other" xml:space="preserve"><value>Other</value></data>
+  <data name="Languages" xml:space="preserve"><value>Languages</value></data>
+  <data name="Latest" xml:space="preserve"><value>Latest</value></data>
   <data name="Library" xml:space="preserve"><value>Library</value></data>
   <data name="Light" xml:space="preserve"><value>Light</value></data>
+  <data name="LocalSource" xml:space="preserve"><value>Local source</value></data>
+  <data name="LookingForChapters" xml:space="preserve"><value>Looking for new chapters: follow it in Updates</value></data>
   <data name="MarkPreviousRead" xml:space="preserve"><value>Mark previous as read</value></data>
   <data name="MarkRead" xml:space="preserve"><value>Mark as read</value></data>
   <data name="MarkUnread" xml:space="preserve"><value>Mark as unread</value></data>
@@ -69,36 +111,89 @@
   <data name="ModeWebtoon" xml:space="preserve"><value>Webtoon</value></data>
   <data name="NewestFirst" xml:space="preserve"><value>Newest first</value></data>
   <data name="NextChapter" xml:space="preserve"><value>Next chapter (])</value></data>
+  <data name="NextChapterOnly" xml:space="preserve"><value>Next chapter</value></data>
+  <data name="NextChapters" xml:space="preserve"><value>Next {0}</value></data>
   <data name="NoChapters" xml:space="preserve"><value>No chapters</value></data>
+  <data name="NoDownloads" xml:space="preserve"><value>No downloads in the queue</value></data>
+  <data name="NoDownloadsHelp" xml:space="preserve"><value>Download chapters from the manga page or from Updates to read offline.</value></data>
+  <data name="NoExtensions" xml:space="preserve"><value>No extensions</value></data>
+  <data name="NoExtensionsHelp" xml:space="preserve"><value>Nothing matches the filter or the chosen languages.</value></data>
+  <data name="NoHistory" xml:space="preserve"><value>No history</value></data>
+  <data name="NoHistoryHelp" xml:space="preserve"><value>Chapters you open appear here.</value></data>
   <data name="NoNextChapter" xml:space="preserve"><value>There is no next chapter</value></data>
+  <data name="NoRepositories" xml:space="preserve"><value>No repositories</value></data>
+  <data name="NoRepositoriesHelp" xml:space="preserve"><value>Extensions come from repositories maintained by the community. Add a repository's index URL in Repositories to get started.</value></data>
+  <data name="NoResults" xml:space="preserve"><value>No source found any results.</value></data>
+  <data name="NoResultsIn" xml:space="preserve"><value>No results: {0}</value></data>
+  <data name="NoSources" xml:space="preserve"><value>No sources in the chosen languages</value></data>
+  <data name="NoSourcesHelp" xml:space="preserve"><value>Install extensions to get sources to read from.</value></data>
   <data name="NothingFound" xml:space="preserve"><value>Nothing found</value></data>
   <data name="NothingFoundHelp" xml:space="preserve"><value>No manga in this category matches your search.</value></data>
+  <data name="NothingToDownload" xml:space="preserve"><value>Nothing to download</value></data>
+  <data name="NoUpdates" xml:space="preserve"><value>No new chapters</value></data>
+  <data name="NoUpdatesHelp" xml:space="preserve"><value>Use the refresh button to check for new chapters of the manga in your library.</value></data>
+  <data name="Obsolete" xml:space="preserve"><value>obsolete</value></data>
   <data name="OldestFirst" xml:space="preserve"><value>Oldest first</value></data>
   <data name="OneChapter" xml:space="preserve"><value>{0} chapter</value></data>
+  <data name="OneCheckingResult" xml:space="preserve"><value>Looking up 1 result…</value></data>
   <data name="OneDescription" xml:space="preserve"><value>Page {0} of {1}</value></data>
+  <data name="OneDownloadingChapter" xml:space="preserve"><value>Downloading 1 chapter</value></data>
+  <data name="OneExtensionUpdate" xml:space="preserve"><value>1 update available</value></data>
+  <data name="OneHiddenAdult" xml:space="preserve"><value>1 18+ hidden</value></data>
   <data name="OnePage" xml:space="preserve"><value>{0} page</value></data>
+  <data name="OnePausedChapter" xml:space="preserve"><value>1 chapter paused</value></data>
+  <data name="OneQueuedChapter" xml:space="preserve"><value>1 chapter queued for download</value></data>
+  <data name="OneResult" xml:space="preserve"><value>1 result</value></data>
   <data name="OneUnread" xml:space="preserve"><value>{0} unread</value></data>
   <data name="Open" xml:space="preserve"><value>Open…</value></data>
   <data name="OpenComic" xml:space="preserve"><value>Open a comic</value></data>
   <data name="OpenFolder" xml:space="preserve"><value>Open folder…</value></data>
   <data name="OpenInBrowser" xml:space="preserve"><value>Open in browser</value></data>
+  <data name="OpenManga" xml:space="preserve"><value>Open {0}</value></data>
+  <data name="OrderChapters" xml:space="preserve"><value>Number of chapters</value></data>
+  <data name="OrderRelevance" xml:space="preserve"><value>Relevance</value></data>
+  <data name="OrderUpdated" xml:space="preserve"><value>Last updated</value></data>
+  <data name="OrderYear" xml:space="preserve"><value>Release year</value></data>
   <data name="Page" xml:space="preserve"><value>Page</value></data>
   <data name="PageNumber" xml:space="preserve"><value>Page {0}</value></data>
   <data name="Pages" xml:space="preserve"><value>{0} pages</value></data>
+  <data name="Paused" xml:space="preserve"><value>Paused</value></data>
+  <data name="PausedChapters" xml:space="preserve"><value>{0} chapters paused</value></data>
+  <data name="PauseDownloads" xml:space="preserve"><value>Pause</value></data>
+  <data name="Popular" xml:space="preserve"><value>Popular</value></data>
+  <data name="PopularAndLatest" xml:space="preserve"><value>Popular and latest</value></data>
   <data name="PreferencesNotSaved" xml:space="preserve"><value>Could not save the preferences.</value></data>
   <data name="PreferencesReset" xml:space="preserve"><value>The preferences were invalid and were reset; the old file was kept.</value></data>
   <data name="PreferencesUnreadable" xml:space="preserve"><value>Could not read the preferences; changes will not be saved until Traçô restarts.</value></data>
   <data name="PreviousChapter" xml:space="preserve"><value>Previous chapter ([)</value></data>
   <data name="ProgressNotConfirmed" xml:space="preserve"><value>The server has not confirmed the reading progress yet</value></data>
   <data name="ProgressNotSaved" xml:space="preserve"><value>Could not save the reading progress</value></data>
+  <data name="Queued" xml:space="preserve"><value>Queued</value></data>
+  <data name="QueuedChapters" xml:space="preserve"><value>{0} chapters queued for download</value></data>
+  <data name="QueueFinished" xml:space="preserve"><value>Queue finished</value></data>
   <data name="ReadAgain" xml:space="preserve"><value>Read again</value></data>
   <data name="ReadLeftToRight" xml:space="preserve"><value>Read from left to right</value></data>
   <data name="ReadRightToLeft" xml:space="preserve"><value>Read from right to left (manga)</value></data>
   <data name="Recent" xml:space="preserve"><value>Recent</value></data>
   <data name="RefreshFromSource" xml:space="preserve"><value>Refresh from source</value></data>
-  <data name="Reload" xml:space="preserve"><value>Reload (F5)</value></data>
+  <data name="Remove" xml:space="preserve"><value>Remove</value></data>
   <data name="RemovedFromLibrary" xml:space="preserve"><value>Removed from the library</value></data>
+  <data name="RemoveFromHistory" xml:space="preserve"><value>Remove from history</value></data>
+  <data name="RemoveFromQueue" xml:space="preserve"><value>Remove from queue</value></data>
+  <data name="Repositories" xml:space="preserve"><value>Repositories</value></data>
+  <data name="Repository" xml:space="preserve"><value>Repository</value></data>
+  <data name="RepositoryAddress" xml:space="preserve"><value>Repository index URL</value></data>
+  <data name="RepositoryHelp" xml:space="preserve"><value>Use the index URL published by the repository (it ends in index.min.json or index.pb).</value></data>
+  <data name="Results" xml:space="preserve"><value>{0} results</value></data>
+  <data name="ResumeDownloads" xml:space="preserve"><value>Resume</value></data>
+  <data name="SearchingSources" xml:space="preserve"><value>Searching {0} of {1} sources…</value></data>
   <data name="SearchLibrary" xml:space="preserve"><value>Search the library</value></data>
+  <data name="SearchOptions" xml:space="preserve"><value>Options</value></data>
+  <data name="SearchSource" xml:space="preserve"><value>Search this source</value></data>
+  <data name="SearchSources" xml:space="preserve"><value>Search all sources</value></data>
+  <data name="SeeAll" xml:space="preserve"><value>See all</value></data>
+  <data name="SeeDownloads" xml:space="preserve"><value>{0}: see Downloads</value></data>
+  <data name="ServerChapterGone" xml:space="preserve"><value>This chapter is no longer available</value></data>
   <data name="ServerDownloadFailed" xml:space="preserve"><value>Could not download the server: {0}</value></data>
   <data name="ServerInvalidResponse" xml:space="preserve"><value>The server sent an invalid response: {0}</value></data>
   <data name="ServerLog" xml:space="preserve"><value>Log: {0}</value></data>
@@ -120,8 +215,15 @@
   <data name="ServerStopped" xml:space="preserve"><value>The server stopped (code {0}).</value></data>
   <data name="ServerWrongDownload" xml:space="preserve"><value>The downloaded server does not match the release; it was discarded</value></data>
   <data name="Settings" xml:space="preserve"><value>Settings</value></data>
+  <data name="ShowAdult" xml:space="preserve"><value>Show 18+ content</value></data>
+  <data name="ShowAdultHelp" xml:space="preserve"><value>Sources and extensions marked as 18+, and manga with adult genres.</value></data>
+  <data name="ShowChapterCount" xml:space="preserve"><value>Show chapter count</value></data>
   <data name="ShowLess" xml:space="preserve"><value>Show less</value></data>
   <data name="ShowMore" xml:space="preserve"><value>Show more</value></data>
+  <data name="SortBy" xml:space="preserve"><value>Sort by</value></data>
+  <data name="SortHelp" xml:space="preserve"><value>Within each source. Manga that did not respond within 20 s go last, and stay hidden while 18+ content is hidden.</value></data>
+  <data name="SourceFilter" xml:space="preserve"><value>18+ content and languages</value></data>
+  <data name="Sources" xml:space="preserve"><value>Sources</value></data>
   <data name="StartingServer" xml:space="preserve"><value>Starting server…</value></data>
   <data name="StartReading" xml:space="preserve"><value>Start reading</value></data>
   <data name="StatusCANCELLED" xml:space="preserve"><value>Cancelled</value></data>
@@ -140,9 +242,18 @@
   <data name="Today" xml:space="preserve"><value>Today</value></data>
   <data name="TryAgain" xml:space="preserve"><value>Try again</value></data>
   <data name="TwoDescription" xml:space="preserve"><value>Pages {0} and {1} of {2}</value></data>
+  <data name="Unanswered" xml:space="preserve"><value>{0} with no response from the source</value></data>
   <data name="Uncategorized" xml:space="preserve"><value>Uncategorized</value></data>
   <data name="Unread" xml:space="preserve"><value>{0} unread</value></data>
   <data name="UnreadOnly" xml:space="preserve"><value>Unread only</value></data>
+  <data name="Update" xml:space="preserve"><value>Update</value></data>
+  <data name="UpdateDone" xml:space="preserve"><value>Library updated</value></data>
+  <data name="UpdateLost" xml:space="preserve"><value>Lost contact with the server during the update: {0}</value></data>
+  <data name="Updates" xml:space="preserve"><value>Updates</value></data>
+  <data name="UpdateSkipped" xml:space="preserve"><value>Manga skipped by the update filters: {0}</value></data>
+  <data name="UpdateStopped" xml:space="preserve"><value>The update stopped after {0} of {1} manga</value></data>
+  <data name="UpdateUnconfirmed" xml:space="preserve"><value>The update ended before it could be followed, or did not start; the lists were reloaded</value></data>
+  <data name="UpdatingOf" xml:space="preserve"><value>Updating {0} of {1}</value></data>
   <data name="WebtoonWidth" xml:space="preserve"><value>Width: {0} px</value></data>
   <data name="Yesterday" xml:space="preserve"><value>Yesterday</value></data>
   <data name="ZoomIn" xml:space="preserve"><value>Zoom in</value></data>

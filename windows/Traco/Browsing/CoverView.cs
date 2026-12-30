@@ -44,6 +44,7 @@ public sealed partial class CoverView : Grid
         loading?.Cancel();
         missing.Visibility = Visibility.Collapsed;
         if (path.Length == 0 || image.Source is not null) return;
+        missing.FontSize = Math.Min(32, Width / 2);
         var scale = XamlRoot.RasterizationScale;
         int width = (int)Math.Ceiling(Width * scale), height = (int)Math.Ceiling(Height * scale);
         if (Covers.Find(path, width) is { } known)

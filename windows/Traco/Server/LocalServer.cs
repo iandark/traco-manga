@@ -12,6 +12,9 @@ public sealed class LocalServer(ServerFiles files, string java)
     private static readonly TimeSpan StartLimit = TimeSpan.FromSeconds(120), SaveLimit = TimeSpan.FromSeconds(5), HoldLimit = TimeSpan.FromSeconds(20);
     private const int StartAttempts = 3;
 
+    /// <summary>In what is remembered of its manga: their numbers are other ones in each server.</summary>
+    public const string Name = "local";
+
     private CancellationTokenSource? starting;
     private Task start = Task.CompletedTask;
     private ServerProcess? process;
@@ -27,6 +30,8 @@ public sealed class LocalServer(ServerFiles files, string java)
     public ProgressQueue? Progress { get; private set; }
     public Api? Api => State == ServerState.Ready ? Progress!.Api : null;
     public string Log => files.Log;
+    /// <summary>Its source of the manga of the computer.</summary>
+    public string LocalMangaFolder => Path.Combine(files.Data, "local");
 
     public event Action? Changed;
 

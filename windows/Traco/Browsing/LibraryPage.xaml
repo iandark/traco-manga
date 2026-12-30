@@ -5,9 +5,6 @@
   xmlns:app="using:Traco"
   xmlns:browsing="using:Traco.Browsing">
   <Grid RowSpacing="8">
-    <Grid.KeyboardAccelerators>
-      <KeyboardAccelerator Key="F" Modifiers="Control" Invoked="SearchWasPressed" />
-    </Grid.KeyboardAccelerators>
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
@@ -23,8 +20,8 @@
         Text="{x:Bind app:Strings.Get('Library')}" />
       <AutoSuggestBox x:Name="SearchBox" Grid.Column="1" Width="220" VerticalAlignment="Center" QueryIcon="Find" TextChanged="SearchWasChanged"
         PlaceholderText="{x:Bind app:Strings.Get('SearchLibrary')}" AutomationProperties.Name="{x:Bind app:Strings.Get('SearchLibrary')}" />
-      <Button x:Name="ReloadButton" Grid.Column="2" Width="36" Height="32" Padding="0" VerticalAlignment="Center" Click="ReloadWasClicked"
-        ToolTipService.ToolTip="{x:Bind app:Strings.Get('Reload')}" AutomationProperties.Name="{x:Bind app:Strings.Get('Reload')}">
+      <Button x:Name="UpdateButton" Grid.Column="2" Width="36" Height="32" Padding="0" VerticalAlignment="Center" Click="UpdateWasClicked"
+        ToolTipService.ToolTip="{x:Bind app:Strings.Get('CheckNewChapters')}" AutomationProperties.Name="{x:Bind app:Strings.Get('CheckNewChapters')}">
         <FontIcon Glyph="&#xE72C;" FontSize="16" />
       </Button>
     </Grid>
@@ -41,28 +38,7 @@
         </Style>
       </GridView.ItemContainerStyle>
       <GridView.ItemTemplate>
-        <DataTemplate x:DataType="browsing:MangaCard">
-          <Grid Width="168" Height="252" CornerRadius="8" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
-            <browsing:CoverView Width="168" Height="252" Path="{x:Bind Cover}" />
-            <Border VerticalAlignment="Bottom" Padding="10,32,10,9">
-              <Border.Background>
-                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                  <GradientStop Color="#00000000" Offset="0" />
-                  <GradientStop Color="#E0000000" Offset="1" />
-                </LinearGradientBrush>
-              </Border.Background>
-              <TextBlock Text="{x:Bind Title}" Foreground="White" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
-            </Border>
-            <StackPanel Orientation="Horizontal" Spacing="4" Margin="7" HorizontalAlignment="Left" VerticalAlignment="Top">
-              <Border Padding="7,1" CornerRadius="6" Background="{ThemeResource AccentFillColorDefaultBrush}" Visibility="{x:Bind HasUnread}">
-                <TextBlock Text="{x:Bind Unread}" FontSize="12" FontWeight="Bold" Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
-              </Border>
-              <Border Padding="7,1" CornerRadius="6" Background="#2E8A6E" Visibility="{x:Bind HasDownloads}">
-                <TextBlock Text="{x:Bind Downloads}" FontSize="12" FontWeight="Bold" Foreground="White" />
-              </Border>
-            </StackPanel>
-          </Grid>
-        </DataTemplate>
+        <DataTemplate x:DataType="browsing:MangaCard"><browsing:MangaCardView Card="{x:Bind}" /></DataTemplate>
       </GridView.ItemTemplate>
     </GridView>
     <app:StatusView x:Name="Status" Grid.Row="2" />

@@ -48,7 +48,7 @@ public sealed record Chapter(
 {
     public const string Fields = "id name sourceOrder uploadDate scanlator isRead isBookmarked isDownloaded lastPageRead";
 
-    public DateTimeOffset? Uploaded => long.TryParse(UploadDate, out var time) && time > 0 ? DateTimeOffset.FromUnixTimeMilliseconds(time) : null;
+    public DateTimeOffset? Uploaded => Moment.Of(UploadDate, 1);
     public ReadingPosition Position => new(LastPageRead, IsRead);
     public Chapter At(ReadingPosition position) => this with { LastPageRead = position.Page, IsRead = position.IsRead };
 }
@@ -74,13 +74,24 @@ public sealed record UpdatedChapter(SavedChapter Chapter);
 
 public sealed record UpdatedChapters(SavedChapter[] Chapters);
 
+/// <summary>The times of the server, which are text; some come from the sources, and may be anything.</summary>
+internal static class Moment
+{
+    /// <summary>Null if it is not known.</summary>
+    /// <param name="unit">In milliseconds.</param>
+    public static DateTimeOffset? Of(string? text, int unit) =>
+        Number(text) is > 0 and var time && time <= DateTimeOffset.MaxValue.ToUnixTimeMilliseconds() / unit ? DateTimeOffset.FromUnixTimeMilliseconds(time * unit) : null;
+
+    public static long Number(string? text) => long.TryParse(text, out var number) ? number : 0;
+}
+
 internal static class CoverAddress
 {
     public static string Of(int manga, string? thumbnail) => thumbnail ?? $"/api/v1/manga/{manga}/thumbnail";
 }
 
 /// <summary>A field that is missing, or null where it cannot be, is an error: never an empty success.</summary>
-[JsonSourceGenerationOptions(JsonSerializerDefaults.Web, RespectNullableAnnotations = true, RespectRequiredConstructorParameters = true)]
+[JsonSourceGenerationOptions(JsonSerializerDefaults.Web, RespectNullableAnnotations = true, RespectRequiredConstructorParameters = true, UseStringEnumConverter = true)]
 [JsonSerializable(typeof(About))]
 [JsonSerializable(typeof(Done))]
 [JsonSerializable(typeof(Nodes<Category>))]
@@ -90,4 +101,16 @@ internal static class CoverAddress
 [JsonSerializable(typeof(ChapterPages))]
 [JsonSerializable(typeof(UpdatedChapter))]
 [JsonSerializable(typeof(UpdatedChapters))]
+[JsonSerializable(typeof(Nodes<ListedChapter>))]
+[JsonSerializable(typeof(Nodes<FetchTime>))]
+[JsonSerializable(typeof(StartedUpdate))]
+[JsonSerializable(typeof(UpdateStatus))]
+[JsonSerializable(typeof(DownloadQueue))]
+[JsonSerializable(typeof(Nodes<Source>))]
+[JsonSerializable(typeof(MangaPage))]
+[JsonSerializable(typeof(MangaSigns))]
+[JsonSerializable(typeof(Nodes<UploadTime>))]
+[JsonSerializable(typeof(Nodes<Extension>))]
+[JsonSerializable(typeof(FetchedExtensions))]
+[JsonSerializable(typeof(Nodes<ExtensionStore>))]
 internal sealed partial class ServerFormat : JsonSerializerContext;

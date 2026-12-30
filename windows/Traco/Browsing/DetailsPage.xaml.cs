@@ -11,35 +11,82 @@ using WinRT;
 namespace Traco.Browsing;
 
 /// <summary>A manga: what it is, and its chapters.</summary>
-internal sealed partial class DetailsPage : UserControl
+internal sealed partial class DetailsPage : UserControl, IScreen
 {
     /// <summary>With less than this, what it is goes over the chapters.</summary>
     private const double SmallestWidth = 700;
 
     private readonly DetailsModel details;
+    private readonly IShell shell;
     private readonly ObservableCollection<ChapterRow> rows = [];
     private bool isWide = true;
 
-    public DetailsPage(DetailsModel details)
+    public DetailsPage(DetailsModel details, IShell shell)
     {
-        this.details = details;
+        (this.details, this.shell) = (details, shell);
         InitializeComponent();
         ChapterList.ItemsSource = rows;
+        AddDownload(Strings.Get("NextChapterOnly"), 1);
+        AddDownload(Strings.Format("NextChapters", 5), 5);
+        AddDownload(Strings.Format("NextChapters", 10), 10);
+        AddDownload(Strings.Get("AllUnread"), int.MaxValue);
+    }
+
+    private void AddDownload(string text, int count)
+    {
+        var item = new MenuFlyoutItem { Text = text };
+        item.Click += (_, _) => Download(details.NextToDownload(count));
+        DownloadMenu.Items.Add(item);
+    }
+
+    public void Enter()
+    {
         details.Changed += Update;
         Update();
     }
 
-    /// <summary>To read a chapter, by its place in the list of the manga.</summary>
-    public event Action<int>? ReadAsked;
-    public event Action? ReloadAsked;
-    public event Action? RefreshAsked;
-    public event Action? LibraryAsked;
-    /// <summary>To mark chapters as read, or not.</summary>
-    public event Action<int[], bool>? MarkAsked;
+    public void Leave() => details.Changed -= Update;
+    public void Load() => _ = shell.Load(details, details.Load());
+
+    /// <summary>Asks the source for new chapters.</summary>
+    public void Refresh()
+    {
+        if (!details.IsRefreshing) _ = shell.Load(details, details.Load(isRefreshing: true));
+    }
+
+    private void Read(int index)
+    {
+        if (details.Manga is { } manga) shell.Read(manga, details.Chapters, index);
+    }
+
+    private void Mark(int[] chapters, bool isRead) => _ = shell.Try(() => details.SetRead(chapters, isRead));
+
+    /// <summary>What was added to the library for it is told, also if the download then fails.</summary>
+    private async void Download(int[] chapters)
+    {
+        if (chapters.Length == 0)
+        {
+            shell.Notice(Strings.Get("NothingToDownload"));
+            return;
+        }
+        var wasAdded = false;
+        if (!await shell.Try(async () =>
+        {
+            wasAdded = await details.AddForDownload();
+            await details.Download(chapters);
+        })) return;
+        var queued = Strings.Format("SeeDownloads", Strings.Count("QueuedChapters", chapters.Length));
+        shell.Notice(wasAdded ? $"{Strings.Get("AddedToLibrary")}. {queued}" : queued);
+    }
+
+    private async void DeleteDownload(int chapter)
+    {
+        if (await shell.Try(() => details.DeleteDownload(chapter))) shell.Notice(Strings.Get("DownloadDeleted"));
+    }
 
     private void Update()
     {
-        RefreshProgress.Visibility = VisibleIf(details.IsRefreshing);
+        (RefreshProgress.IsIndeterminate, RefreshProgress.Visibility) = (details.IsRefreshing, VisibleIf(details.IsRefreshing));
         RefreshButton.IsEnabled = !details.IsRefreshing;
         Body.Visibility = VisibleIf(details.Manga is not null);
         if (details.Manga is { } manga)
@@ -47,7 +94,7 @@ internal sealed partial class DetailsPage : UserControl
             Status.Hide();
             Fill(manga);
         }
-        else if (details.Failure is { } failure) Status.ShowFailure(Strings.Get("CouldNotLoad"), Strings.Reason(failure), () => ReloadAsked?.Invoke());
+        else if (details.Failure is { } failure) Status.ShowFailure(Strings.Get("CouldNotLoad"), Strings.Reason(failure), Load);
         else Status.ShowBusy(details.Title);
     }
 
@@ -68,7 +115,7 @@ internal sealed partial class DetailsPage : UserControl
             : details.Chapters[next] is { IsRead: true } ? Strings.Get("ReadAgain")
             : next == 0 && details.Chapters[next].LastPageRead == 0 ? Strings.Get("StartReading")
             : Strings.Format("Continue", details.Chapters[next].Name);
-        ReadButton.IsEnabled = details.Next is not null;
+        ReadButton.IsEnabled = DownloadButton.IsEnabled = details.Next is not null;
 
         var unread = details.Chapters.Count(chapter => !chapter.IsRead);
         CountText.Text = Strings.Count("Chapters", details.Chapters.Length) + (unread > 0 ? $" · {Strings.Count("Unread", unread)}" : "");
@@ -122,13 +169,18 @@ internal sealed partial class DetailsPage : UserControl
 
     private void ReadWasClicked(object sender, RoutedEventArgs e)
     {
-        if (details.Next is { } next) ReadAsked?.Invoke(next);
+        if (details.Next is { } next) Read(next);
     }
 
-    private void LibraryWasClicked(object sender, RoutedEventArgs e) => LibraryAsked?.Invoke();
-    private void RefreshWasClicked(object sender, RoutedEventArgs e) => RefreshAsked?.Invoke();
+    private void LibraryWasClicked(object sender, RoutedEventArgs e) => ToggleLibrary();
+    private void RefreshWasClicked(object sender, RoutedEventArgs e) => Refresh();
     private void UnreadWasClicked(object sender, RoutedEventArgs e) => details.ShowsOnlyUnread = UnreadButton.IsChecked == true;
     private void OrderWasClicked(object sender, RoutedEventArgs e) => details.IsNewestFirst = !details.IsNewestFirst;
+
+    private async void ToggleLibrary()
+    {
+        if (await shell.Try(details.ToggleLibrary)) shell.Notice(Strings.Get(details.Manga?.InLibrary == true ? "AddedToLibrary" : "RemovedFromLibrary"));
+    }
 
     private async void BrowserWasClicked(object sender, RoutedEventArgs e)
     {
@@ -137,12 +189,12 @@ internal sealed partial class DetailsPage : UserControl
 
     private void ChapterWasClicked(object sender, ItemClickEventArgs e)
     {
-        if (e.ClickedItem is ChapterRow row) ReadAsked?.Invoke(details.IndexOf(row.Chapter));
+        if (e.ClickedItem is ChapterRow row) Read(details.IndexOf(row.Chapter));
     }
 
     private void MarkWasClicked(object sender, RoutedEventArgs e)
     {
-        if (RowOf(sender) is { } row) MarkAsked?.Invoke([row.Chapter.Id], !row.Chapter.IsRead);
+        if (RowOf(sender) is { } row) Mark([row.Chapter.Id], !row.Chapter.IsRead);
     }
 
     private void ChapterIsShown(ListViewBase sender, ContainerContentChangingEventArgs e)
@@ -154,17 +206,21 @@ internal sealed partial class DetailsPage : UserControl
     {
         if (RowOf(e.OriginalSource) is not { } row) return;
         var menu = new MenuFlyout();
-        Add(row.ReadHelp, [row.Chapter.Id], !row.Chapter.IsRead);
-        Add(Strings.Get("MarkPreviousRead"), details.UnreadBefore(row.Chapter), true);
+        var (chapter, previous) = (row.Chapter, details.UnreadBefore(row.Chapter));
+        Add(row.ReadHelp, () => Mark([chapter.Id], !chapter.IsRead));
+        Add(Strings.Get("MarkPreviousRead"), () => Mark(previous, true), previous.Length > 0);
+        menu.Items.Add(new MenuFlyoutSeparator());
+        if (chapter.IsDownloaded) Add(Strings.Get("DeleteDownload"), () => DeleteDownload(chapter.Id));
+        else Add(Strings.Get("Download"), () => Download([chapter.Id]));
         e.Handled = true;
         // By the keyboard there is no point.
         if (e.TryGetPosition(sender, out var point)) menu.ShowAt(sender, point);
         else menu.ShowAt(e.OriginalSource.As<FrameworkElement>());
 
-        void Add(string text, int[] chapters, bool isRead)
+        void Add(string text, Action act, bool isEnabled = true)
         {
-            var item = new MenuFlyoutItem { Text = text, IsEnabled = chapters.Length > 0 };
-            item.Click += (_, _) => MarkAsked?.Invoke(chapters, isRead);
+            var item = new MenuFlyoutItem { Text = text, IsEnabled = isEnabled };
+            item.Click += (_, _) => act();
             menu.Items.Add(item);
         }
     }

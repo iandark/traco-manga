@@ -10,6 +10,7 @@ public enum ServerError
     InvalidResponse,
     NotSaved,
     NoPages,
+    ChapterGone,
     // The server itself
     Stopped,
     NotAnswering,

@@ -32,7 +32,7 @@ public sealed partial class MainWindow : Window
     private readonly Decoder decoder = new(Path.Combine(AppContext.BaseDirectory, "TracoDecoder.exe"));
     private readonly LocalServer server = new(new ServerFiles(Path.Combine(Program.DataFolder, "server")),
         Path.Combine(AppContext.BaseDirectory, "java", "bin", "java.exe"));
-    private readonly LibraryModel library;
+    private readonly Sections sections;
     private PageCanvas? canvas;
     private Shell? shell;
     private ReaderView? reader;
@@ -45,7 +45,7 @@ public sealed partial class MainWindow : Window
 
     public MainWindow(PreferencesFile preferences)
     {
-        (this.preferences, library) = (preferences, new(() => server.Api));
+        (this.preferences, sections) = (preferences, new(server, preferences));
         InitializeComponent();
         ExtendsContentIntoTitleBar = true;
         AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall;
@@ -60,6 +60,7 @@ public sealed partial class MainWindow : Window
             if (e.WindowActivationState != WindowActivationState.Deactivated) canvas?.Recover();
         };
         server.Changed += ServerWasChanged;
+        sections.Updates.Ended += UpdateHasEnded;
         AppWindow.Closing += IsClosing;
         Closed += (_, _) => End();
         preferences.SaveFailed += () => DispatcherQueue.TryEnqueue(() => Notice(Strings.Get("PreferencesNotSaved")));
@@ -128,35 +129,51 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private async void Read(Manga manga, Chapter[] chapters, int index, ReadingStart start)
+    private void Read(Manga manga, Chapter[] chapters, int index, ReadingStart start) => Read(chapters[index].Name, () => Task.FromResult((manga, chapters, index)), start);
+
+    /// <summary>From the updates or the history. Its manga and the other chapters are asked for first.</summary>
+    private void Read(ListedChapter chapter) => Read(chapter.Name, async () =>
+    {
+        var (manga, chapters) = await (server.Api ?? throw new ServerException(ServerError.NotAnswering)).Manga(chapter.Manga.Id);
+        // It may have left the source: another one would be a surprise.
+        return Array.FindIndex(chapters, other => other.Id == chapter.Id) is >= 0 and var index ? (manga, chapters, index)
+            : throw new ServerException(ServerError.ChapterGone);
+    }, ReadingStart.Resume);
+
+    private async void Read(string name, Func<Task<(Manga, Chapter[], int)>> find, ReadingStart start)
     {
         if (server.Api is not { } api || server.Progress is not { } progress) return;
         // From another chapter, its name tells that it changed.
         var isNext = chapter is not null;
-        var wanted = chapters[index];
         opening?.Cancel();
         var cancellation = opening = new();
         try
         {
-            var work = OpenedChapter.Open(progress, wanted);
-            if (await Task.WhenAny(work, Task.Delay(OpeningDelay)) != work && !cancellation.IsCancellationRequested) ShowOpening(new(wanted.Name));
-            var opened = await work;
+            var work = Prepare();
+            if (await Task.WhenAny(work, Task.Delay(OpeningDelay)) != work && !cancellation.IsCancellationRequested) ShowOpening(new(name));
+            var (manga, chapters, index, opened) = await work;
             if (cancellation.IsCancellationRequested) return;
-            var reading = new ChapterReading("local", manga, chapters, index, opened, start, progress, preferences);
+            var reading = new ChapterReading(LocalServer.Name, manga, chapters, index, opened, start, progress, preferences);
             reading.Left += (chapters, index, start) => Read(manga, chapters, index, start);
-            Show(Book.OfChapter(decoder, api, $"{manga.Title} – {wanted.Name}", opened.Pages), reading);
+            Show(Book.OfChapter(decoder, api, $"{manga.Title} – {name}", opened.Pages), reading);
             chapter = reading;
-            if (isNext) Notice(wanted.Name);
+            if (isNext) Notice(name);
         }
         catch (ServerException) when (cancellation.IsCancellationRequested) { }
         catch (ServerException e)
         {
-            ShowOpening(new(Strings.Get("CouldNotOpenChapter"), wanted.Name, Strings.Reason(e), () => Read(manga, chapters, index, start)));
+            ShowOpening(new(Strings.Get("CouldNotOpenChapter"), name, Strings.Reason(e), () => Read(name, find, start)));
         }
         finally
         {
             if (opening == cancellation) opening = null;
             cancellation.Dispose();
+        }
+
+        async Task<(Manga, Chapter[], int, OpenedChapter)> Prepare()
+        {
+            var (manga, chapters, index) = await find();
+            return (manga, chapters, index, await OpenedChapter.Open(progress, chapters[index]));
         }
     }
 
@@ -167,7 +184,7 @@ public sealed partial class MainWindow : Window
         var outcome = await progress.Flush(SaveLimit, chapter.Manga.Id);
         if (isEnding) return;
         if (outcome != ProgressOutcome.Saved) Notice(Strings.Get(outcome == ProgressOutcome.Failed ? "ProgressNotSaved" : "ProgressNotConfirmed"));
-        if (reader is null && shell is not null && server.State == ServerState.Ready) await shell.Reload();
+        if (reader is null) shell?.Reload();
     }
 
     private void Show(Book book, IReading reading)
@@ -198,11 +215,12 @@ public sealed partial class MainWindow : Window
 
     private Shell CreateShell(Section section)
     {
-        var created = new Shell(section, preferences, server, library);
+        var created = new Shell(section, preferences, server, sections);
         created.FileAsked += () => _ = PickFile();
         created.FolderAsked += () => _ = PickFolder();
         created.FileChosen += Open;
         created.ChapterAsked += (manga, chapters, index) => Read(manga, chapters, index, ReadingStart.Resume);
+        created.ListedChapterAsked += Read;
         created.AppearanceChanged += () =>
         {
             // With other colors, the screens have to be built again.
@@ -224,7 +242,22 @@ public sealed partial class MainWindow : Window
 
     private void ServerWasChanged()
     {
-        if (server.Api is { } api) Covers.Use(api);
+        if (server.Api is not { } api) return;
+        Covers.Use(api);
+        sections.Updates.Follow();
+    }
+
+    private void UpdateHasEnded(UpdateResult result)
+    {
+        if (isEnding) return;
+        Notice(result.End switch
+        {
+            UpdateEnd.Skipped => Strings.Format("UpdateSkipped", result.Jobs!.SkippedMangasCount),
+            UpdateEnd.Stopped => Strings.Format("UpdateStopped", result.Jobs!.FinishedJobs, result.Jobs.TotalJobs),
+            UpdateEnd.Lost => Strings.Format("UpdateLost", Strings.Reason(result.Failure!)),
+            _ => Strings.Get($"Update{result.End}"),
+        });
+        shell?.Reload();
     }
 
     private void Show(UserControl screen, UIElement titleBar)
