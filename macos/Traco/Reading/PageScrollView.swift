@@ -13,7 +13,7 @@ class PageScrollView: NSScrollView {
         // Over the page: bars that take space would change the page size, and that the bars.
         scrollerStyle = .overlay
         autohidesScrollers = true
-        backgroundColor = .underPageBackgroundColor
+        backgroundColor = Palette.readerWindow
         pages.wantsLayer = true
         documentView = pages
         setAccessibilityElement(true)

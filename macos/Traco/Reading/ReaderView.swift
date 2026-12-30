@@ -10,78 +10,119 @@ struct ReaderView: View {
             if reader.mode == .webtoon { Canvas(reader: reader, make: WebtoonCanvas.init) } else { Canvas(reader: reader, make: PagedCanvas.init) }
         }
         .contextMenu { ReaderMenu(reader: reader) }
-        // Views of their own: what changes while reading must not rebuild the toolbar, which loses frames.
+        // Views of their own: what changes while reading must not rebuild the canvas, which loses frames.
         .overlay { PageStatus(reader: reader) }
+        .overlay(alignment: .top) { TopBar(reader: reader, close: close) }
         .overlay(alignment: .bottom) { BottomBar(reader: reader) }
         .onContinuousHover { if case .active = $0 { reader.showBar() } }
-        .navigationTitle(Text(verbatim: reader.chapter.map { "\($0.manga.title) – \(reader.book.title)" } ?? reader.book.title))
-        .navigationSubtitle("\(reader.book.pageCount) pages")
-        .windowToolbarFullScreenVisibility(.onHover)
-        .toolbar { toolbar }
-    }
-
-    @ToolbarContentBuilder private var toolbar: some ToolbarContent {
-        ToolbarItem(placement: .navigation) {
-            Button("Back", systemImage: "chevron.backward", action: close).help("Back  (Esc)")
-        }
-        if let chapter = reader.chapter, chapter.chapters.count > 1 {
-            ToolbarItemGroup(placement: .navigation) {
-                Button("Previous chapter", systemImage: "backward.end") { reader.previousChapter() }
-                    .help("Previous chapter  ([)").disabled(!chapter.has(-1))
-                Button("Next chapter", systemImage: "forward.end", action: reader.nextChapter)
-                    .help("Next chapter  (])").disabled(!chapter.has(1))
-            }
-        }
-        ToolbarItemGroup(placement: .primaryAction) {
-            if reader.mode != .webtoon {
-                Button {
-                    reader.direction = reader.direction == .leftToRight ? .rightToLeft : .leftToRight
-                } label: {
-                    Text(reader.isRightToLeft ? "Right → Left" : "Left → Right")
-                }
-                .help(reader.isRightToLeft ? "Read from right to left (manga)" : "Read from left to right")
-                Picker("Page fit", selection: $reader.fit) { ForEach(PageFit.allCases, id: \.self) { Text($0.name) } }
-                    .help("Page fit  (Z)")
-            }
-            Picker("Reading mode", selection: $reader.mode) { ForEach(ReadingMode.allCases, id: \.self) { Text($0.name) } }
-                .help("Reading mode  (M)")
-        }
     }
 }
 
 /// Over the page while it loads, or when it failed.
 private struct PageStatus: View {
     let reader: Reader
+    @Environment(\.palette) private var palette
 
     var body: some View {
         if let failure = reader.pagesOnScreen.lazy.compactMap({ reader.failures[$0] }).first {
-            ContentUnavailableView("Failed to load page", systemImage: "exclamationmark.triangle", description: Text(verbatim: failure))
-                .fixedSize()
-                .padding()
-                .background(.regularMaterial, in: .rect(cornerRadius: 16))
-                .allowsHitTesting(false)
+            VStack(spacing: 8) {
+                Image(systemName: "exclamationmark.triangle").font(.system(size: 40)).opacity(0.5)
+                Text("Failed to load page").font(.subtitle)
+                Text(verbatim: failure).multilineTextAlignment(.center)
+            }
+            .frame(maxWidth: 420)
+            .padding(24)
+            .background(palette.popover, in: .rect(cornerRadius: 12))
+            .allowsHitTesting(false)
         } else if reader.isLoading {
             ProgressView().controlSize(.large).allowsHitTesting(false)
         }
     }
 }
 
-/// The page slider, which hides by itself, and the notices.
-private struct BottomBar: View {
+/// What the two bars share: over the page, and gone when nothing moves.
+private struct ReaderBar: ViewModifier {
     let reader: Reader
+    let edge: VerticalEdge
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.horizontal, 12)
+            .foregroundStyle(.white)
+            .background {
+                let ink = Color(red: 5 / 255, green: 8 / 255, blue: 14 / 255)
+                LinearGradient(colors: [ink.opacity(0.92), ink.opacity(0.7)], startPoint: edge == .top ? .top : .bottom, endPoint: edge == .top ? .bottom : .top)
+            }
+            .onHover {
+                reader.pointerOverBar = $0
+                if !$0 { reader.showBar() }
+            }
+            .transition(.opacity)
+    }
+}
+
+/// What is read, and how.
+private struct TopBar: View {
+    @Bindable var reader: Reader
+    let close: () -> Void
 
     var body: some View {
-        VStack {
-            NoticeView(notices: reader.notices)
-            if reader.barShown { bar.transition(.opacity) }
+        ZStack { if reader.barShown { bar } }.animation(.easeOut(duration: 0.2), value: reader.barShown)
+    }
+
+    private var bar: some View {
+        HStack(spacing: 10) {
+            IconButton("Back", "chevron.left", help: "Back  (Esc)", isRound: true, action: close)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(verbatim: reader.chapter?.manga.title ?? reader.book.title).font(.strong)
+                Group {
+                    if reader.chapter == nil { Text("\(reader.book.pageCount) pages") } else { Text(verbatim: reader.book.title) }
+                }
+                .font(.small).opacity(0.7)
+            }
+            .lineLimit(1)
+            .allowsHitTesting(false)
+            Spacer(minLength: 0)
+            if reader.mode != .webtoon {
+                Button {
+                    reader.direction = reader.direction == .leftToRight ? .rightToLeft : .leftToRight
+                } label: {
+                    Text(reader.isRightToLeft ? "Right → Left" : "Left → Right").font(.strong).padding(.horizontal, 10)
+                }
+                .buttonStyle(FlatButton())
+                .help(reader.isRightToLeft ? "Read from right to left (manga)" : "Read from left to right")
+                Picker("Page fit", selection: $reader.fit) { ForEach(PageFit.allCases, id: \.self) { Text($0.name) } }.help("Page fit  (Z)")
+            }
+            Picker("Reading mode", selection: $reader.mode) { ForEach(ReadingMode.allCases, id: \.self) { Text($0.name) } }.help("Reading mode  (M)")
+            IconButton("Full screen", "arrow.up.left.and.arrow.down.right", help: "Full screen  (F)", isRound: true) { reader.canvas?.toggleFullScreen() }
         }
-        .padding()
+        .pickerStyle(.menu).labelsHidden().fixedSize(horizontal: false, vertical: true)
+        .padding(.leading, windowButtonsWidth - 12)
+        .frame(height: headerHeight)
+        .background { WindowHandle() }
+        .modifier(ReaderBar(reader: reader, edge: .top))
+    }
+}
+
+/// The chapters around, the page slider, and the notices.
+private struct BottomBar: View {
+    let reader: Reader
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        VStack(spacing: 0) {
+            NoticeView(notices: reader.notices).padding(24)
+            if reader.barShown { bar }
+        }
         .animation(.easeOut(duration: 0.2), value: reader.barShown)
     }
 
     private var bar: some View {
-        HStack(spacing: 12) {
-            Text(verbatim: pageNumbers).monospacedDigit().accessibilityHidden(true)
+        HStack(spacing: 10) {
+            if let chapter = reader.chapter {
+                IconButton("Previous chapter", "backward.end.fill", help: "Previous chapter  ([)", isRound: true) { reader.previousChapter() }.disabled(!chapter.has(-1))
+            }
+            Text(verbatim: pageNumbers).monospacedDigit().frame(minWidth: 72).accessibilityHidden(true)
             if reader.book.pageCount > 1 {
                 Slider(value: Binding { Double(reader.current) } set: { reader.go(to: Int($0.rounded())) },
                        in: 0...Double(reader.book.pageCount - 1)) { Text("Page") }
@@ -89,16 +130,13 @@ private struct BottomBar: View {
                     .accessibilityValue(reader.pageDescription)
                     // The start is on the side where reading starts.
                     .environment(\.layoutDirection, reader.isRightToLeft ? .rightToLeft : .leftToRight)
+            } else { Spacer() }
+            if let chapter = reader.chapter {
+                IconButton("Next chapter", "forward.end.fill", help: "Next chapter  (])", isRound: true, action: reader.nextChapter).disabled(!chapter.has(1))
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
-        .frame(maxWidth: 640)
-        .background(.regularMaterial, in: .capsule)
-        .onHover {
-            reader.pointerOverBar = $0
-            if !$0 { reader.showBar() }
-        }
+        .frame(height: 46)
+        .modifier(ReaderBar(reader: reader, edge: .bottom))
     }
 
     private var pageNumbers: String {

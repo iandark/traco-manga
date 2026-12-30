@@ -37,7 +37,8 @@ enum Destination: Hashable {
     let backup: BackupModel
     let notices: Notices
     let preferences: Preferences
-    var section: AppSection { didSet { preferences.section = section } }
+    /// The settings are not what the app opens on.
+    var section: AppSection { didSet { if section != .settings { preferences.section = section } } }
     /// What is open over each section.
     private(set) var paths: [AppSection: [Destination]] = [:]
     /// Of what is open, also while a chapter is read.
@@ -74,6 +75,13 @@ enum Destination: Hashable {
     var isBrowsing: Bool { if case .browsing = screen { true } else { false } }
     /// What the settings of each manga and the history are kept under.
     var serverKey: String { server.key }
+
+    /// The window shows its section before the file that the app was opened with arrives, and that file
+    /// does not need the server: until here it was on hold.
+    func launched() {
+        server.isOnHold = false
+        if isBrowsing, section.needsServer { server.start() }
+    }
 
     // MARK: Files
 
@@ -206,6 +214,9 @@ enum Destination: Hashable {
         searches = searches.filter { open.contains($0.key) }
     }
 
+    /// Out of what is open over the section.
+    func back() { setPath(path(of: section).dropLast(), of: section) }
+
     /// Over what the section shows.
     func open(_ destination: Destination) { setPath(path(of: section) + [destination], of: section) }
 
@@ -266,7 +277,7 @@ enum Destination: Hashable {
             case .search: break
             case nil:
                 switch section {
-                case .files: break
+                case .files, .settings: break
                 case .library, .history, .downloads: await reload()
                 case .updates: await updates.update()
                 case .browse where sources.tab == .extensions: await sources.extensions.load(refreshing: true)

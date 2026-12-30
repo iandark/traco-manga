@@ -6,36 +6,32 @@ struct SourceView: View {
     @Bindable var list: SourceModel
 
     var body: some View {
-        LoadedView(loader: list, load: list.load) {
-            if list.mangas.isEmpty { ContentUnavailableView("Nothing found", systemImage: "magnifyingglass") } else { grid }
-        }
-        .safeAreaInset(edge: .top, spacing: 0) {
-            HStack {
-                choice("Popular", .popular)
-                if list.source.supportsLatest { choice("Latest", .latest) }
-                Spacer()
-                Text(verbatim: Language.name(list.source.lang)).font(.caption).foregroundStyle(.secondary)
+        Page(model, Text(verbatim: list.source.name), Text(verbatim: Language.name(list.source.lang))) {
+            SearchField(prompt: "Search this source", text: $list.search) { Task { await list.searchTyped() } }
+                .frame(minWidth: 110, idealWidth: 260, maxWidth: 260)
+        } content: {
+            ServerGate(model.server) {
+                VStack(spacing: 0) {
+                    HStack(spacing: 6) {
+                        choice("Popular", .popular)
+                        if list.source.supportsLatest { choice("Latest", .latest) }
+                        Spacer()
+                    }
+                    .padding(EdgeInsets(top: 2, leading: 14, bottom: 10, trailing: 14))
+                    LoadedView(loader: list, load: list.load) {
+                        if list.mangas.isEmpty { StatusPage("Nothing found", icon: "magnifyingglass") } else {
+                            CardGrid(scrolled: $list.scrolled, isLoadingMore: list.isLoadingMore) {
+                                ForEach(list.mangas) { manga in ResultCard(model: model, manga: manga).onAppear { list.shows(manga) } }
+                            }
+                        }
+                    }
+                }
             }
-            .bar()
         }
-        .searchable(text: $list.search, prompt: "Search this source")
-        .onSubmit(of: .search) { Task { await list.searchTyped() } }
     }
 
     private func choice(_ name: LocalizedStringKey, _ kind: SourceList) -> some View {
-        Toggle(name, isOn: Binding { list.list == kind } set: { _ in Task { await list.show(kind) } }).toggleStyle(.button)
-    }
-
-    private var grid: some View {
-        ScrollView {
-            LazyVGrid(columns: cardColumns, spacing: 20) {
-                ForEach(list.mangas) { manga in ResultCard(model: model, manga: manga).onAppear { list.shows(manga) } }
-            }
-            .scrollTargetLayout()
-            .padding()
-            if list.isLoadingMore { ProgressView().controlSize(.small).padding(.bottom) }
-        }
-        .scrollPosition(id: $list.scrolled, anchor: .top)
+        TabButton(name: Text(name), isOn: list.list == kind) { Task { await list.show(kind) } }
     }
 }
 
@@ -46,58 +42,56 @@ struct SearchView: View {
     @State private var showsOptions = false
 
     var body: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 16) {
-                ForEach(search.groups) { group in
-                    let shown = search.shown(group)
-                    if !shown.mangas.isEmpty { row(group, shown) }
-                }
-                if search.isSearching {
-                    HStack {
-                        ProgressView().controlSize(.small)
-                        Text("Searching \(search.total - search.searched) of \(search.total) sources…").foregroundStyle(.secondary)
-                    }
-                    .frame(maxWidth: .infinity)
-                }
-                summary.font(.callout).foregroundStyle(.secondary).textSelection(.enabled).padding(.horizontal)
-            }
-            .padding(.vertical)
-        }
-        .toolbar {
-            Button("Result options", systemImage: "line.3.horizontal.decrease.circle") { showsOptions.toggle() }
-                .help("Result options").disabled(search.isSearching)
-                .popover(isPresented: $showsOptions, arrowEdge: .bottom) { options }
+        Page(model, Text(verbatim: "“\(search.text)”"), Text("Global search")) {
+            IconButton("Result options", "sidebar.right", isOn: showsOptions) { showsOptions.toggle() }.disabled(search.isSearching)
+        } content: {
+            SidePanel(isShown: showsOptions) { results } options: { options }
         }
         .onAppear(perform: search.appear)
         .onDisappear(perform: search.disappear)
     }
 
-    private func row(_ group: SearchModel.Group, _ shown: SearchModel.Shown) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Button { model.open(.source(group.source, search: search.text)) } label: {
-                HStack {
-                    IconView(path: group.source.iconUrl, api: model.server.api)
-                    VStack(alignment: .leading, spacing: 0) {
-                        HStack(spacing: 4) {
-                            Text(verbatim: group.source.name).font(.headline)
-                            Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.secondary)
-                        }
-                        Text(verbatim: caption(group, shown)).font(.caption).foregroundStyle(.secondary)
-                    }
+    private var results: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 8) {
+                ForEach(search.groups) { group in
+                    let shown = search.shown(group)
+                    if !shown.mangas.isEmpty { row(group, shown) }
                 }
-                .contentShape(.rect)
+                if search.isSearching {
+                    HStack(spacing: 10) {
+                        ProgressView().controlSize(.small)
+                        Text("Searching \(search.total - search.searched) of \(search.total) sources…").foregroundStyle(.secondary)
+                    }
+                    .padding(.top, 12)
+                    .frame(maxWidth: .infinity)
+                }
+                summary.font(.small).foregroundStyle(.secondary).textSelection(.enabled).padding(EdgeInsets(top: 12, leading: 20, bottom: 24, trailing: 20))
             }
-            .buttonStyle(.plain).help("See all from this source").padding(.horizontal)
+        }
+    }
+
+    private func row(_ group: SearchModel.Group, _ shown: SearchModel.Shown) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 10) {
+                IconView(path: group.source.iconUrl, api: model.server.api)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(verbatim: group.source.name).font(.strong).accessibilityAddTraits(.isHeader)
+                    Text(verbatim: caption(group, shown)).font(.small).foregroundStyle(.secondary)
+                }
+                Spacer()
+                IconButton("See all from this source", "chevron.right", isRound: true) { model.open(.source(group.source, search: search.text)) }
+            }
+            .padding(EdgeInsets(top: 10, leading: 20, bottom: 0, trailing: 14))
             ScrollView(.horizontal) {
-                LazyHStack(alignment: .top, spacing: 14) {
+                LazyHStack(spacing: 8) {
                     ForEach(shown.mangas) { manga in
                         ResultCard(model: model, manga: manga, caption: search.chapterCount(manga).map { String(localized: "\($0) chapters") } ?? "")
-                            .frame(width: 130)
                     }
                 }
-                .padding(.horizontal)
+                .padding(EdgeInsets(top: 8, leading: 20, bottom: 16, trailing: 20))
             }
-            .frame(height: 250)
+            .frame(height: Covers.card.height + 24)
         }
     }
 
@@ -120,32 +114,20 @@ struct SearchView: View {
         }
     }
 
-    private var options: some View {
-        Form {
-            Section("Display") {
-                Toggle(isOn: $search.showsChapters) {
-                    Text("Show chapter count")
-                    Text("Looks up the chapters of each result")
+    @ViewBuilder private var options: some View {
+        BoxGroup("Display") {
+            SwitchRow("Show chapter count", "Looks up the chapters of each result", isOn: $search.showsChapters)
+            SwitchRow("Show 18+ content", "Manga with adult genres (Adult, Hentai, Smut…)", isOn: $search.showsAdult)
+        }
+        BoxGroup("Sorting", "Within each source. Manga that did not respond within 20 s go last, and stay hidden while 18+ content is hidden.") {
+            PickerRow("Sort by", value: $search.order) { ForEach(SearchModel.Order.allCases, id: \.self) { Text($0.name) } }
+            if search.isAsking {
+                Row("Looking up the results…") {
+                    Text("\(search.asked) of \(search.toAsk)").foregroundStyle(.secondary)
+                    ProgressView().controlSize(.small)
                 }
-                Toggle(isOn: $search.showsAdult) {
-                    Text("Show 18+ content")
-                    Text("Manga with adult genres (Adult, Hentai, Smut…)")
-                }
-            }
-            Section {
-                Picker("Sort by", selection: $search.order) { ForEach(SearchModel.Order.allCases, id: \.self) { Text($0.name) } }
-                if search.isAsking {
-                    LabeledContent("Looking up the results…") { Text("\(search.asked) of \(search.toAsk)") }
-                }
-            } footer: {
-                Text("Within each source. Manga that did not respond within 20 s go last, and stay hidden while 18+ content is hidden.")
-                    .font(.caption).foregroundStyle(.secondary)
             }
         }
-        .toggleStyle(.switch)
-        .controlSize(.small)
-        .formStyle(.grouped)
-        .frame(width: 340, height: 330)
     }
 }
 

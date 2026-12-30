@@ -4,8 +4,9 @@ import SwiftUI
 
 /// Covers, reduced to the size in which they are shown.
 @MainActor enum Covers {
-    /// Larger than a card and than the one of the details on a Retina screen.
-    static let size = CGSize(width: 240, height: 360)
+    static let card = CGSize(width: 168, height: 252)
+    static let details = CGSize(width: 240, height: 360)
+    static let row = CGSize(width: 40, height: 60)
 
     private static let decoder = DecoderClient()
     private static let turnstile = Turnstile(8, newestFirst: true)
@@ -15,7 +16,7 @@ import SwiftUI
         return cache
     }()
 
-    static func load(_ path: String, _ api: API, _ size: CGSize = size) async throws -> CGImage {
+    static func load(_ path: String, _ api: API, _ size: CGSize = card) async throws -> CGImage {
         let key = "\(size.width) \(api.base)\(path)" as NSString
         if let image = cache.object(forKey: key) { return image }
         let file = try await turnstile.file(path, api)
@@ -35,30 +36,46 @@ import SwiftUI
     }
 }
 
-/// A cover, that fills the space of a page.
+/// A cover, kept no larger than it is shown.
 struct CoverView: View {
     let path: String
     let api: API?
+    var size = Covers.card
     @State private var image: CGImage?
     @State private var hasFailed = false
+    @State private var isSlow = false
 
     var body: some View {
-        Rectangle().fill(.quaternary).aspectRatio(2 / 3, contentMode: .fit)
-            .overlay {
-                if let image {
-                    Image(decorative: image, scale: 1).resizable().scaledToFill()
-                } else if hasFailed {
-                    Image(systemName: "photo").font(.title).foregroundStyle(.secondary)
-                }
+        ZStack {
+            if let image {
+                Image(decorative: image, scale: 1).resizable().scaledToFill()
+            } else if hasFailed {
+                Image(systemName: "photo").font(.system(size: size.width / 5)).opacity(0.5)
+            } else if isSlow {
+                ProgressView().controlSize(.small).opacity(0.6)
             }
-            .clipShape(.rect(cornerRadius: 8))
-            .accessibilityHidden(true)
-            .task(id: (api?.base ?? "") + path) {
-                guard let api else { return }
-                hasFailed = false
-                do { image = try await Covers.load(path, api) } catch { hasFailed = !Task.isCancelled && image == nil }
-            }
+        }
+        .frame(width: size.width, height: size.height)
+        .clipped()
+        .accessibilityHidden(true)
+        .task(id: (api?.base ?? "") + path) {
+            guard let api else { return }
+            hasFailed = false
+            // Most covers arrive before that, and an indicator in each card that comes on the screen makes scrolling slower.
+            let timer = size.width > Covers.row.width ? Task { if (try? await Task.sleep(for: .milliseconds(400))) != nil { isSlow = true } } : nil
+            defer { timer?.cancel() }
+            do { image = try await Covers.load(path, api, size) } catch { hasFailed = !Task.isCancelled && image == nil }
+        }
     }
+}
+
+/// The small one of a row.
+struct Thumb: View {
+    let path: String
+    let api: API?
+    @Environment(\.palette) private var palette
+
+    var body: some View { CoverView(path: path, api: api, size: Covers.row).background(palette.text.opacity(0.07)).clipShape(.rect(cornerRadius: 6)) }
 }
 
 /// The icon of a source, of an extension or of a tracker.

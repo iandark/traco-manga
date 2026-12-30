@@ -27,6 +27,9 @@ import Foundation
     var dataFolder: URL? { address == nil ? files.data : nil }
     var localFolder: URL? { dataFolder?.appending(component: "local") }
 
+    /// Nothing starts it meanwhile. See `AppModel.launched`.
+    @ObservationIgnored var isOnHold = false
+
     @ObservationIgnored private let files: ServerFiles
     @ObservationIgnored private let program: ServerProcess.Program
     @ObservationIgnored private var process: ServerProcess?
@@ -40,6 +43,7 @@ import Foundation
 
     /// Starts it, unless it is starting or running.
     func start() {
+        if isOnHold { return }
         switch state {
         case .starting, .ready, .stopping: return
         case .stopped, .failed: break

@@ -21,6 +21,7 @@ x86_64` (after `rustup target add` of the other one, such as `x86_64-apple-darwi
 | Folder | What it has |
 | --- | --- |
 | `Traco` | The app, in SwiftUI. `DecoderClient.swift` talks to the service |
+| `Traco/Look` | The look of the Linux app: the colors of the themes, the window without a title bar, and the buttons, fields, rows and pages that the screens are made of |
 | `Traco/Reading` | The reader. `Reader.swift` has the page, the images and the keys; the canvases, in AppKit, show them |
 | `Traco/Server` | The Suwayomi server: its files, its process, its API, the queue that saves the progress, its settings and the backup |
 | `Traco/Browsing` | The library, the details of a manga, the updates, the history, the sources, the search, the downloads and the trackers |
@@ -49,7 +50,7 @@ do not use the computer meanwhile. The sample files show up in the recent items 
 
 The rules come from the Linux app and are tested with the same cases: `src/book.rs`, `src/pdf.rs`,
 `src/reader.rs`, `src/progress.rs`, `src/api.rs`, `src/server.rs`, `src/search.rs`, `src/source.rs`, `src/updates.rs`,
-`src/settings.rs`, `src/tracking.rs` and `src/theme.rs` (the colors). A change in one must be made in the other.
+`src/settings.rs`, `src/tracking.rs`, `src/theme.rs` (the colors) and `src/style.css` (the look). A change in one must be made in the other.
 
 ## Release
 

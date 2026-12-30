@@ -1,4 +1,5 @@
-import Foundation
+import AppKit
+import SwiftUI
 import Testing
 @testable import Traco
 
@@ -556,8 +557,65 @@ import Testing
         #expect(reason(CocoaError(.fileNoSuchFile)) == Traco.DecoderError.damaged.text)
     }
 
+    /// The settings are a section, but the app opens again where it was before them.
+    /// With the library as the last section, which the window shows before the file arrives.
+    @Test(arguments: [true, false]) func theServerWaitsForTheFileOfTheLaunch(hasFile: Bool) async throws {
+        defer { UserDefaults.standard.removePersistentDomain(forName: suite) }
+        preferences.section = .library
+        fake.respond = { [state] in Self.answer($0, state) }
+        let model = AppModel(preferences: preferences, server: Server(address: try ServerAddress(typed: fake.base, user: "")))
+        model.server.isOnHold = true
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 900, height: 600), styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        window.contentView = NSHostingView(rootView: MainView(model: model))
+        window.orderFrontRegardless()
+        func isStopped() -> Bool { if case .stopped = model.server.state { true } else { false } }
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(isStopped(), "still launching")
+        if hasFile { model.open(URL(filePath: "/nowhere/book.cbz")) }
+        model.launched()
+        try await Task.sleep(for: .milliseconds(500))
+        #expect(isStopped() == hasFile)
+        // Out of the file is the library, which needs it.
+        model.close()
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(!isStopped())
+        await model.server.stop()
+    }
+
+    @Test func theSettingsAreNotWhereTheAppOpens() async throws {
+        let model = try await app()
+        model.section = .history
+        model.section = .settings
+        #expect(model.preferences.section == .history)
+        model.section = .downloads
+        #expect(model.preferences.section == .downloads)
+    }
+
+    @Test func backLeavesOneScreenAtATime() async throws {
+        let model = try await app()
+        let first = Destination.manga(MangaLink(id: 1, title: "A")), second = Destination.search("b")
+        model.open(first)
+        model.open(second)
+        model.back()
+        #expect(model.path(of: .library) == [first])
+        model.back()
+        model.back()
+        #expect(model.path(of: .library).isEmpty)
+    }
+
     @Test func themesHaveTheirColors() {
-        #expect(Palette.Name.allCases.filter { $0.colors == nil } == [.system])
+        func window(_ palette: Palette, _ appearance: NSAppearance.Name) -> NSColor? {
+            var color: NSColor?
+            NSAppearance(named: appearance)?.performAsCurrentDrawingAppearance { color = palette.window.usingColorSpace(.sRGB) }
+            return color
+        }
+        // Light and dark, of each theme, each its own.
+        let windows = Palette.Name.allCases.flatMap { [window($0.colors, .aqua), window($0.colors, .darkAqua)] }
+        #expect(Set(windows).count == 2 * Palette.Name.allCases.count && !windows.contains(nil))
+        // The pages have the same behind them in every one.
+        #expect(Palette.Name.allCases.allSatisfy { window($0.colors.forReader, .aqua) == window($0.colors.forReader, .darkAqua) })
         #expect(Language.name("all") != "all" && Language.name("fr").first?.isUppercase == true && Language.name("zz-nothing") != "")
         #expect(Language.initial.contains("en"))
     }

@@ -1,7 +1,11 @@
 import AppKit
 
-/// What the sidebar has.
-enum AppSection: String, CaseIterable { case files, library, updates, history, browse, downloads }
+/// What the sidebar has: what the one of Linux has, and the files, which need no server.
+enum AppSection: String, CaseIterable {
+    case library, updates, history, browse, downloads, files, settings
+
+    var needsServer: Bool { self != .files && self != .settings }
+}
 
 enum ReadingMode: String, CaseIterable { case single, double, webtoon }
 enum ReadingDirection: String { case leftToRight, rightToLeft }
@@ -22,6 +26,8 @@ enum Theme: String, CaseIterable {
 @MainActor struct Preferences {
     static let webtoonWidths = 360.0...2400.0
     static let themeKey = "theme"
+    /// Dark until another one is chosen, as in Linux.
+    static let initialTheme = Theme.dark
     let defaults: UserDefaults
 
     var mode: ReadingMode {
