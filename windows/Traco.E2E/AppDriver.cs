@@ -14,11 +14,13 @@ internal sealed partial class AppDriver : IDisposable
     private static readonly TimeSpan Limit = TimeSpan.FromSeconds(12);
     private static readonly Dictionary<string, string> Texts = ReadTexts();
 
+    private readonly string data;
     private readonly Process process;
     private readonly AutomationElement window;
 
     public AppDriver(string data, string? file = null)
     {
+        this.data = data;
         var start = new ProcessStartInfo(Sample.Program) { Environment = { ["TRACO_DATA"] = data } };
         if (file is not null) start.ArgumentList.Add(file);
         process = Process.Start(start)!;
@@ -53,7 +55,7 @@ internal sealed partial class AppDriver : IDisposable
     }
 
     private IEnumerable<AutomationElement> All(ControlType type) => process.HasExited
-        ? throw new InvalidOperationException($"The app ended: {process.ExitCode}")
+        ? throw new InvalidOperationException($"The app ended: {process.ExitCode} {WhyItEnded}")
         : window.FindAll(TreeScope.Descendants, new AndCondition(new PropertyCondition(AutomationElement.ControlTypeProperty, type),
             new PropertyCondition(AutomationElement.IsOffscreenProperty, false))).Cast<AutomationElement>();
 
@@ -157,9 +159,12 @@ internal sealed partial class AppDriver : IDisposable
     {
         process.CloseMainWindow();
         Assert.IsTrue(process.WaitForExit(TimeSpan.FromSeconds(20)), "it did not close");
-        Assert.AreEqual(0, process.ExitCode);
+        Assert.AreEqual(0, process.ExitCode, WhyItEnded);
         Until("no process left", () => Children().Length == 0, TimeSpan.FromSeconds(3));
     }
+
+    /// <summary>What the app wrote before it crashed.</summary>
+    private string WhyItEnded => Path.Combine(data, "last-crash.txt") is var file && File.Exists(file) ? File.ReadAllText(file) : "";
 
     public void Photograph(string file)
     {
