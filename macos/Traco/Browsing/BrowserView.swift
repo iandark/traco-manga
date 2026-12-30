@@ -40,20 +40,20 @@ private struct Sidebar: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 8) {
+            // Only the buttons of the window: beside them the brand looks squeezed.
+            WindowHandle().frame(height: headerHeight)
+            // Over the icons and the names of the sections.
+            HStack(spacing: 9) {
                 Image(.brand).resizable().frame(width: 26, height: 26)
                 Text(verbatim: "traçô").font(.system(size: 19, weight: .black)).tracking(1).foregroundStyle(palette.accentText)
                     // Its letters have no height above but the accent: without this they look lower than the icon.
                     .offset(y: -1.5)
             }
-            // At the height of the buttons of the window.
-            .offset(y: -1)
             .accessibilityHidden(true)
             .allowsHitTesting(false)
-            // At the middle of what the buttons of the window leave.
-            .frame(maxWidth: .infinity)
-            .padding(.leading, windowButtonsWidth - 6)
-            .frame(height: headerHeight)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.leading, 15)
+            .frame(height: 40)
             .background { WindowHandle() }
             ScrollView {
                 VStack(spacing: 2) {
