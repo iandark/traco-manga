@@ -52,8 +52,9 @@ internal sealed partial class AppDriver : IDisposable
         }
     }
 
-    private IEnumerable<AutomationElement> All(ControlType type) =>
-        window.FindAll(TreeScope.Descendants, new AndCondition(new PropertyCondition(AutomationElement.ControlTypeProperty, type),
+    private IEnumerable<AutomationElement> All(ControlType type) => process.HasExited
+        ? throw new InvalidOperationException($"The app ended: {process.ExitCode}")
+        : window.FindAll(TreeScope.Descendants, new AndCondition(new PropertyCondition(AutomationElement.ControlTypeProperty, type),
             new PropertyCondition(AutomationElement.IsOffscreenProperty, false))).Cast<AutomationElement>();
 
     /// <param name="name">Or its beginning, with a star after it.</param>

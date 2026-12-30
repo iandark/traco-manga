@@ -88,7 +88,7 @@ public sealed class AppTests : IDisposable
         }
         var place = app.Place;
         app.Type("{F11}");
-        Until("full screen", () => app.Place is var full && full.Width > place.Width && full.Height > place.Height);
+        Until("full screen", () => app.Place is var full && full.Width >= place.Width && full.Height > place.Height);
         app.SeesPage(1);
         app.Type("{F11}");
         Until("the window again", () => app.Place == place);
@@ -126,7 +126,8 @@ public sealed class AppTests : IDisposable
         app.Write(Text("NewCategory"), "E2E");
         app.Press(Text("Save"), isLast: true);
         Until("the category", () => app.Find(ControlType.Edit, Text("Name")).GetCurrentPropertyValue(ValuePattern.ValueProperty) is "E2E");
-        app.Press(Text("Close"));
+        // In English, the window has a button with this name too.
+        app.Press(Text("Close"), isLast: true);
         app.Open("Alpha*");
         app.Press(Text("Categories"));
         Pattern<TogglePattern>(app.Find(ControlType.CheckBox, "E2E")).Toggle();

@@ -66,6 +66,14 @@ jobs:
       - name: Test
         working-directory: windows
         run: dotnet test --project Traco.Tests -p:Platform=$env:ARCHITECTURE --results-directory ${{ github.workspace }}/test-results
+      # In Windows 11, the first screen of a new user covers everything, and takes the keyboard. Only this machine sees it.
+      - name: Close the first screen of Windows
+        run: |
+          $policy = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\OOBE'
+          New-Item $policy -Force | Out-Null
+          Set-ItemProperty $policy DisablePrivacyExperience 1 -Type DWord
+          Get-Process | Where-Object MainWindowTitle | Format-Table Name, Id, MainWindowTitle
+          Get-Process WWAHost, CloudExperienceHost*, UserOOBEBroker -ErrorAction Ignore | Stop-Process -Force -PassThru | Format-Table Name, Id
       - name: Test the app as a person would use it
         working-directory: windows
         run: dotnet test --project Traco.E2E -p:Platform=$env:ARCHITECTURE --results-directory ${{ github.workspace }}/test-results
