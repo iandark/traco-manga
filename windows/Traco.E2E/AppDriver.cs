@@ -100,12 +100,12 @@ internal sealed partial class AppDriver : IDisposable
     public void Section(string key) => Choose(Text(key));
     public void Write(string box, string text) => Pattern<ValuePattern>(Find(ControlType.Edit, box)).SetValue(text);
 
-    /// <summary>A row of the settings, which may be out of the screen.</summary>
+    /// <summary>A row of the settings, which may be out of the screen. The ones of the server are disabled until it answers.</summary>
     public AutomationElement Setting(string name, ControlType type)
     {
         AutomationElement? found = null;
         Until($"setting “{name}”", () => (found = window.FindAll(TreeScope.Descendants, new PropertyCondition(AutomationElement.ControlTypeProperty, type))
-            .Cast<AutomationElement>().FirstOrDefault(element => IsNamed(element, name))) is not null);
+            .Cast<AutomationElement>().FirstOrDefault(element => IsNamed(element, name) && element.Current.IsEnabled)) is not null);
         if (found!.TryGetCurrentPattern(ScrollItemPattern.Pattern, out var scroll)) ((ScrollItemPattern)scroll).ScrollIntoView();
         return found;
     }
