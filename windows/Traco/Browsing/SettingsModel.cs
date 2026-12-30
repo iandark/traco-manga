@@ -15,6 +15,7 @@ public sealed class SettingsModel(Func<Api?> server) : Loader
 
     private readonly List<(string Name, JsonNode Value)> unsent = [];
     private bool isSending;
+    private Task sending = Task.CompletedTask;
     /// <summary>What is shown may not be what the server has, until it loads again.</summary>
     private bool isOutdated;
 
@@ -53,6 +54,16 @@ public sealed class SettingsModel(Func<Api?> server) : Loader
         if (unsent.FindIndex(change => change.Name == name) is >= 0 and var index) unsent[index] = (name, value); else unsent.Add((name, value));
         if (isSending) return null;
         isSending = true;
+        await (sending = Send());
+        isSending = false;
+        return isOutdated ? await Load() : null;
+    }
+
+    /// <summary>Waits until everything was sent, before the server ends.</summary>
+    public Task Flush(TimeSpan limit) => Task.WhenAny(sending, Task.Delay(limit));
+
+    private async Task Send()
+    {
         while (unsent.Count > 0)
         {
             var (next, wanted) = unsent[0];
@@ -64,7 +75,5 @@ public sealed class SettingsModel(Func<Api?> server) : Loader
                 SaveFailed?.Invoke(e);
             }
         }
-        isSending = false;
-        return isOutdated ? await Load() : null;
     }
 }

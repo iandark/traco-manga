@@ -58,7 +58,12 @@ public sealed class SettingsTests : IDisposable
         // It could read the values from before.
         Assert.IsNull(await settings.Load());
         Assert.AreEqual((1, true, true), (loads, settings.Values.DownloadAsCbz, settings.Values.UpdateMangas));
+        // The app is closing: it waits, but not forever.
+        await settings.Flush(TimeSpan.FromMilliseconds(20));
+        Assert.HasCount(1, sent);
         released.SetResult();
+        await settings.Flush(TimeSpan.FromSeconds(10));
+        Assert.HasCount(3, sent);
         Assert.IsNull(await first);
         CollectionAssert.AreEqual(new[] { """{"downloadAsCbz":true}""", """{"updateMangas":true}""", """{"downloadAsCbz":true}""" }, sent);
         Assert.AreEqual(2, loads);

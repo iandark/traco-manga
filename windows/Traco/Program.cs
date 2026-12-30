@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Runtime.InteropServices;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
@@ -33,6 +34,9 @@ internal static class Program
     private static void Main()
     {
         WinRT.ComWrappersSupport.InitializeComWrappers();
+        // The app has three languages. In the others, the texts are in English: so are the names that .NET gives.
+        if (CultureInfo.CurrentUICulture.TwoLetterISOLanguageName is not ("en" or "pt" or "es"))
+            CultureInfo.CurrentUICulture = CultureInfo.DefaultThreadCurrentUICulture = new("en-US");
         if (FindOwnInstance() is not { } instance) return;
         App? app = null;
         instance.Activated += (_, activation) => app?.ActivateFromOutside(PathIn(activation));

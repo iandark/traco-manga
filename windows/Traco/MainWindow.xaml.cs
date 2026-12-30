@@ -398,6 +398,7 @@ public sealed partial class MainWindow : Window
         SavePlace();
         preferences.Dispose();
         AppInstance.GetCurrent().UnregisterKey();
+        await sections.Settings.Flush(SaveLimit);
         await Task.WhenAll(retired, server.Stop());
         Close();
     }

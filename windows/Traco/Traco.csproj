@@ -28,6 +28,8 @@
     <EmbeddedResource Include="..\..\CHANGELOG.md" LogicalName="CHANGELOG.md" />
     <Content Include="$(DecoderProgram)" Link="TracoDecoder.exe" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="$(JavaFolder)**" LinkBase="java" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Of a release: notices.ps1 writes them. -->
+    <Content Include="..\.build\notices\$(Platform.ToLowerInvariant())\**" LinkBase="Licenses" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\*.png;Assets\*.ico" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
