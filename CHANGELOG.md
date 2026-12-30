@@ -9,9 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-30
+
 ### Added
 
-- Windows: native app for Windows 10 and 11, made with WinUI 3, with the functions and the look of the Linux one: local files, and the library, sources, extensions, updates, history, downloads, trackers and backup. Java comes with it.
+- Windows: native app for Windows 10 and 11, made with WinUI 3, with the functions and the look of the Linux one: local files, and the library, sources, extensions, updates, history, downloads, trackers and backup. Java comes with it. It is not among the downloads yet: for now, it has to be built from its source.
 
 ### Changed
 

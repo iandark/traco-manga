@@ -1,6 +1,6 @@
 [package]
 name = "traco"
-version = "1.0.0"
+version = "1.1.0"
 homepage = "https://traco-manga.pages.dev"
 edition = "2024"
 description = "Native manga reader for Linux, with extensions through Suwayomi-Server"

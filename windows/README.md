@@ -2,7 +2,7 @@
 
 Native app in C# with WinUI 3, in development, with the functions of the Linux app: local files, and the library,
 sources, extensions, updates, downloads, trackers and backup of a Suwayomi server. For Windows 10 22H2 and Windows 11,
-x64 and ARM64. Tested only on Windows 11 x64; for ARM64, it compiles and was not run. It is not in the releases yet.
+x64 and ARM64. Tested on Windows 11 x64 and, only by the automated tests on GitHub, on Windows 11 ARM64. It is not in the releases yet.
 
 ## Building
 
