@@ -1,11 +1,15 @@
+using System.Diagnostics;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Hosting;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.Windows.AppLifecycle;
 using Microsoft.Windows.Storage.Pickers;
+using Traco.Browsing;
 using Traco.Decoding;
 using Traco.Reading;
+using Traco.Server;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.Graphics;
 using Windows.Win32;
@@ -14,7 +18,7 @@ using WinRT;
 
 namespace Traco;
 
-/// <summary>The window: the start, the settings or a book.</summary>
+/// <summary>The window: the library and the other sections, or a book.</summary>
 public sealed partial class MainWindow : Window
 {
     private static readonly string[] Archives = [".cbz", ".zip", ".cbr", ".rar", ".cb7", ".7z", ".cbt", ".tar", ".pdf"];
@@ -22,17 +26,26 @@ public sealed partial class MainWindow : Window
     /// <summary>What opens faster than this goes from one screen to the other, without a third one between them.</summary>
     private static readonly TimeSpan OpeningDelay = TimeSpan.FromMilliseconds(300);
 
+    private static readonly TimeSpan SaveLimit = TimeSpan.FromSeconds(10);
+
     private readonly PreferencesFile preferences;
     private readonly Decoder decoder = new(Path.Combine(AppContext.BaseDirectory, "TracoDecoder.exe"));
+    private readonly LocalServer server = new(new ServerFiles(Path.Combine(Program.DataFolder, "server")),
+        Path.Combine(AppContext.BaseDirectory, "java", "bin", "java.exe"));
+    private readonly LibraryModel library;
     private PageCanvas? canvas;
+    private Shell? shell;
     private ReaderView? reader;
+    /// <summary>The chapter that is open, if it is not a file.</summary>
+    private ChapterReading? chapter;
     private CancellationTokenSource? opening;
     /// <summary>Its place when it is neither maximized nor in full screen.</summary>
     private RectInt32 place;
+    private bool isEnding;
 
     public MainWindow(PreferencesFile preferences)
     {
-        this.preferences = preferences;
+        (this.preferences, library) = (preferences, new(() => server.Api));
         InitializeComponent();
         ExtendsContentIntoTitleBar = true;
         AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall;
@@ -46,6 +59,8 @@ public sealed partial class MainWindow : Window
         {
             if (e.WindowActivationState != WindowActivationState.Deactivated) canvas?.Recover();
         };
+        server.Changed += ServerWasChanged;
+        AppWindow.Closing += IsClosing;
         Closed += (_, _) => End();
         preferences.SaveFailed += () => DispatcherQueue.TryEnqueue(() => Notice(Strings.Get("PreferencesNotSaved")));
     }
@@ -58,14 +73,20 @@ public sealed partial class MainWindow : Window
     /// <summary>Shows the window for the first time.</summary>
     public void Start(string? path)
     {
-        // With a book to open, the start is not even built.
-        if (path is null) ShowStart(); else Open(path);
+        // With a book to open, the rest is not even built, and the server does not start.
+        if (path is null) ShowShell(); else Open(path);
         Activate();
         if (preferences.Problem is { } problem) Notice(Strings.Get($"Preferences{problem}"));
     }
 
     public void ComeToFront(string? path)
     {
+        if (isEnding)
+        {
+            // It was asked just before: another one takes over.
+            Process.Start(Environment.ProcessPath!, path is null ? [] : [path]).Dispose();
+            return;
+        }
         if (Frame is { State: OverlappedPresenterState.Minimized } frame) frame.Restore();
         Activate();
         PInvoke.SetForegroundWindow((HWND)WinRT.Interop.WindowNative.GetWindowHandle(this));
@@ -82,14 +103,14 @@ public sealed partial class MainWindow : Window
         try
         {
             var work = Book.Open(decoder, path, token);
-            if (await Task.WhenAny(work, Task.Delay(OpeningDelay, token)) != work && !token.IsCancellationRequested) ShowStart().ShowOpening(Path.GetFileName(path));
+            if (await Task.WhenAny(work, Task.Delay(OpeningDelay, token)) != work && !token.IsCancellationRequested) ShowOpening(new(Path.GetFileName(path)));
             var book = await work;
             if (token.IsCancellationRequested)
             {
                 book.Dispose();
                 return;
             }
-            Show(book);
+            Show(book, new FileReading(book.Key, book.Start, preferences));
             Remember(preferences => preferences.AddRecent(path));
         }
         catch (Exception) when (token.IsCancellationRequested) { }
@@ -98,7 +119,7 @@ public sealed partial class MainWindow : Window
         {
             Timing.Log($"failed: {e.Message}");
             if (e is FileNotFoundException or DirectoryNotFoundException) Remember(preferences => preferences.Recent.Remove(path));
-            ShowStart().ShowFailure(Path.GetFileName(path), Strings.Reason(e), () => Open(path));
+            ShowOpening(new(Strings.Get("CouldNotOpen"), Path.GetFileName(path), Strings.Reason(e), () => Open(path)));
         }
         finally
         {
@@ -107,12 +128,54 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void Show(Book book)
+    private async void Read(Manga manga, Chapter[] chapters, int index, ReadingStart start)
+    {
+        if (server.Api is not { } api || server.Progress is not { } progress) return;
+        // From another chapter, its name tells that it changed.
+        var isNext = chapter is not null;
+        var wanted = chapters[index];
+        opening?.Cancel();
+        var cancellation = opening = new();
+        try
+        {
+            var work = OpenedChapter.Open(progress, wanted);
+            if (await Task.WhenAny(work, Task.Delay(OpeningDelay)) != work && !cancellation.IsCancellationRequested) ShowOpening(new(wanted.Name));
+            var opened = await work;
+            if (cancellation.IsCancellationRequested) return;
+            var reading = new ChapterReading("local", manga, chapters, index, opened, start, progress, preferences);
+            reading.Left += (chapters, index, start) => Read(manga, chapters, index, start);
+            Show(Book.OfChapter(decoder, api, $"{manga.Title} – {wanted.Name}", opened.Pages), reading);
+            chapter = reading;
+            if (isNext) Notice(wanted.Name);
+        }
+        catch (ServerException) when (cancellation.IsCancellationRequested) { }
+        catch (ServerException e)
+        {
+            ShowOpening(new(Strings.Get("CouldNotOpenChapter"), wanted.Name, Strings.Reason(e), () => Read(manga, chapters, index, start)));
+        }
+        finally
+        {
+            if (opening == cancellation) opening = null;
+            cancellation.Dispose();
+        }
+    }
+
+    /// <summary>Back from a chapter: tells if the progress did not get to the server, and shows the new one.</summary>
+    private async Task Finish(ChapterReading chapter)
+    {
+        if (server.Progress is not { } progress) return;
+        var outcome = await progress.Flush(SaveLimit, chapter.Manga.Id);
+        if (isEnding) return;
+        if (outcome != ProgressOutcome.Saved) Notice(Strings.Get(outcome == ProgressOutcome.Failed ? "ProgressNotSaved" : "ProgressNotConfirmed"));
+        if (reader is null && shell is not null && server.State == ServerState.Ready) await shell.Reload();
+    }
+
+    private void Show(Book book, IReading reading)
     {
         canvas ??= new(ElementCompositionPreview.GetElementVisual(Root).Compositor);
-        var view = new ReaderView(book, canvas, preferences) { IsFullScreen = IsFullScreen };
+        var view = new ReaderView(book, reading, canvas, preferences) { IsFullScreen = IsFullScreen };
         view.FirstPageShown += () => Timing.Log("page");
-        view.Closed += () => ShowStart();
+        view.Closed += ShowShell;
         view.FullScreenToggled += ToggleFullScreen;
         view.BarsChanged += UpdateTitleBar;
         Show(view, view.TitleBar);
@@ -124,42 +187,54 @@ public sealed partial class MainWindow : Window
 
     // Screens
 
-    private StartPage ShowStart()
+    private void ShowShell()
     {
-        opening = null;
+        opening?.Cancel();
         if (IsFullScreen) ToggleFullScreen();
-        var page = new StartPage(preferences.Values.Recent);
-        page.FileAsked += () => _ = PickFile();
-        page.FolderAsked += () => _ = PickFolder();
-        page.Chosen += Open;
-        page.Cleared += () => Remember(preferences => preferences.Recent.Clear());
-        page.SettingsAsked += () => ShowSettings(isThemeChosen: false);
-        page.Canceled += () =>
-        {
-            opening?.Cancel();
-            ShowStart();
-        };
-        Show(page, page.TitleBar);
-        return page;
+        shell ??= CreateShell(Section.Library);
+        Show(shell, shell.TitleBar);
+        shell.Enter();
     }
 
-    private void ShowSettings(bool isThemeChosen)
+    private Shell CreateShell(Section section)
     {
-        var page = new SettingsPage(preferences.Values, isThemeChosen);
-        page.Changed += () =>
+        var created = new Shell(section, preferences, server, library);
+        created.FileAsked += () => _ = PickFile();
+        created.FolderAsked += () => _ = PickFolder();
+        created.FileChosen += Open;
+        created.ChapterAsked += (manga, chapters, index) => Read(manga, chapters, index, ReadingStart.Resume);
+        created.AppearanceChanged += () =>
         {
-            preferences.Save();
-            // With other colors, the screen has to be built again.
-            if (ApplyAppearance()) ShowSettings(isThemeChosen: true);
+            // With other colors, the screens have to be built again.
+            if (!ApplyAppearance()) return;
+            shell = null;
+            created.Leave();
+            shell = CreateShell(created.Section);
+            Show(shell, shell.TitleBar);
+            shell.Enter();
         };
-        page.Closed += () => ShowStart();
+        return created;
+    }
+
+    private void ShowOpening(OpeningPage page)
+    {
+        page.Canceled += ShowShell;
         Show(page, page.TitleBar);
+    }
+
+    private void ServerWasChanged()
+    {
+        if (server.Api is { } api) Covers.Use(api);
     }
 
     private void Show(UserControl screen, UIElement titleBar)
     {
+        if (screen != shell) shell?.Leave();
+        // It sends the last page.
         reader?.Dispose();
         reader = null;
+        if (chapter is { } left && screen is not ReaderView) _ = Finish(left);
+        chapter = null;
         Title = "Traçô";
         Root.Children.Clear();
         Root.Children.Add(screen);
@@ -170,7 +245,7 @@ public sealed partial class MainWindow : Window
     private void Notice(string text)
     {
         if (reader is not null) reader.Notice(text);
-        else (Root.Children.FirstOrDefault() as StartPage)?.Notice(text);
+        else shell?.Notice(text);
     }
 
     private void Remember(Action<Preferences> change)
@@ -250,14 +325,37 @@ public sealed partial class MainWindow : Window
         if (e.DidSizeChange) UpdateTitleBar();
     }
 
+    /// <summary>The server ends before the app, without the window waiting for it.</summary>
+    private async void IsClosing(AppWindow sender, AppWindowClosingEventArgs e)
+    {
+        if (!server.HasWork) return;
+        e.Cancel = true;
+        if (isEnding) return;
+        isEnding = true;
+        sender.Hide();
+        reader?.Dispose();
+        // The app may be opened again meanwhile: with its own preferences, and a server that waits for this one to end.
+        SavePlace();
+        preferences.Dispose();
+        AppInstance.GetCurrent().UnregisterKey();
+        await server.Stop();
+        Close();
+    }
+
+    private void SavePlace()
+    {
+        var isMaximized = Frame is { State: OverlappedPresenterState.Maximized };
+        Remember(preferences => preferences.Window = new(place.X, place.Y, place.Width, place.Height, isMaximized));
+    }
+
     private void End()
     {
         opening?.Cancel();
-        var isMaximized = Frame is { State: OverlappedPresenterState.Maximized };
-        Remember(preferences => preferences.Window = new(place.X, place.Y, place.Width, place.Height, isMaximized));
+        if (!isEnding) SavePlace();
         reader?.Dispose();
         canvas?.Dispose();
         decoder.Dispose();
+        Covers.End();
         preferences.Dispose();
     }
 

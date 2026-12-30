@@ -91,12 +91,18 @@
       KeyDown="BarKeyWasPressed" PointerEntered="PointerEnteredBar" PointerExited="PointerLeftBar">
       <Grid.OpacityTransition><ScalarTransition Duration="0:0:0.2" /></Grid.OpacityTransition>
       <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" />
         <ColumnDefinition Width="Auto" MinWidth="72" />
         <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
       </Grid.ColumnDefinitions>
-      <TextBlock x:Name="NumberText" VerticalAlignment="Center" AutomationProperties.AccessibilityView="Raw" />
-      <Slider x:Name="PageSlider" Grid.Column="1" Minimum="1" VerticalAlignment="Center" AllowFocusOnInteraction="False"
+      <Button x:Name="PreviousButton" Style="{StaticResource IconBarButton}" Content="&#xE892;" Click="PreviousWasClicked"
+        ToolTipService.ToolTip="{x:Bind app:Strings.Get('PreviousChapter')}" AutomationProperties.Name="{x:Bind app:Strings.Get('PreviousChapter')}" />
+      <TextBlock x:Name="NumberText" Grid.Column="1" VerticalAlignment="Center" AutomationProperties.AccessibilityView="Raw" />
+      <Slider x:Name="PageSlider" Grid.Column="2" Minimum="1" VerticalAlignment="Center" AllowFocusOnInteraction="False"
         AutomationProperties.Name="{x:Bind app:Strings.Get('Page')}" ValueChanged="SliderWasMoved" />
+      <Button x:Name="NextButton" Grid.Column="3" Style="{StaticResource IconBarButton}" Content="&#xE893;" Click="NextWasClicked"
+        ToolTipService.ToolTip="{x:Bind app:Strings.Get('NextChapter')}" AutomationProperties.Name="{x:Bind app:Strings.Get('NextChapter')}" />
     </Grid>
   </Grid>
 </UserControl>

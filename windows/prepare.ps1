@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-Prepares what the projects of this folder need: the static libraries of the decoder, in .build\.
+Prepares what the projects of this folder need, in .build\: the static libraries of the decoder and the Java of the server.
 Run it once, and again when something here changes.
 
 .EXAMPLE
@@ -30,6 +30,14 @@ $sources = [ordered]@{
                  '7393bd41ebac79c9817547f27b599a55db5574978f5902453f5a9e6665fec789'
     libarchive = 'https://github.com/libarchive/libarchive/releases/download/v3.8.12/libarchive-3.8.12.tar.gz',
                  '6f7a14d9988277aa115ef9b6c83a4aaae8e0ff0aa5861ed1e743dbd81f4d7454'
+}
+
+# The Java of the server. For arm64, the last stable one that there is for Windows.
+$jdks = @{
+    x64   = 'https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jdk_x64_windows_hotspot_21.0.13.1_2.zip',
+            'bbebea1469996b276683c9299c227b294f85c847039c82633218186a4ad4fbf2'
+    arm64 = 'https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.12.1%2B1/OpenJDK21U-jdk_aarch64_windows_hotspot_21.0.12.1_1.zip',
+            'ccf2e51f527d542a70ba5794a600d3aac04b4e967950e227834c7566cb1bec7b'
 }
 
 # The path of the file with this checksum, downloading it if needed.
@@ -84,6 +92,35 @@ install(FILES bzlib.h DESTINATION include)
     Invoke-Quietly $cmake @('--build', $work, '--target', 'install')
 }
 
+# The folder of a JDK, unpacked.
+function Get-Jdk([string]$Architecture) {
+    $url, $sha256 = $jdks[$Architecture]
+    $folder = Join-Path $build "jdk\$sha256"
+    if (-not (Test-Path $folder)) {
+        # Another name until it is whole. Two runs may need the same one.
+        $partial = "$folder.$PID.partial"
+        New-Item -ItemType Directory -Force $partial | Out-Null
+        Invoke-Quietly "$env:SystemRoot\System32\tar.exe" @('-xf', (Get-Source $url $sha256), '-C', $partial, '--strip-components', '1')
+        try { Move-Item $partial $folder }
+        catch {
+            Remove-Item $partial -Recurse -Force
+            if (-not (Test-Path $folder)) { throw }
+        }
+    }
+    $folder
+}
+
+# Java without its tools, as in macos/prepare.sh: only java.exe is used.
+function Build-Java([string]$Architecture) {
+    $output = Join-Path $build "java\$Architecture"
+    $own = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'arm64' } else { 'x64' }
+    Remove-Item $output -Recurse -Force -ErrorAction Ignore
+    New-Item -ItemType Directory -Force (Split-Path $output) | Out-Null
+    Invoke-Quietly (Join-Path (Get-Jdk $own) 'bin\jlink.exe') @('--module-path', (Join-Path (Get-Jdk $Architecture) 'jmods'), '--add-modules', 'ALL-MODULE-PATH',
+        '--strip-debug', '--no-man-pages', '--no-header-files', '--compress=zip-6', '--output', $output)
+    Get-ChildItem (Join-Path $output 'bin') -Filter *.exe | Where-Object Name -ne 'java.exe' | Remove-Item
+}
+
 $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
 $studio = if (Test-Path $vswhere) { & $vswhere -latest -version '[18,)' -products * -property installationPath }
 if (-not $studio) { throw 'Visual Studio 2026 not found' }
@@ -127,6 +164,8 @@ foreach ($arch in $Architecture) {
     $zlib = (Join-Path $build "libraries\$arch").Replace('\', '/')
     Build-Library libarchive $arch (@('-DMSVC_USE_STATIC_CRT=ON', "-DZLIB_LIBRARY=$zlib/lib/libzs.lib", "-DZLIB_INCLUDE_DIR=$zlib/include") + ($off | ForEach-Object { "-DENABLE_$_=OFF" }))
     Remove-Item (Join-Path $build "work\$arch") -Recurse -Force -ErrorAction Ignore
+    Write-Host "${arch}: Java"
+    Build-Java $arch
     Set-Content $stamp $version
 }
 

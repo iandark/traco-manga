@@ -22,6 +22,7 @@ public sealed class ReaderTests : IDisposable
         public int Closed;
         public double ScreenHeight => 100;
         public bool IsFullScreen { get; private set; }
+        public bool IsAtEnd => Offset + ScreenHeight >= Content;
         public void ToggleFullScreen() => IsFullScreen = !IsFullScreen;
         public void Close() => Closed++;
         public void ImageArrived(int page) { }
@@ -38,7 +39,11 @@ public sealed class ReaderTests : IDisposable
             var target = Math.Clamp(Offset + distance, 0, Content - ScreenHeight);
             if (target == Offset) return false;
             Offset = target;
-            if (reader.IsWebtoon) reader.Scrolled((int)(Offset / Page));
+            if (reader.IsWebtoon)
+            {
+                reader.Scrolled((int)(Offset / Page));
+                reader.Report();
+            }
             return true;
         }
     }
@@ -63,7 +68,7 @@ public sealed class ReaderTests : IDisposable
 
     private (Reader Reader, FakeScreen Screen) Open(int pages = 6, int? start = null)
     {
-        var reader = new Reader("book", pages, start, file, (page, _) =>
+        var reader = new Reader(new FileReading("book", start, file), pages, file, (page, _) =>
         {
             if (failing.Contains(page)) return Task.FromException<IPageImage>(new IOException());
             if (!isHolding) return Task.FromResult(Arrive(page));

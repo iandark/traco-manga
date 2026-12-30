@@ -25,6 +25,7 @@
   </ItemGroup>
   <ItemGroup>
     <Content Include="$(DecoderProgram)" Link="TracoDecoder.exe" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="$(JavaFolder)**" LinkBase="java" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\*.png;Assets\*.ico" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

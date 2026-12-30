@@ -18,13 +18,15 @@ public interface IReaderScreen
     void ImageArrived(int page);
     /// <summary>Scrolls down, or up if negative; false when already at the edge.</summary>
     bool Scroll(double distance);
+    /// <summary>In the webtoon: the last page is on the screen, with its image.</summary>
+    bool IsAtEnd { get; }
     double ScreenHeight { get; }
     bool IsFullScreen { get; }
     void ToggleFullScreen();
     void Close();
 }
 
-public enum ReaderNotice { EndOfFile, FirstPage, WebtoonWidth }
+public enum ReaderNotice { EndOfFile, FirstPage, NoNextChapter, FirstChapter, WebtoonWidth }
 
 /// <summary>
 /// An open book: page, preferences and images near the page. The behavior is that of src/reader.rs. It belongs to the thread
@@ -37,21 +39,19 @@ public sealed class Reader : IDisposable
 
     private readonly Func<int, CancellationToken, Task<IPageImage>> loadPage;
     private readonly PreferencesFile file;
-    private readonly string key;
+    private readonly IReading reading;
     private readonly PageShape[] shapes;
     private readonly Dictionary<int, IPageImage> images = [];
     private readonly Dictionary<int, Exception> failures = [];
     private readonly Dictionary<int, CancellationTokenSource> loading = [];
     private bool isDisposed;
 
-    /// <param name="key">What the last page is remembered under.</param>
-    /// <param name="start">The page to open at, instead of the last one.</param>
-    public Reader(string key, int pageCount, int? start, PreferencesFile file, Func<int, CancellationToken, Task<IPageImage>> loadPage)
+    public Reader(IReading reading, int pageCount, PreferencesFile file, Func<int, CancellationToken, Task<IPageImage>> loadPage)
     {
-        (this.key, this.file, this.loadPage) = (key, file, loadPage);
+        (this.reading, this.file, this.loadPage) = (reading, file, loadPage);
         PageCount = pageCount;
         shapes = new PageShape[pageCount];
-        Current = Math.Clamp(start ?? Preferences.Pages.GetValueOrDefault(key), 0, pageCount - 1);
+        Current = Math.Clamp(reading.FirstPage, 0, pageCount - 1);
     }
 
     private Preferences Preferences => file.Values;
@@ -64,8 +64,8 @@ public sealed class Reader : IDisposable
     public int Shown { get; private set; } = 1;
     public IReadOnlyDictionary<int, IPageImage> Images => images;
 
-    public ReadingMode Mode => Preferences.Mode;
-    public ReadingDirection Direction => Preferences.Direction;
+    public ReadingMode Mode => reading.Mode;
+    public ReadingDirection Direction => reading.Direction;
     public PageFit Fit => Preferences.Fit;
     public double WebtoonWidth => Preferences.WebtoonWidth;
     public bool IsWebtoon => Mode == ReadingMode.Webtoon;
@@ -79,6 +79,7 @@ public sealed class Reader : IDisposable
     public void Dispose()
     {
         isDisposed = true;
+        reading.End();
         Forget(_ => true);
     }
 
@@ -170,8 +171,13 @@ public sealed class Reader : IDisposable
         Shown = Flow.PairsWithNext(Current) ? 2 : 1;
         var screen = Mode == ReadingMode.Double ? 2 : 1;
         int first = Math.Max(0, Current - screen), last = Math.Min(Current + 3 * screen - 1, PageCount - 1);
+        Report();
         Load([.. Enumerable.Range(Current, last - Current + 1), .. Enumerable.Range(first, Current - first).Reverse()], first - 1, last + 1);
     }
+
+    /// <summary>Tells what is on the screen. A page still loading, or that failed, does not finish a chapter.</summary>
+    public void Report() => reading.Shows(Current,
+        IsWebtoon ? Screen.IsAtEnd : Current + Shown == PageCount && PagesOnScreen.All(images.ContainsKey));
 
     // Navigation
 
@@ -179,20 +185,41 @@ public sealed class Reader : IDisposable
     {
         if (IsWebtoon)
         {
-            if (!Screen.Scroll(Screenful)) Noticed?.Invoke(ReaderNotice.EndOfFile);
+            if (!Screen.Scroll(Screenful)) GoForward();
         }
         else if (Flow.Next(Current) is { } page) GoTo(page);
-        else Noticed?.Invoke(ReaderNotice.EndOfFile);
+        else GoForward();
     }
 
     public void Previous()
     {
         if (IsWebtoon)
         {
-            if (!Screen.Scroll(-Screenful)) Noticed?.Invoke(ReaderNotice.FirstPage);
+            if (!Screen.Scroll(-Screenful)) GoBack();
         }
         else if (Flow.Previous(Current) is { } page) GoTo(page);
-        else Noticed?.Invoke(ReaderNotice.FirstPage);
+        else GoBack();
+    }
+
+    private void GoForward()
+    {
+        if (reading.HasChapters) NextChapter(); else Noticed?.Invoke(ReaderNotice.EndOfFile);
+    }
+
+    /// <summary>To the last page of the previous chapter, where the reading of it ended.</summary>
+    private void GoBack()
+    {
+        if (reading.HasChapters) PreviousChapter(fromEnd: true); else Noticed?.Invoke(ReaderNotice.FirstPage);
+    }
+
+    public void NextChapter()
+    {
+        if (!reading.Go(1, fromEnd: false)) Noticed?.Invoke(ReaderNotice.NoNextChapter);
+    }
+
+    public void PreviousChapter(bool fromEnd = false)
+    {
+        if (!reading.Go(-1, fromEnd)) Noticed?.Invoke(ReaderNotice.FirstChapter);
     }
 
     /// <summary>Left side, by key, click or gesture: goes forward when reading from right to left.</summary>
@@ -208,7 +235,7 @@ public sealed class Reader : IDisposable
     {
         page = Math.Clamp(page, 0, PageCount - 1);
         if (page == Current) return;
-        SetCurrent(page);
+        Current = page;
         Refresh(isRestarting: true);
     }
 
@@ -216,15 +243,8 @@ public sealed class Reader : IDisposable
     public void Scrolled(int page)
     {
         if (page == Current) return;
-        SetCurrent(page);
-        Changed?.Invoke();
-    }
-
-    private void SetCurrent(int page)
-    {
         Current = page;
-        Preferences.Pages[key] = page;
-        file.Save();
+        Changed?.Invoke();
     }
 
     private double Screenful => Screen.ScreenHeight * 0.85;
@@ -250,14 +270,14 @@ public sealed class Reader : IDisposable
     public void SetMode(ReadingMode mode)
     {
         if (mode == Mode) return;
-        Preferences.Mode = mode;
+        reading.Mode = mode;
         SaveAndRefresh(isRestarting: true);
     }
 
     public void SetDirection(ReadingDirection direction)
     {
         if (direction == Direction) return;
-        Preferences.Direction = direction;
+        reading.Direction = direction;
         SaveAndRefresh(isRestarting: true);
     }
 
@@ -295,7 +315,7 @@ public sealed class Reader : IDisposable
     public bool Press(VirtualKey key, bool withControl = false)
     {
         // The ones of the main keyboard have no names.
-        const VirtualKey plus = (VirtualKey)0xBB, minus = (VirtualKey)0xBD;
+        const VirtualKey plus = (VirtualKey)0xBB, minus = (VirtualKey)0xBD, openBracket = (VirtualKey)0xDB, closeBracket = (VirtualKey)0xDD;
         if (withControl)
         {
             switch (key)
@@ -322,6 +342,8 @@ public sealed class Reader : IDisposable
             case VirtualKey.End: GoTo(PageCount - 1); break;
             case VirtualKey.M: SetMode(After(Mode)); break;
             case VirtualKey.Z when !IsWebtoon: SetFit(After(Fit)); break;
+            case closeBracket or VirtualKey.N when reading.HasChapters: NextChapter(); break;
+            case openBracket or VirtualKey.P when reading.HasChapters: PreviousChapter(); break;
             case VirtualKey.F or VirtualKey.F11: Screen.ToggleFullScreen(); break;
             case VirtualKey.Escape:
                 if (Screen.IsFullScreen) Screen.ToggleFullScreen(); else Screen.Close();

@@ -1,9 +1,10 @@
 using Microsoft.Win32.SafeHandles;
 using Traco.Decoding;
+using Traco.Server;
 
 namespace Traco.Reading;
 
-/// <summary>A comic, PDF, image or folder of images of the computer, open in the reader.</summary>
+/// <summary>What is open in the reader: a comic, PDF, image or folder of images of the computer, or a chapter of the server.</summary>
 public sealed class Book : IDisposable
 {
     /// <summary>The file, or the one with the extracted pages; none for images.</summary>
@@ -18,10 +19,22 @@ public sealed class Book : IDisposable
 
     /// <summary>What it is known by, to go back to its last page: the path of the file or folder.</summary>
     public string Key { get; }
-    public string Title { get; }
+    public string Title { get; private init; }
     /// <summary>The page to open at, when an image was chosen.</summary>
     public int? Start { get; private init; }
     public int PageCount { get; }
+
+    /// <summary>A chapter, whose pages the server gives one by one.</summary>
+    public static Book OfChapter(Decoder decoder, Api api, string title, string[] pages)
+    {
+        var source = new ImageSource(api, atOnce: 3);
+        return new(title, null, pages.Length, async (index, target, token) =>
+        {
+            using var file = await source.File(pages[index], token);
+            return await decoder.Image(file, new(0, RandomAccess.GetLength(file)), target, token);
+        })
+        { Title = title };
+    }
 
     public static async Task<Book> Open(Decoder decoder, string path, CancellationToken cancellation)
     {

@@ -49,10 +49,10 @@ internal sealed partial class ReaderView : UserControl, IReaderScreen, IDisposab
     private bool isUpdating = true;
     private int announcedPage;
 
-    public ReaderView(Book book, PageCanvas canvas, PreferencesFile preferences)
+    public ReaderView(Book book, IReading reading, PageCanvas canvas, PreferencesFile preferences)
     {
         (this.book, this.canvas) = (book, canvas);
-        reader = new(book.Key, book.PageCount, book.Start, preferences, Load) { Screen = this };
+        reader = new(reading, book.PageCount, preferences, Load) { Screen = this };
         strip = new(book.PageCount);
         InitializeComponent();
         container = ElementCompositionPreview.GetElementVisual(Pages).Compositor.CreateContainerVisual();
@@ -61,6 +61,7 @@ internal sealed partial class ReaderView : UserControl, IReaderScreen, IDisposab
         CountText.Text = Strings.Format(book.PageCount == 1 ? "OnePage" : "Pages", book.PageCount);
         PageSlider.Maximum = book.PageCount;
         PageSlider.Visibility = book.PageCount > 1 ? Visibility.Visible : Visibility.Collapsed;
+        PreviousButton.Visibility = NextButton.Visibility = reading.HasChapters ? Visibility.Visible : Visibility.Collapsed;
         announcedPage = reader.Current;
         barTimer = CreateTimer(BarTime, HideBars);
         ringTimer = CreateTimer(RingDelay, () => ShowRing(reader.IsLoading));
@@ -173,6 +174,17 @@ internal sealed partial class ReaderView : UserControl, IReaderScreen, IDisposab
         return true;
     }
 
+    public bool IsAtEnd
+    {
+        get
+        {
+            var bottom = offset + placedScreen.Height;
+            int first = strip.PageAt(offset), last = strip.PageAt(bottom - 1);
+            return last == reader.PageCount - 1 && (bottom >= strip.Height - 2 || reader.Current == last)
+                && Enumerable.Range(first, last - first + 1).All(reader.Images.ContainsKey);
+        }
+    }
+
     // Layout
 
     private void SizeWasChanged(object sender, SizeChangedEventArgs e)
@@ -224,6 +236,7 @@ internal sealed partial class ReaderView : UserControl, IReaderScreen, IDisposab
         var left = (placedScreen.Width - strip.Width) / 2;
         Show([.. Enumerable.Range(firstKept, lastKept - firstKept + 1)
             .Select(page => (page, new Frame(left, strip.Top(page), strip.Width, strip.Top(page + 1) - strip.Top(page))))]);
+        reader.Report();
     }
 
     private void SetScrollBars(bool isWide, bool isTall)
@@ -492,6 +505,8 @@ internal sealed partial class ReaderView : UserControl, IReaderScreen, IDisposab
         AutomationNotificationKind.Other, AutomationNotificationProcessing.MostRecent, text, "Traco.Reader");
 
     private void CloseWasClicked(object sender, RoutedEventArgs e) => Close();
+    private void PreviousWasClicked(object sender, RoutedEventArgs e) => reader.PreviousChapter();
+    private void NextWasClicked(object sender, RoutedEventArgs e) => reader.NextChapter();
     private void FullScreenWasClicked(object sender, RoutedEventArgs e) => ToggleFullScreen();
     private void DirectionWasClicked(object sender, RoutedEventArgs e) => ToggleDirection();
     private void ToggleDirection() =>

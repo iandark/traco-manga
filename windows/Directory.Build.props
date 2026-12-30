@@ -10,5 +10,6 @@
     <DecoderTarget Condition="'$(Platform)' == 'ARM64'">aarch64-pc-windows-msvc</DecoderTarget>
     <DecoderTarget Condition="'$(DecoderTarget)' == ''">x86_64-pc-windows-msvc</DecoderTarget>
     <DecoderProgram>$(MSBuildThisFileDirectory)Decoder\target\$(DecoderTarget)\release\TracoDecoder.exe</DecoderProgram>
+    <JavaFolder>$(MSBuildThisFileDirectory).build\java\$(Platform.ToLowerInvariant())\</JavaFolder>
   </PropertyGroup>
 </Project>

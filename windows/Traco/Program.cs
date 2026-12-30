@@ -13,21 +13,27 @@ internal static class Program
 {
     /// <summary>Where the preferences are. TRACO_DATA gives another folder, so that tests do not touch those of who uses the app.</summary>
     public static string DataFolder { get; } = Environment.GetEnvironmentVariable("TRACO_DATA")
-        ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Traco");
+        // The one of the package is where it seems to be also for Java, and leaves with the app.
+        ?? (IsPackaged ? Windows.Storage.ApplicationData.Current.LocalFolder.Path
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Traco"));
+
+    /// <summary>Whether it was installed, and not only copied.</summary>
+    private static unsafe bool IsPackaged
+    {
+        get
+        {
+            uint length = 0;
+            return PInvoke.GetCurrentPackageFullName(&length, null) != WIN32_ERROR.APPMODEL_ERROR_NO_PACKAGE;
+        }
+    }
+
+    private static readonly TimeSpan RedirectionLimit = TimeSpan.FromSeconds(2);
 
     [STAThread]
     private static void Main()
     {
         WinRT.ComWrappersSupport.InitializeComWrappers();
-        var instance = AppInstance.FindOrRegisterForKey(DataFolder.ToLowerInvariant());
-        if (!instance.IsCurrent)
-        {
-            // Only who the person is using may let another program come to the front.
-            PInvoke.AllowSetForegroundWindow(instance.ProcessId);
-            // Not in this thread, which would wait for itself.
-            Task.Run(async () => await instance.RedirectActivationToAsync(AppInstance.GetCurrent().GetActivatedEventArgs())).Wait();
-            return;
-        }
+        if (FindOwnInstance() is not { } instance) return;
         App? app = null;
         instance.Activated += (_, activation) => app?.ActivateFromOutside(PathIn(activation));
         Application.Start(_ =>
@@ -35,6 +41,22 @@ internal static class Program
             SynchronizationContext.SetSynchronizationContext(new DispatcherQueueSynchronizationContext(DispatcherQueue.GetForCurrentThread()));
             app = new App(PathIn(instance.GetActivatedEventArgs()));
         });
+    }
+
+    /// <summary>This one, if no other is running; otherwise, that one opens what was asked.</summary>
+    private static AppInstance? FindOwnInstance()
+    {
+        for (var attempt = 0; attempt < 3; attempt++)
+        {
+            var instance = AppInstance.FindOrRegisterForKey(DataFolder.ToLowerInvariant());
+            if (instance.IsCurrent) return instance;
+            // Only who the person is using may let another program come to the front.
+            PInvoke.AllowSetForegroundWindow(instance.ProcessId);
+            // Not in this thread, which would wait for itself. One that is ending never answers.
+            var redirection = Task.Run(async () => await instance.RedirectActivationToAsync(AppInstance.GetCurrent().GetActivatedEventArgs()));
+            if (redirection.Wait(RedirectionLimit)) return null;
+        }
+        return null;
     }
 
     /// <summary>The file or folder chosen in the File Explorer, or given in the command line.</summary>

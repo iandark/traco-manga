@@ -13,54 +13,37 @@
       <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
     </Style>
   </UserControl.Resources>
-  <Grid>
-    <Grid.RowDefinitions>
-      <RowDefinition Height="48" />
-      <RowDefinition Height="*" />
-    </Grid.RowDefinitions>
-    <Grid.ColumnDefinitions>
-      <ColumnDefinition Width="Auto" />
-      <ColumnDefinition Width="*" />
-    </Grid.ColumnDefinitions>
-    <Button x:Name="BackButton" Width="40" Height="36" Margin="4,0" Padding="0" Background="Transparent" BorderThickness="0" Click="BackWasClicked"
-      ToolTipService.ToolTip="{x:Bind app:Strings.Get('Back')}" AutomationProperties.Name="{x:Bind app:Strings.Get('Back')}">
-      <FontIcon Glyph="&#xE72B;" FontSize="16" />
-      <Button.KeyboardAccelerators><KeyboardAccelerator Key="Escape" /></Button.KeyboardAccelerators>
-    </Button>
-    <Grid x:Name="TitleArea" Grid.Column="1" Background="Transparent">
-      <TextBlock Style="{ThemeResource BodyStrongTextBlockStyle}" VerticalAlignment="Center" Margin="4,0" Text="{x:Bind app:Strings.Get('Settings')}" />
-    </Grid>
-    <ScrollViewer Grid.Row="1" Grid.ColumnSpan="2">
-      <StackPanel MaxWidth="640" Padding="24" Spacing="4">
-        <TextBlock Style="{ThemeResource BodyStrongTextBlockStyle}" Margin="0,0,0,4" Text="{x:Bind app:Strings.Get('Appearance')}" />
-        <Grid Style="{StaticResource Card}">
-          <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="Auto" />
-          </Grid.ColumnDefinitions>
-          <StackPanel VerticalAlignment="Center">
-            <TextBlock Text="{x:Bind app:Strings.Get('Style')}" />
-            <TextBlock Style="{ThemeResource CaptionTextBlockStyle}" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind app:Strings.Get('StyleHelp')}" />
-          </StackPanel>
-          <ComboBox x:Name="SchemeBox" Grid.Column="1" MinWidth="200" AutomationProperties.Name="{x:Bind app:Strings.Get('Style')}" />
-        </Grid>
-        <Grid Style="{StaticResource Card}">
-          <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="Auto" />
-          </Grid.ColumnDefinitions>
-          <StackPanel VerticalAlignment="Center">
-            <TextBlock Text="{x:Bind app:Strings.Get('Theme')}" />
-            <TextBlock Style="{ThemeResource CaptionTextBlockStyle}" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind app:Strings.Get('ThemeHelp')}" />
-          </StackPanel>
-          <ComboBox x:Name="ThemeBox" Grid.Column="1" MinWidth="200" AutomationProperties.Name="{x:Bind app:Strings.Get('Theme')}" />
-        </Grid>
-        <TextBlock Style="{ThemeResource BodyStrongTextBlockStyle}" Margin="0,24,0,4" Text="{x:Bind app:Strings.Get('About')}" />
-        <Grid Style="{StaticResource Card}">
-          <TextBlock Text="Traçô" />
-          <TextBlock x:Name="VersionText" HorizontalAlignment="Right" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-        </Grid>
-      </StackPanel>
-    </ScrollViewer>
-  </Grid>
+  <ScrollViewer>
+    <StackPanel MaxWidth="640" Padding="24,16,24,24" Spacing="4">
+      <TextBlock Style="{ThemeResource TitleTextBlockStyle}" Margin="0,0,0,16" AutomationProperties.HeadingLevel="Level1" Text="{x:Bind app:Strings.Get('Settings')}" />
+      <TextBlock Style="{ThemeResource BodyStrongTextBlockStyle}" Margin="0,0,0,4" Text="{x:Bind app:Strings.Get('Appearance')}" />
+      <Grid Style="{StaticResource Card}">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <StackPanel VerticalAlignment="Center">
+          <TextBlock Text="{x:Bind app:Strings.Get('Style')}" />
+          <TextBlock Style="{ThemeResource CaptionTextBlockStyle}" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind app:Strings.Get('StyleHelp')}" />
+        </StackPanel>
+        <ComboBox x:Name="SchemeBox" Grid.Column="1" MinWidth="200" AutomationProperties.Name="{x:Bind app:Strings.Get('Style')}" />
+      </Grid>
+      <Grid Style="{StaticResource Card}">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <StackPanel VerticalAlignment="Center">
+          <TextBlock Text="{x:Bind app:Strings.Get('Theme')}" />
+          <TextBlock Style="{ThemeResource CaptionTextBlockStyle}" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind app:Strings.Get('ThemeHelp')}" />
+        </StackPanel>
+        <ComboBox x:Name="ThemeBox" Grid.Column="1" MinWidth="200" AutomationProperties.Name="{x:Bind app:Strings.Get('Theme')}" />
+      </Grid>
+      <TextBlock Style="{ThemeResource BodyStrongTextBlockStyle}" Margin="0,24,0,4" Text="{x:Bind app:Strings.Get('About')}" />
+      <Grid Style="{StaticResource Card}">
+        <TextBlock Text="Traçô" />
+        <TextBlock x:Name="VersionText" HorizontalAlignment="Right" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+      </Grid>
+    </StackPanel>
+  </ScrollViewer>
 </UserControl>

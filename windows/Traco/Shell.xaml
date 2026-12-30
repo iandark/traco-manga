@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl x:Class="Traco.Shell"
+  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:app="using:Traco">
+  <Grid x:Name="Root">
+    <Grid.KeyboardAccelerators>
+      <KeyboardAccelerator Key="F5" Invoked="RefreshWasPressed" />
+      <KeyboardAccelerator Key="Escape" Invoked="BackWasPressed" />
+      <KeyboardAccelerator Key="Left" Modifiers="Menu" Invoked="BackWasPressed" />
+    </Grid.KeyboardAccelerators>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="48" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="Auto" />
+      <ColumnDefinition Width="*" />
+    </Grid.ColumnDefinitions>
+    <Button x:Name="BackButton" Width="40" Height="36" Margin="4,0" Padding="0" Background="Transparent" BorderThickness="0" IsEnabled="False" Click="BackWasClicked"
+      ToolTipService.ToolTip="{x:Bind app:Strings.Get('Back')}" AutomationProperties.Name="{x:Bind app:Strings.Get('Back')}">
+      <Button.Resources><SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="Transparent" /></Button.Resources>
+      <FontIcon Glyph="&#xE72B;" FontSize="16" />
+    </Button>
+    <Grid x:Name="TitleArea" Grid.Column="1" Background="Transparent">
+      <StackPanel Orientation="Horizontal" Spacing="12" Margin="8,0" VerticalAlignment="Center">
+        <Image Width="20" Height="20" Source="ms-appx:///Assets/Square44x44Logo.targetsize-48_altform-unplated.png" />
+        <TextBlock Style="{ThemeResource CaptionTextBlockStyle}" VerticalAlignment="Center" Text="Traçô" />
+      </StackPanel>
+    </Grid>
+    <NavigationView x:Name="Navigation" Grid.Row="1" Grid.ColumnSpan="2" OpenPaneLength="220" CompactModeThresholdWidth="0" ExpandedModeThresholdWidth="900" IsBackButtonVisible="Collapsed" IsSettingsVisible="False" SelectionChanged="SectionWasChosen">
+      <NavigationView.MenuItems>
+        <NavigationViewItem x:Name="LibraryItem" Tag="Library" Content="{x:Bind app:Strings.Get('Library')}">
+          <NavigationViewItem.Icon><FontIcon Glyph="&#xE8F1;" /></NavigationViewItem.Icon>
+        </NavigationViewItem>
+        <NavigationViewItem x:Name="FilesItem" Tag="Files" Content="{x:Bind app:Strings.Get('Files')}">
+          <NavigationViewItem.Icon><FontIcon Glyph="&#xE8B7;" /></NavigationViewItem.Icon>
+        </NavigationViewItem>
+      </NavigationView.MenuItems>
+      <NavigationView.FooterMenuItems>
+        <NavigationViewItem x:Name="SettingsItem" Tag="Settings" Content="{x:Bind app:Strings.Get('Settings')}">
+          <NavigationViewItem.Icon><FontIcon Glyph="&#xE713;" /></NavigationViewItem.Icon>
+        </NavigationViewItem>
+      </NavigationView.FooterMenuItems>
+      <Grid>
+        <Grid x:Name="Host" />
+        <app:StatusView x:Name="Status" />
+      </Grid>
+    </NavigationView>
+    <InfoBar x:Name="NoticeBar" Grid.Row="1" Grid.ColumnSpan="2" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="24" />
+  </Grid>
+</UserControl>

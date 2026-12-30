@@ -1,6 +1,5 @@
 using System.ComponentModel;
 using System.IO.Pipes;
-using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
 using Windows.Win32;
 using Windows.Win32.Foundation;
@@ -128,61 +127,39 @@ internal sealed unsafe class DecoderProcess : IDisposable
 
     private SafeFileHandle Start(string program)
     {
-        nuint size = 0;
-        PInvoke.InitializeProcThreadAttributeList(default, 4, 0, &size);
-        var attributes = (LPPROC_THREAD_ATTRIBUTE_LIST)NativeMemory.Alloc(size);
-        try
-        {
-            if (!PInvoke.InitializeProcThreadAttributeList(attributes, 4, 0, &size)) throw new Win32Exception();
-            try
-            {
-                // Without it, the decoder could not even start from the folder of an installed package.
-                SID_AND_ATTRIBUTES capability = new() { Sid = new((void*)PackageContents.Value), Attributes = PInvoke.SE_GROUP_ENABLED };
-                SECURITY_CAPABILITIES capabilities = new() { AppContainerSid = new((void*)Container.Value), Capabilities = &capability, CapabilityCount = 1 };
-                Add(attributes, PInvoke.PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES, &capabilities, (nuint)sizeof(SECURITY_CAPABILITIES));
-                // Only these reach the decoder, whatever other handles the app has open.
-                var handles = stackalloc HANDLE[2] { (HANDLE)input.ClientSafePipeHandle.DangerousGetHandle(), (HANDLE)output.ClientSafePipeHandle.DangerousGetHandle() };
-                Add(attributes, PInvoke.PROC_THREAD_ATTRIBUTE_HANDLE_LIST, handles, (nuint)(2 * sizeof(HANDLE)));
-                // In the job from its first instruction.
-                var jobs = (HANDLE)job.DangerousGetHandle();
-                Add(attributes, PInvoke.PROC_THREAD_ATTRIBUTE_JOB_LIST, &jobs, (nuint)sizeof(HANDLE));
-                var children = PInvoke.PROCESS_CREATION_CHILD_PROCESS_RESTRICTED;
-                Add(attributes, PInvoke.PROC_THREAD_ATTRIBUTE_CHILD_PROCESS_POLICY, &children, sizeof(uint));
+        using var attributes = new ProcessAttributes(4);
+        // Without it, the decoder could not even start from the folder of an installed package.
+        SID_AND_ATTRIBUTES capability = new() { Sid = new((void*)PackageContents.Value), Attributes = PInvoke.SE_GROUP_ENABLED };
+        SECURITY_CAPABILITIES capabilities = new() { AppContainerSid = new((void*)Container.Value), Capabilities = &capability, CapabilityCount = 1 };
+        attributes.Add(PInvoke.PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES, &capabilities, (nuint)sizeof(SECURITY_CAPABILITIES));
+        // Only these reach the decoder, whatever other handles the app has open.
+        var handles = stackalloc HANDLE[2] { (HANDLE)input.ClientSafePipeHandle.DangerousGetHandle(), (HANDLE)output.ClientSafePipeHandle.DangerousGetHandle() };
+        attributes.Add(PInvoke.PROC_THREAD_ATTRIBUTE_HANDLE_LIST, handles, (nuint)(2 * sizeof(HANDLE)));
+        // In the job from its first instruction.
+        var jobs = (HANDLE)job.DangerousGetHandle();
+        attributes.Add(PInvoke.PROC_THREAD_ATTRIBUTE_JOB_LIST, &jobs, (nuint)sizeof(HANDLE));
+        var children = PInvoke.PROCESS_CREATION_CHILD_PROCESS_RESTRICTED;
+        attributes.Add(PInvoke.PROC_THREAD_ATTRIBUTE_CHILD_PROCESS_POLICY, &children, sizeof(uint));
 
-                STARTUPINFOEXW startup = default;
-                startup.StartupInfo.cb = (uint)sizeof(STARTUPINFOEXW);
-                startup.StartupInfo.dwFlags = STARTUPINFOW_FLAGS.STARTF_USESTDHANDLES;
-                startup.StartupInfo.hStdInput = handles[0];
-                startup.StartupInfo.hStdOutput = handles[1];
-                startup.lpAttributeList = attributes;
-                PROCESS_INFORMATION information;
-                // Without a console, whose window host would be a process started by the decoder.
-                fixed (char* path = program)
-                {
-                    if (!PInvoke.CreateProcess(path, default, null, null, true,
-                        PROCESS_CREATION_FLAGS.EXTENDED_STARTUPINFO_PRESENT | PROCESS_CREATION_FLAGS.DETACHED_PROCESS,
-                        null, default, &startup.StartupInfo, &information))
-                    {
-                        throw new Win32Exception();
-                    }
-                }
-                new SafeFileHandle(information.hThread, ownsHandle: true).Dispose();
-                return new SafeFileHandle(information.hProcess, ownsHandle: true);
-            }
-            finally
+        STARTUPINFOEXW startup = default;
+        startup.StartupInfo.cb = (uint)sizeof(STARTUPINFOEXW);
+        startup.StartupInfo.dwFlags = STARTUPINFOW_FLAGS.STARTF_USESTDHANDLES;
+        startup.StartupInfo.hStdInput = handles[0];
+        startup.StartupInfo.hStdOutput = handles[1];
+        startup.lpAttributeList = attributes.List;
+        PROCESS_INFORMATION information;
+        // Without a console, whose window host would be a process started by the decoder.
+        fixed (char* path = program)
+        {
+            if (!PInvoke.CreateProcess(path, default, null, null, true,
+                PROCESS_CREATION_FLAGS.EXTENDED_STARTUPINFO_PRESENT | PROCESS_CREATION_FLAGS.DETACHED_PROCESS,
+                null, default, &startup.StartupInfo, &information))
             {
-                PInvoke.DeleteProcThreadAttributeList(attributes);
+                throw new Win32Exception();
             }
         }
-        finally
-        {
-            NativeMemory.Free(attributes);
-        }
-    }
-
-    private static void Add(LPPROC_THREAD_ATTRIBUTE_LIST list, uint attribute, void* value, nuint size)
-    {
-        if (!PInvoke.UpdateProcThreadAttribute(list, 0, attribute, value, size, null, (nuint*)null)) throw new Win32Exception();
+        new SafeFileHandle(information.hThread, ownsHandle: true).Dispose();
+        return new SafeFileHandle(information.hProcess, ownsHandle: true);
     }
 
     private static PSID CapabilitySid(string name)

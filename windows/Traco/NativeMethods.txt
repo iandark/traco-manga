@@ -38,3 +38,9 @@ AllowSetForegroundWindow
 SetForegroundWindow
 CommandLineToArgvW
 GetDpiForWindow
+FreeConsole
+AttachConsole
+SetConsoleCtrlHandler
+GenerateConsoleCtrlEvent
+CTRL_C_EVENT
+GetCurrentPackageFullName

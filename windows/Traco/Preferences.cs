@@ -21,6 +21,17 @@ public enum Scheme { System, Light, Dark }
 
 public enum ThemeName { System, Catppuccin, Gruvbox, Nord, TokyoNight, Dracula }
 
+/// <summary>How a manga of the server is read.</summary>
+public sealed record MangaStyle(ReadingMode Mode, ReadingDirection Direction)
+{
+    private static readonly string[] Vertical = ["manhwa", "manhua", "webtoon", "long strip", "full color"];
+
+    /// <summary>Until another one is chosen.</summary>
+    public static MangaStyle Of(IEnumerable<string> genres) =>
+        genres.Any(genre => Vertical.Any(kind => genre.Contains(kind, StringComparison.OrdinalIgnoreCase)))
+            ? new(ReadingMode.Webtoon, ReadingDirection.LeftToRight) : new(ReadingMode.Single, ReadingDirection.RightToLeft);
+}
+
 public sealed record WindowPlace(int X, int Y, int Width, int Height, bool IsMaximized);
 
 /// <summary>What the app remembers, with the initial values of src/config.rs.</summary>
@@ -41,6 +52,10 @@ public sealed class Preferences
     /// <summary>The last page seen of each file or folder, by its path.</summary>
     [JsonObjectCreationHandling(JsonObjectCreationHandling.Populate)]
     public Dictionary<string, int> Pages { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Chosen for a manga, by its server and number.</summary>
+    [JsonObjectCreationHandling(JsonObjectCreationHandling.Populate)]
+    public Dictionary<string, MangaStyle> Styles { get; } = [];
 
     /// <summary>Files and folders opened last, the newest first.</summary>
     [JsonObjectCreationHandling(JsonObjectCreationHandling.Populate)]
