@@ -126,7 +126,7 @@ foreach ($arch in $Architecture) {
 Write-Host 'test files'
 # The installer of Python does not add it to the PATH, unless asked.
 $folders = "$env:LOCALAPPDATA\Programs\Python\Python3*\python.exe", "$env:ProgramFiles\Python3*\python.exe"
-$python = Get-Command (@('py', 'python3', 'python') + (Get-Item $folders -ErrorAction Ignore).FullName) -All -ErrorAction Ignore |
+$python = Get-Command (@('py', 'python3', 'python') + @(Get-Item $folders -ErrorAction Ignore | ForEach-Object FullName)) -All -ErrorAction Ignore |
     Where-Object { & $_ -c 'import sys; sys.exit(sys.version_info < (3, 11))' 2>$null; $LASTEXITCODE -eq 0 } | Select-Object -First 1
 if (-not $python) { throw 'Python 3.11 or later not found' }
 Invoke-Quietly $python.Source @('-B', (Join-Path $PSScriptRoot 'Traco.Tests\make_corpus.py'), (Join-Path $build 'corpus'))
