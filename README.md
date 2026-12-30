@@ -5,7 +5,7 @@
 <h1 align="center">Traçô</h1>
 
 Native manga and comic reader for Linux (GTK4 + libadwaita, in Rust) and for
-macOS (SwiftUI + AppKit), with online sources through extensions. Website: <https://traco-manga.pages.dev>.
+macOS (SwiftUI + AppKit), and in development for [Windows](windows/README.md) (WinUI 3), with online sources through extensions. Website: <https://traco-manga.pages.dev>.
 
 **Read responsibly.** Using Traçô with works you don't own is expressly discouraged,
 unless the rights holders offer them for free. See [Responsible use](#responsible-use).

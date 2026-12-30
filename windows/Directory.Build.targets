@@ -1,0 +1,10 @@
+<Project>
+  <!-- The linker of Native AOT is found with vswhere, which Visual Studio does not add to the PATH. -->
+  <Target Name="FindVisualStudio" BeforeTargets="SetupOSSpecificProps">
+    <SetEnvironment Name="PATH" Value="$([System.Environment]::GetFolderPath(SpecialFolder.ProgramFilesX86))\Microsoft Visual Studio\Installer;$(PATH)" />
+  </Target>
+  <UsingTask TaskName="SetEnvironment" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup><Name Required="true" /><Value Required="true" /></ParameterGroup>
+    <Task><Code Type="Fragment" Language="cs">System.Environment.SetEnvironmentVariable(Name, Value);</Code></Task>
+  </UsingTask>
+</Project>

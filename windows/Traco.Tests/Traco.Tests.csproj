@@ -1,0 +1,16 @@
+<Project Sdk="MSTest.Sdk/4.5.3">
+  <PropertyGroup>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RootNamespace>Traco.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The code of the app that needs no window, compiled here: the project of the app is a package. -->
+    <Compile Include="..\Traco\Decoding\*.cs" LinkBase="Traco" />
+    <Compile Include="..\Traco\Preferences*.cs" LinkBase="Traco" />
+    <Compile Include="..\Traco\ProcessAttributes.cs;..\Traco\Server\*.cs;..\Traco\Browsing\*Model.cs;..\Traco\Browsing\Loader.cs;..\Traco\Changelog.cs;..\Traco\Look\Clamp.cs;..\Traco\Browsing\LibraryMarks.cs;..\Traco\Browsing\SourceFilter.cs" LinkBase="Traco" />
+    <Compile Include="..\Traco\Reading\*.cs" Exclude="..\Traco\Reading\ReaderView*.cs;..\Traco\Reading\PageCanvas.cs" LinkBase="Traco" />
+    <AdditionalFiles Include="..\Traco\NativeMethods.txt;..\Traco\NativeMethods.json" />
+    <PackageReference Include="Microsoft.Windows.CsWin32" Version="0.3.382" PrivateAssets="all" />
+    <None Include="$(DecoderProgram)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

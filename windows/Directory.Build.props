@@ -1,0 +1,15 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.19045.0</TargetPlatformMinVersion>
+    <Platforms>x64;ARM64</Platforms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <DecoderTarget Condition="'$(Platform)' == 'ARM64'">aarch64-pc-windows-msvc</DecoderTarget>
+    <DecoderTarget Condition="'$(DecoderTarget)' == ''">x86_64-pc-windows-msvc</DecoderTarget>
+    <DecoderProgram>$(MSBuildThisFileDirectory)Decoder\target\$(DecoderTarget)\release\TracoDecoder.exe</DecoderProgram>
+    <JavaFolder>$(MSBuildThisFileDirectory).build\java\$(Platform.ToLowerInvariant())\</JavaFolder>
+  </PropertyGroup>
+</Project>

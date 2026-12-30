@@ -1,0 +1,96 @@
+name: Windows
+
+# Builds and tests the app for Windows on both processors, and keeps the packages for a trial. Nothing is published.
+# The packages are not signed: see windows/README.md.
+
+on:
+  pull_request:
+    paths:
+      - "windows/**"
+      - ".github/workflows/windows.yml"
+      - "packaging/licenses/**"
+      - "CHANGELOG.md"
+      - "Cargo.toml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: pwsh
+
+env:
+  RUST_VERSION: "1.100.1"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_NOLOGO: "1"
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - architecture: x64
+            runner: windows-2025-vs2026
+            target: x86_64-pc-windows-msvc
+          - architecture: arm64
+            runner: windows-11-arm
+            target: aarch64-pc-windows-msvc
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    env:
+      ARCHITECTURE: ${{ matrix.architecture }}
+      TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        run: |
+          rustup toolchain install $env:RUST_VERSION --profile minimal --component clippy --target $env:TARGET
+          if ($LASTEXITCODE) { exit 1 }
+          rustup default $env:RUST_VERSION
+      - name: Prepare the libraries and Java
+        run: windows/prepare.ps1 $env:ARCHITECTURE
+      - name: Test the decoder
+        working-directory: windows/Decoder
+        run: |
+          cargo clippy --release --locked --all-targets --target $env:TARGET -- -D warnings
+          if ($LASTEXITCODE) { exit 1 }
+          cargo test --release --locked --target $env:TARGET
+      - name: Create the package
+        run: windows/release.ps1 -Output dist -Architecture $env:ARCHITECTURE
+      - name: Check the package
+        run: windows/check_release.ps1 -Folder dist -Architecture $env:ARCHITECTURE
+      - name: Test
+        working-directory: windows
+        run: dotnet test --project Traco.Tests -p:Platform=$env:ARCHITECTURE --results-directory ${{ github.workspace }}/test-results
+      # In Windows 11, a new user gets a first screen that covers everything, and then the Start menu, open. They keep the
+      # keyboard, which the tests need. Only this machine sees it.
+      - name: Clear the desktop
+        run: |
+          $policy = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\OOBE'
+          New-Item $policy -Force | Out-Null
+          Set-ItemProperty $policy DisablePrivacyExperience 1 -Type DWord
+          Get-Process WWAHost, UserOOBEBroker, wsl -ErrorAction Ignore | Stop-Process -Force -PassThru | Format-Table Name, Id
+          Start-Sleep 10
+          Get-Process StartMenuExperienceHost, SearchHost -ErrorAction Ignore | Stop-Process -Force -PassThru | Format-Table Name, Id
+      - name: Test the app as a person would use it
+        working-directory: windows
+        run: dotnet test --project Traco.E2E -p:Platform=$env:ARCHITECTURE --results-directory ${{ github.workspace }}/test-results
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: windows-${{ matrix.architecture }}
+          path: dist/*
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 3
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: failure() || cancelled()
+        with:
+          name: diagnostics-windows-${{ matrix.architecture }}
+          path: test-results
+          if-no-files-found: warn
+          overwrite: true
+          retention-days: 14

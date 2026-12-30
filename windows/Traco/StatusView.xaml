@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl x:Class="Traco.StatusView"
+  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:app="using:Traco"
+  xmlns:look="using:Traco.Look"
+  Visibility="Collapsed">
+  <ScrollViewer VerticalAlignment="Center">
+    <look:ClampPanel Maximum="480">
+    <StackPanel x:Name="Body" Padding="24" Spacing="12">
+      <ProgressRing x:Name="Ring" IsActive="False" Width="40" Height="40" />
+      <FontIcon x:Name="Icon" FontSize="80" Opacity="0.55" Margin="0,0,0,12" />
+      <TextBlock x:Name="TitleText" FontSize="24" FontWeight="ExtraBold" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
+        AutomationProperties.LiveSetting="Polite" />
+      <TextBlock x:Name="DetailText" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" IsTextSelectionEnabled="True"
+        />
+      <ProgressBar x:Name="Progress" Width="320" Maximum="1" />
+      <Button x:Name="RetryButton" Style="{StaticResource AccentPill}" HorizontalAlignment="Center" Margin="0,8" Content="{x:Bind app:Strings.Get('TryAgain')}"
+        Click="RetryWasClicked" />
+    </StackPanel>
+    </look:ClampPanel>
+  </ScrollViewer>
+</UserControl>

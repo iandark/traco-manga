@@ -1,0 +1,26 @@
+[package]
+name = "traco-decoder"
+version = "1.0.0"
+description = "Opens the comics, images and PDFs of Traçô for Windows, in a process without permissions"
+license = "Apache-2.0"
+edition = "2024"
+publish = false
+
+[[bin]]
+name = "TracoDecoder"
+path = "src/main.rs"
+
+[dependencies]
+hayro = "=0.10.0"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "gif", "bmp", "tiff"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_Diagnostics_Debug", "Win32_System_IO", "Win32_System_JobObjects", "Win32_System_Memory", "Win32_System_Threading"] }
+
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
+
+[workspace]

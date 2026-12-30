@@ -15,6 +15,9 @@ What the app does, section by section, and how each feature is checked. The user
 - **Not exercised:** depends on the network, accounts or third-party services that the tests
   do not use.
 
+This is about the Linux app. What the ones for [macOS](../macos/README.md) and [Windows](../windows/README.md) do
+differently, and how they are tested, is in their own documents.
+
 ## 1. Startup and server
 
 | Feature | Behavior | Validation |

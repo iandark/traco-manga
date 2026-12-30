@@ -1,0 +1,4 @@
+# The C runtime goes inside the program: nothing else to install, and nothing to load from outside
+# the system folder, which the process may not read.
+[target.'cfg(all(windows, target_env = "msvc"))']
+rustflags = ["-C", "target-feature=+crt-static"]

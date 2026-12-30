@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl x:Class="Traco.Browsing.SourcePage"
+  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:app="using:Traco"
+  xmlns:browsing="using:Traco.Browsing"
+  xmlns:look="using:Traco.Look">
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+    <look:HeaderBar x:Name="Bar">
+      <look:SearchEntry x:Name="SearchBox" Placeholder="{x:Bind app:Strings.Get('SearchSource')}" />
+    </look:HeaderBar>
+    <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="6" Padding="14,0,14,10">
+      <RadioButton x:Name="PopularTab" Style="{StaticResource PillTab}" Content="{x:Bind app:Strings.Get('Popular')}" Checked="TabWasChosen" />
+      <RadioButton x:Name="LatestTab" Style="{StaticResource PillTab}" Content="{x:Bind app:Strings.Get('Latest')}" Checked="TabWasChosen" />
+    </StackPanel>
+    <GridView x:Name="Cards" Grid.Row="2" Style="{StaticResource CardGrid}" ItemClick="CardWasClicked" ContainerContentChanging="CardIsShown">
+      <GridView.ItemTemplate>
+        <DataTemplate x:DataType="browsing:MangaCard"><browsing:MangaCardView Card="{x:Bind}" AddAsked="AddWasAsked" /></DataTemplate>
+      </GridView.ItemTemplate>
+    </GridView>
+    <ProgressBar x:Name="MoreProgress" Grid.Row="2" VerticalAlignment="Bottom" Visibility="Collapsed" />
+    <app:StatusView x:Name="Status" Grid.Row="2" />
+  </Grid>
+</UserControl>
