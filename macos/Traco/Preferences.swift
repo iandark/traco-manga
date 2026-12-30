@@ -1,7 +1,11 @@
 import AppKit
 
 /// What the sidebar has: what the one of Linux has, and the files, which need no server.
-enum AppSection: String, CaseIterable { case library, updates, history, browse, downloads, files, settings }
+enum AppSection: String, CaseIterable {
+    case library, updates, history, browse, downloads, files, settings
+
+    var needsServer: Bool { self != .files && self != .settings }
+}
 
 enum ReadingMode: String, CaseIterable { case single, double, webtoon }
 enum ReadingDirection: String { case leftToRight, rightToLeft }

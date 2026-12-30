@@ -76,6 +76,13 @@ enum Destination: Hashable {
     /// What the settings of each manga and the history are kept under.
     var serverKey: String { server.key }
 
+    /// The window shows its section before the file that the app was opened with arrives, and that file
+    /// does not need the server: until here it was on hold.
+    func launched() {
+        server.isOnHold = false
+        if isBrowsing, section.needsServer { server.start() }
+    }
+
     // MARK: Files
 
     func open(_ url: URL) {

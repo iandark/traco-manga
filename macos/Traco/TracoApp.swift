@@ -20,7 +20,16 @@ struct TracoApp: App {
 @MainActor final class AppDelegate: NSObject, NSApplicationDelegate {
     let model = AppModel()
 
-    func applicationDidFinishLaunching(_ notification: Notification) { _ = DecoderClient.leftoversDeleted }
+    override init() {
+        super.init()
+        model.server.isOnHold = true
+    }
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        _ = DecoderClient.leftoversDeleted
+        // The file that the app was opened with, if any, has arrived before this.
+        model.launched()
+    }
 
     /// From the Finder, the Dock or `open`. One at a time, as in Linux: the first.
     func application(_ application: NSApplication, open urls: [URL]) {

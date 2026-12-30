@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - macOS: the themes color the whole window, dialogs included, and are changed at once in Settings → Appearance. The style starts as dark, as in Linux, until another one is chosen.
 - macOS: covers are kept at the size in which they are shown, which takes about half the memory.
 
+### Fixed
+
+- macOS: opening a file from the Finder no longer starts Suwayomi-Server when the last section used was one that needs it. As on Linux, it starts only when the reader is closed.
+
 ## [1.0.0] - 2026-12-29
 
 Initial public release of Traçô, a native manga reader for Linux, made with GTK 4 and libadwaita, and for macOS, made with SwiftUI and AppKit.
