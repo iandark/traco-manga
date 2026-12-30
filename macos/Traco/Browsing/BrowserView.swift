@@ -42,8 +42,7 @@ private struct Sidebar: View {
         VStack(spacing: 0) {
             // Only the buttons of the window: beside them the brand looks squeezed.
             WindowHandle().frame(height: headerHeight)
-            // Over the icons and the names of the sections.
-            HStack(spacing: 9) {
+            HStack(spacing: 8) {
                 Image(.brand).resizable().frame(width: 26, height: 26)
                 Text(verbatim: "traçô").font(.system(size: 19, weight: .black)).tracking(1).foregroundStyle(palette.accentText)
                     // Its letters have no height above but the accent: without this they look lower than the icon.
@@ -51,8 +50,7 @@ private struct Sidebar: View {
             }
             .accessibilityHidden(true)
             .allowsHitTesting(false)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.leading, 15)
+            .frame(maxWidth: .infinity)
             .frame(height: 40)
             .background { WindowHandle() }
             ScrollView {
