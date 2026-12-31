@@ -1,4 +1,4 @@
-//! Images, decoded and reduced to what the screen needs: `src/images.rs` of the Linux app.
+//! Images, decoded and reduced to what the screen needs: `linux/src/images.rs` of the Linux app.
 use std::io::Cursor;
 
 use image::imageops::FilterType;

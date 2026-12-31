@@ -693,7 +693,7 @@ check_open_file() {
 # The PDF has one page for each kind of content (RT_PDF_PAGES: name=color, or name=!reason
 # for a malicious page that must fail alone, for that reason). Each one is reached with
 # Page Down: seeing its color proves that the renderer decodes that content; the line the
-# app logs for a failed page (src/pdf.rs) proves how it failed. Rendering happens in a
+# app logs for a failed page (linux/src/pdf.rs) proves how it failed. Rendering happens in a
 # helper process, which logs the memory limit in force; the app's own memory must stay
 # far from what the malicious pages ask for.
 check_open_pdf() {

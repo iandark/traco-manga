@@ -10,7 +10,7 @@ struct APIError: LocalizedError, Equatable {
     }
 }
 
-/// Client of Suwayomi-Server: GraphQL, and the images by HTTP. The rules are those of src/api.rs.
+/// Client of Suwayomi-Server: GraphQL, and the images by HTTP. The rules are those of linux/src/api.rs.
 struct API: Sendable {
     let base: String
     private let authorization: String?

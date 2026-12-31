@@ -1,6 +1,6 @@
 import Foundation
 
-/// Extraction of the images of a comic: the rules of src/book.rs. Everything is extracted at once
+/// Extraction of the images of a comic: the rules of linux/src/book.rs. Everything is extracted at once
 /// because, in solid formats such as RAR and 7z, a page needs the previous ones.
 enum Archive {
     /// How much an archive may extract. A small file can expand to a huge one or hold millions of

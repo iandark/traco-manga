@@ -1,7 +1,7 @@
 namespace Traco.Server;
 
 /// <summary>
-/// Whether a manga is for adults, as in src/api.rs. Only a whole source says so, and those also have other manga: the signs
+/// Whether a manga is for adults, as in linux/src/api.rs. Only a whole source says so, and those also have other manga: the signs
 /// are the genres and the description.
 /// </summary>
 internal static class AdultContent

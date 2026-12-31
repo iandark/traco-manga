@@ -11,7 +11,7 @@ public enum ReadingStart
 
 /// <summary>
 /// What was sent of a chapter that is open: opening it writes nothing, what the reader does is saved. The rules, and their
-/// reasons, are those of Session in src/reader.rs.
+/// reasons, are those of Session in linux/src/reader.rs.
 /// </summary>
 /// <param name="opened">The position that the server has, or was just sent.</param>
 /// <param name="marks">The manual marks then.</param>

@@ -1,7 +1,7 @@
 import Foundation
 
 /// The settings of the server. Changes are sent one at a time, so that the last value chosen is the last
-/// one that the server gets. The rules are those of `Saving`, in src/settings.rs.
+/// one that the server gets. The rules are those of `Saving`, in linux/src/settings.rs.
 @MainActor @Observable final class ServerSettingsModel: Loader {
     private(set) var values: ServerSettings?
     private(set) var version = ""

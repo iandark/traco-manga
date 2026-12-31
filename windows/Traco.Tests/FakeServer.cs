@@ -7,7 +7,7 @@ using Traco.Server;
 
 namespace Traco.Tests;
 
-/// <summary>A Suwayomi stand-in, answering as the pinned one does: the one of src/progress.rs.</summary>
+/// <summary>A Suwayomi stand-in, answering as the pinned one does: the one of linux/src/progress.rs.</summary>
 internal sealed class FakeServer : IDisposable
 {
     private readonly TcpListener listener = new(IPAddress.Loopback, 0);

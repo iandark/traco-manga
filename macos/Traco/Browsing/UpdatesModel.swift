@@ -84,7 +84,7 @@ import Foundation
     }
 }
 
-/// Asks how an update goes until it ends. The rules are those of src/updates.rs.
+/// Asks how an update goes until it ends. The rules are those of linux/src/updates.rs.
 @MainActor final class UpdateFollow {
     enum Outcome: Equatable {
         /// None was running, and nobody asked for one.

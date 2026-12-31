@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds the AppImage from target/release/traco. Run it on Ubuntu 24.04, like the
+# Builds the AppImage from linux/target/release/traco. Run it on Ubuntu 24.04, like the
 # build of the binary: the AppImage bundles every library except glibc, so it only
 # opens on systems with the same glibc (2.39) or newer.
 # GTK and libadwaita come from GNOME's official source: Ubuntu's libadwaita has
@@ -10,7 +10,7 @@ version="${1:?Usage: packaging/build-appimage.sh VERSION [OUTPUT_DIR]}"
 out="${2:-dist}"
 app_id="io.github.iandark.Traco"
 root="$(CDPATH='' cd -- "$(dirname "$0")/.." && pwd)"
-work="$root/target/appimage"
+work="$root/linux/target/appimage"
 prefix="$work/prefix"
 appdir="$work/AppDir"
 umask 022
@@ -20,8 +20,8 @@ case "$out" in
     *) out="$root/$out" ;;
 esac
 
-if [ ! -x "$root/target/release/traco" ]; then
-    echo "Release binary missing; run cargo build --release first." >&2
+if [ ! -x "$root/linux/target/release/traco" ]; then
+    echo "Release binary missing; run cargo build --release in linux/ first." >&2
     exit 1
 fi
 
@@ -120,9 +120,9 @@ cat > "$appdir/apprun-hooks/gdk-pixbuf.sh" << 'EOF'
 export GDK_PIXBUF_MODULE_FILE="$this_dir/usr/lib/loaders.cache"
 export XDG_DATA_DIRS="${XDG_DATA_DIRS:-/usr/local/share:/usr/share}:$this_dir/usr/share"
 EOF
-install -Dm644 "$root/data/$app_id.metainfo.xml" "$appdir/usr/share/metainfo/$app_id.metainfo.xml"
+install -Dm644 "$root/linux/data/$app_id.metainfo.xml" "$appdir/usr/share/metainfo/$app_id.metainfo.xml"
 
-for file in "$root/LICENSE" "$root/NOTICE" "$root/packaging/licenses/copyright" "$root/CHANGELOG.md" "$root/target/licenses/third-party.txt"; do
+for file in "$root/LICENSE" "$root/NOTICE" "$root/packaging/licenses/copyright" "$root/CHANGELOG.md" "$root/linux/target/licenses/third-party.txt"; do
     install -Dm644 "$file" "$appdir/usr/share/doc/traco/$(basename "$file")"
 done
 
@@ -140,10 +140,10 @@ cd "$work"
 export APPIMAGE_EXTRACT_AND_RUN=1
 "$linuxdeploy" \
     --appdir "$appdir" \
-    --executable "$root/target/release/traco" \
+    --executable "$root/linux/target/release/traco" \
     --library "$svg_loader" \
-    --desktop-file "$root/data/$app_id.desktop" \
-    --icon-file "$root/data/icons/hicolor/512x512/apps/$app_id.png"
+    --desktop-file "$root/linux/data/$app_id.desktop" \
+    --icon-file "$root/linux/data/icons/hicolor/512x512/apps/$app_id.png"
 
 # Every bundled library runs in Traçô's process, so its license must allow that: each one
 # must have been reviewed, and none may be forbidden (GPL without a linking exception).

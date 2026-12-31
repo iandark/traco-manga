@@ -22,7 +22,7 @@ enum Theme: String, CaseIterable {
     }
 }
 
-/// What the app remembers, with the initial values of src/config.rs.
+/// What the app remembers, with the initial values of linux/src/config.rs.
 @MainActor struct Preferences {
     static let webtoonWidths = 360.0...2400.0
     static let themeKey = "theme"

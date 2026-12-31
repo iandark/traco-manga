@@ -9,7 +9,7 @@ public enum PageShape
     Wide,
 }
 
-/// <summary>Which pages share the screen in the paged modes: the rules of src/reader.rs.</summary>
+/// <summary>Which pages share the screen in the paged modes: the rules of linux/src/reader.rs.</summary>
 public readonly record struct PageFlow(int Count, bool IsDouble, Func<int, PageShape> Shape)
 {
     /// <summary>

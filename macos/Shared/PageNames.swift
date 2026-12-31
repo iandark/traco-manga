@@ -1,6 +1,6 @@
 import Foundation
 
-/// Which files are pages, and in what order: the rules of src/book.rs.
+/// Which files are pages, and in what order: the rules of linux/src/book.rs.
 enum PageNames {
     static let imageExtensions: Set = ["jpg", "jpeg", "png", "webp", "gif", "bmp", "tif", "tiff"]
 

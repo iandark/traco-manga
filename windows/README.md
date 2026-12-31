@@ -32,9 +32,9 @@ settings are. For ARM64: `.\prepare.ps1 arm64`, `rustup target add aarch64-pc-wi
 | `Traco.Tests` | Tests of what needs no window. `make_corpus.py` writes the files that they open, from those of `packaging/release-test` |
 | `Traco.E2E` | Tests in the interface |
 
-The rules come from the Linux app: `src/book.rs`, `src/pdf.rs`, `src/reader.rs`, `src/progress.rs`, `src/api.rs`,
-`src/server.rs`, `src/search.rs`, `src/source.rs`, `src/updates.rs`, `src/settings.rs`, `src/tracking.rs`, `src/theme.rs` (the
-colors) and `src/style.css` (the look). A change in one must be made in the other.
+The rules come from the Linux app: `linux/src/book.rs`, `linux/src/pdf.rs`, `linux/src/reader.rs`, `linux/src/progress.rs`, `linux/src/api.rs`,
+`linux/src/server.rs`, `linux/src/search.rs`, `linux/src/source.rs`, `linux/src/updates.rs`, `linux/src/settings.rs`, `linux/src/tracking.rs`, `linux/src/theme.rs` (the
+colors) and `linux/src/style.css` (the look). A change in one must be made in the other.
 
 The texts are in `Traco/Strings`, in English, Portuguese and Spanish. In the other languages, the app is in English.
 
@@ -57,7 +57,7 @@ tested in `Traco.Tests`, with a server that only pretends.
 ## Release
 
 `release.ps1` makes an MSIX package for each processor, with its notices, and the source code of the Java inside them, which
-its license asks for. `check_release.ps1` checks them. The version is the one of `Cargo.toml`, also in `Traco.csproj` and
+its license asks for. `check_release.ps1` checks them. The version is the one of `linux/Cargo.toml`, also in `Traco.csproj` and
 `Package.appxmanifest`: with a difference, both stop. `windows.yml` does all this for each pull request that changes
 the app, on both processors, and publishes nothing.
 
@@ -81,7 +81,7 @@ Measured on 2026-12-30 on Windows 11 x64: window in 0.15 s, first page of a CBZ 
 
 The app starts it when it opens without a file, as on Linux, and otherwise when the reader is closed. The first start
 downloads Suwayomi-Server (183 MB), which must have the size and the SHA-256 of `ServerFiles.cs`, the same as in
-`src/server.rs`.
+`linux/src/server.rs`.
 
 What differs from Linux:
 

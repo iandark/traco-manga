@@ -29,7 +29,7 @@ public interface IReaderScreen
 public enum ReaderNotice { EndOfFile, FirstPage, NoNextChapter, FirstChapter, WebtoonWidth }
 
 /// <summary>
-/// An open book: page, preferences and images near the page. The behavior is that of src/reader.rs. It belongs to the thread
+/// An open book: page, preferences and images near the page. The behavior is that of linux/src/reader.rs. It belongs to the thread
 /// of the window.
 /// </summary>
 public sealed class Reader : IDisposable

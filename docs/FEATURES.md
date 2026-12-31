@@ -7,7 +7,7 @@ What the app does, section by section, and how each feature is checked. The user
 
 - **U:** automated test in Rust (`cargo test`), with the name of the module or of the test.
   It includes the tests that talk to a fake server that answers like the pinned Suwayomi.
-- **E2E sNN:** scenario of the end-to-end test through the interface ([`tests/e2e`](../tests/e2e/README.md)).
+- **E2E sNN:** scenario of the end-to-end test through the interface ([`linux/tests/e2e`](../linux/tests/e2e/README.md)).
   It opens the app in a virtual X display, operates the widgets by name, as Selenium does with a
   page, and checks what was stored in the real Suwayomi-Server.
 - **P:** release tests of the packages ([`packaging/release-test`](../packaging/release-test/README.md)).
@@ -22,7 +22,7 @@ differently, and how they are tested, is in their own documents.
 
 | Feature | Behavior | Validation |
 |---|---|---|
-| Managed server | On the first run, it downloads the tested Suwayomi-Server from GitHub (`src/server.rs`), checks its size and SHA-256 and starts it only on `127.0.0.1:4567`, without WebUI, tray icon or browser. A jar cut short is downloaded again; an existing one is kept | U (`server`: size and digest, jar cut short, Java version), P (clean start of Suwayomi) |
+| Managed server | On the first run, it downloads the tested Suwayomi-Server from GitHub (`linux/src/server.rs`), checks its size and SHA-256 and starts it only on `127.0.0.1:4567`, without WebUI, tray icon or browser. A jar cut short is downloaded again; an existing one is kept | U (`server`: size and digest, jar cut short, Java version), P (clean start of Suwayomi) |
 | Start on demand | Opening a local file starts neither the server nor Java, and downloads nothing. The server starts once, on the first screen that needs it (at once when the app opens without a file), and stays until the app quits. Its scheduled tasks do not run before that | E2E s30 to s34, P (open-file) |
 | Server already running | If the port already answers, that server is used and is not stopped on exit | E2E (all but s30 to s33 use an external server); that it goes on after the exit: E2E s34 |
 | Remote server | `TRACO_SERVER=https://host`. `http://` only for the same computer, or with `TRACO_ALLOW_HTTP=1` | U (`server`), E2E (all but s30 to s33 use `TRACO_SERVER`) |

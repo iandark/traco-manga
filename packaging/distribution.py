@@ -81,7 +81,7 @@ def unpack(fmt, package, scratch):
         run("unsquashfs", "-no-progress", "-no-xattrs", "-offset", offset, "-dest", root, package)
     if fmt == "tarball":
         bundle, = root.iterdir()
-        same(bundle / "install-release.sh", PACKAGING.parent / "install-release.sh")
+        same(bundle / "install-release.sh", PACKAGING.parent / "linux/install-release.sh")
         run("sh", bundle / "install-release.sh", scratch / "installed")
         root = scratch / "installed"
     return root
@@ -144,7 +144,7 @@ def installed_notices(folder):
 
 def crate_attribution(folder):
     """In every format, the notices of the same crates, those of Cargo.lock, with the names of their authors."""
-    locked = {(p["name"], p["version"]) for p in tomllib.loads((PACKAGING.parent / "Cargo.lock").read_text())["package"]}
+    locked = {(p["name"], p["version"]) for p in tomllib.loads((PACKAGING.parent / "linux/Cargo.lock").read_text())["package"]}
     found = {}
     for fmt in release_files.artifacts(""):
         with unpacked(folder, fmt) as root:

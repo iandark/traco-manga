@@ -3,7 +3,7 @@ using Traco.Reading;
 
 namespace Traco.Tests;
 
-/// <summary>The same cases as in src/book.rs, src/reader.rs and the macOS app.</summary>
+/// <summary>The same cases as in linux/src/book.rs, linux/src/reader.rs and the macOS app.</summary>
 [TestClass]
 public sealed class PageRulesTests
 {

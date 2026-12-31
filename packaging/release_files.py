@@ -405,7 +405,7 @@ def status_of(unit, check):
 
 def checkout():
     """Version and commit of the source this script is in. Not GITHUB_SHA: this is what was built."""
-    with open(ROOT / "Cargo.toml", "rb") as file:
+    with open(ROOT / "linux/Cargo.toml", "rb") as file:
         version = tomllib.load(file)["package"]["version"]
     done = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True, text=True)
     if done.returncode:

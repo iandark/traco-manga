@@ -23,18 +23,18 @@
       "name": "traco",
       "buildsystem": "simple",
       "build-commands": [
-        "PATH=\"$PWD/rust-toolchain/bin:$PATH\" cargo build --offline --release --locked",
-        "install -Dm755 target/release/traco /app/bin/traco",
-        "install -Dm644 data/io.github.iandark.Traco.desktop /app/share/applications/io.github.iandark.Traco.desktop",
-        "install -Dm644 data/io.github.iandark.Traco.metainfo.xml /app/share/metainfo/io.github.iandark.Traco.metainfo.xml",
+        "PATH=\"$PWD/rust-toolchain/bin:$PATH\" cargo build --offline --release --locked --manifest-path linux/Cargo.toml",
+        "install -Dm755 linux/target/release/traco /app/bin/traco",
+        "install -Dm644 linux/data/io.github.iandark.Traco.desktop /app/share/applications/io.github.iandark.Traco.desktop",
+        "install -Dm644 linux/data/io.github.iandark.Traco.metainfo.xml /app/share/metainfo/io.github.iandark.Traco.metainfo.xml",
         "install -Dm644 -t /app/share/doc/traco CHANGELOG.md LICENSE NOTICE copyright third-party.txt",
-        "install -Dm644 data/icons/hicolor/512x512/apps/io.github.iandark.Traco.png /app/share/icons/hicolor/512x512/apps/io.github.iandark.Traco.png"
+        "install -Dm644 linux/data/icons/hicolor/512x512/apps/io.github.iandark.Traco.png /app/share/icons/hicolor/512x512/apps/io.github.iandark.Traco.png"
       ],
       "sources": [
         {
           "type": "dir",
           "path": "../..",
-          "skip": [".git", "target", "dist", "packaging"]
+          "skip": [".git", "linux/target", "dist", "packaging"]
         },
         "cargo-sources.json",
         {

@@ -9,7 +9,7 @@ using WinRT;
 namespace Traco;
 
 /// <summary>
-/// The color themes, which are those of src/theme.rs. Their brushes stand before those of the controls of Windows, which are
+/// The color themes, which are those of linux/src/theme.rs. Their brushes stand before those of the controls of Windows, which are
 /// never changed: Windows does not let a brush change after its first use. High contrast is left as Windows has it.
 /// </summary>
 internal static class Themes

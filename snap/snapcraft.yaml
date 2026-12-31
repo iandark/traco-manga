@@ -1,11 +1,11 @@
 # Built by packaging/build-snap.sh, in a disposable virtual machine. The version comes from
-# Cargo.toml and the texts from the AppStream metadata, so nothing is written twice.
+# linux/Cargo.toml and the texts from the AppStream metadata, so nothing is written twice.
 name: traco-manga   # the one registered in the Snap Store
 base: core26
 grade: devel
 confinement: strict
 license: Apache-2.0
-icon: data/icons/hicolor/512x512/apps/io.github.iandark.Traco.png   # the Store shows it; at most 256 KB
+icon: linux/data/icons/hicolor/512x512/apps/io.github.iandark.Traco.png   # the Store shows it; at most 256 KB
 adopt-info: traco
 platforms:
   amd64:
@@ -52,16 +52,16 @@ parts:
       rustup default "$(sed -n 's/^  RUST_VERSION: "\(.*\)"/\1/p' .github/workflows/release.yml)"
       # The toolchain itself: through the snap's commands, output sent to a file is lost.
       PATH="$(rustc --print sysroot)/bin:$PATH"
-      cargo build --release --locked
-      install -Dm755 target/release/traco "$CRAFT_PART_INSTALL/usr/bin/traco"
-      packaging/third-party-notices.sh target/licenses/third-party.txt
+      cargo build --release --locked --manifest-path linux/Cargo.toml
+      install -Dm755 linux/target/release/traco "$CRAFT_PART_INSTALL/usr/bin/traco"
+      packaging/third-party-notices.sh linux/target/licenses/third-party.txt
       share="$CRAFT_PART_INSTALL/usr/share"
-      install -Dm644 -t "$share/applications" data/io.github.iandark.Traco.desktop
-      install -Dm644 -t "$share/metainfo" data/io.github.iandark.Traco.metainfo.xml
-      install -Dm644 -t "$share/doc/traco" CHANGELOG.md LICENSE NOTICE packaging/licenses/copyright target/licenses/third-party.txt
-      cp -r --no-preserve=mode data/icons "$share/icons"
+      install -Dm644 -t "$share/applications" linux/data/io.github.iandark.Traco.desktop
+      install -Dm644 -t "$share/metainfo" linux/data/io.github.iandark.Traco.metainfo.xml
+      install -Dm644 -t "$share/doc/traco" CHANGELOG.md LICENSE NOTICE packaging/licenses/copyright linux/target/licenses/third-party.txt
+      cp -r --no-preserve=mode linux/data/icons "$share/icons"
       install -Dm755 -t "$CRAFT_PART_INSTALL/bin" snap/local/launch
-      craftctl set version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)"
+      craftctl set version="$(sed -n 's/^version = "\(.*\)"/\1/p' linux/Cargo.toml | head -n 1)"
 
   # The notices of the scripts that the GNOME extension puts in the package.
   snapcraft-notices:

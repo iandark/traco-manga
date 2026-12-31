@@ -14,7 +14,7 @@ public enum ProgressOutcome
 
 /// <summary>
 /// Sends the reading progress, one change at a time and in order, and keeps each position until the server confirms it. The
-/// rules are those of src/progress.rs. It belongs to the thread of the window.
+/// rules are those of linux/src/progress.rs. It belongs to the thread of the window.
 /// </summary>
 public sealed class ProgressQueue(Api api)
 {

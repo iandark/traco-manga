@@ -3,16 +3,16 @@
 `run.py` uses Traçô the way a person would, in the manner of Selenium: it finds the widgets by
 role and name in the accessibility tree (AT-SPI), clicks, types, reads the screen and checks in
 Suwayomi-Server what was stored. The scenarios are listed at the end of the run and in
-[docs/FEATURES.md](../../docs/FEATURES.md).
+[docs/FEATURES.md](../../../docs/FEATURES.md).
 
 ```sh
-cargo build --release --locked
-python3 tests/e2e/run.py --jar ~/.local/share/traco/server/Suwayomi-Server.jar
+cargo build --release --locked --manifest-path linux/Cargo.toml
+python3 linux/tests/e2e/run.py --jar ~/.local/share/traco/server/Suwayomi-Server.jar
 ```
 
-- `--jar`: the jar of Suwayomi-Server, in the version set in `src/server.rs` (the same one that the app
+- `--jar`: the jar of Suwayomi-Server, in the version set in `linux/src/server.rs` (the same one that the app
   downloads on its first run).
-- `--bin`: the executable to test (default: `target/release/traco`). It can also be the
+- `--bin`: the executable to test (default: `linux/target/release/traco`). It can also be the
   executable of a package or of another version.
 - `--only s06 s08`: only these scenarios, by their name or its beginning (the preparation always
   runs). Each scenario prepares what it needs and can run by itself; a name that matches
@@ -26,7 +26,7 @@ With the Snap, installed with strict confinement in a disposable virtual machine
 Podman and `/dev/kvm`; the scenarios are optional):
 
 ```sh
-tests/e2e/snap.sh dist/traco-v1.0.0-x86_64.snap e2e-results/snap s06 s13
+linux/tests/e2e/snap.sh dist/traco-v1.0.0-x86_64.snap e2e-results/snap s06 s13
 ```
 
 There the app uses the D-Bus session of the machine's user, which snapd requires, and not one of its own. The
@@ -67,7 +67,7 @@ Xvfb has 10 s to say which display it uses; after that, or if it exits or answer
 else, the preparation fails and points to `xvfb.log`. The tests of this part run without X or a server:
 
 ```sh
-python3 -m unittest discover tests/e2e
+python3 -m unittest discover linux/tests/e2e
 ```
 
 ## What it does not cover

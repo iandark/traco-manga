@@ -4,7 +4,7 @@
 set -eu
 
 here=$(CDPATH='' cd -- "$(dirname "$0")" && pwd)
-version=$(python3 -c 'import sys, tomllib; print(tomllib.load(open(sys.argv[1], "rb"))["package"]["version"])' "$here/../Cargo.toml")
+version=$(python3 -c 'import sys, tomllib; print(tomllib.load(open(sys.argv[1], "rb"))["package"]["version"])' "$here/../linux/Cargo.toml")
 image=${1:?usage: cask.sh FOLDER}/traco-v$version-macos-arm64.dmg
 [ -f "$image" ] || { echo "$image is missing" >&2; exit 1; }
 

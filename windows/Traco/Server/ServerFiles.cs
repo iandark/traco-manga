@@ -6,7 +6,7 @@ namespace Traco.Server;
 /// <summary>A release of Suwayomi-Server, with the size and digest that the download must have.</summary>
 public sealed record ServerRelease(Uri Address, long Size, string Sha256)
 {
-    /// <summary>The one of src/server.rs: a change in one must be made in the other.</summary>
+    /// <summary>The one of linux/src/server.rs: a change in one must be made in the other.</summary>
     public static ServerRelease Tested { get; } = new(
         new("https://github.com/Suwayomi/Suwayomi-Server/releases/download/v2.4.2373/Suwayomi-Server-v2.4.2373.jar"),
         182_957_524, "dd05d523cc785b7acf90c9feac0bc84c53d5fb3af5ab2a33653646e2076e5217");

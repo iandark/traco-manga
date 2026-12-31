@@ -20,7 +20,7 @@ public sealed record SearchGroup(Source Source, SourceManga[] Mangas)
 }
 
 /// <summary>
-/// The same search in many sources, some at a time. The rules are those of src/search.rs: what is asked of each manga, which
+/// The same search in many sources, some at a time. The rules are those of linux/src/search.rs: what is asked of each manga, which
 /// may go to the site of its source, is asked only once and only if an option needs it.
 /// </summary>
 public sealed class SearchModel

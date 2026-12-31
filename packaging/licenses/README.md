@@ -1,6 +1,6 @@
 # Licenses of what Traçô distributes
 
-Survey of December 2026, from `Cargo.lock` (cargo-about), the copyright files of the
+Survey of December 2026, from `linux/Cargo.lock` (cargo-about), the copyright files of the
 bundled Ubuntu packages and the sources of each component. It is a technical survey,
 not legal advice.
 
@@ -49,7 +49,7 @@ December 2026, both had the same 169.
 
 | License | Obligation | Where |
 |---|---|---|
-| MIT, ISC, BSD, Zlib, Unicode, Apache-2.0, CDLA, CC0 | keep the copyright and license texts | `third-party.txt`, generated from `Cargo.lock` at each build; the data embedded by hayro is appended by `third-party-notices.sh`, which stops if its license file disappears |
+| MIT, ISC, BSD, Zlib, Unicode, Apache-2.0, CDLA, CC0 | keep the copyright and license texts | `third-party.txt`, generated from `linux/Cargo.lock` at each build; the data embedded by hayro is appended by `third-party-notices.sh`, which stops if its license file disappears |
 | MPL-2.0 (`option-ext`) | say where the source of that crate is | `third-party.txt` points to crates.io |
 | LGPL (AppImage) | license text, source code, possibility of replacing the library, and terms that allow modifying the combined program for one's own use and reverse engineering to debug it | `usr/share/doc` and `usr/share/common-licenses`; the file of sources (below), which `library-sources.txt` names; the libraries are separate files and the AppImage can be extracted. Traçô's own license, Apache-2.0, allows the last point |
 | GPL with Classpath Exception (Java in the Flatpak and the Snap) | license text and source of the JDK; does not extend to programs that only run on it | `jre/legal`; the file of sources of each one (below) |

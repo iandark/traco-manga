@@ -1,11 +1,11 @@
 #!/bin/sh
-# Writes the licenses of the Rust crates compiled into the app, from Cargo.lock.
+# Writes the licenses of the Rust crates compiled into the app, from linux/Cargo.lock.
 set -eu
 
 out="${1:?Usage: packaging/third-party-notices.sh OUTPUT_FILE}"
 root="$(CDPATH='' cd -- "$(dirname "$0")/.." && pwd)"
 tool="cargo-about-0.9.3-x86_64-unknown-linux-musl"
-work="$root/target/licenses"
+work="$root/linux/target/licenses"
 
 mkdir -p "$work" "$(dirname "$out")"
 "$root/packaging/download.sh" "https://github.com/EmbarkStudios/cargo-about/releases/download/0.9.3/$tool.tar.gz" \
@@ -15,7 +15,7 @@ mkdir -p "$work" "$(dirname "$out")"
 unpacked="$(mktemp -d)"
 trap 'rm -rf "$unpacked"' EXIT
 tar -xzf "$work/$tool.tar.gz" -C "$unpacked"
-"$unpacked/$tool/cargo-about" generate --locked --fail --manifest-path "$root/Cargo.toml" \
+"$unpacked/$tool/cargo-about" generate --locked --fail --manifest-path "$root/linux/Cargo.toml" \
     --config "$root/packaging/licenses/about.toml" --output-file "$out" "$root/packaging/licenses/about.hbs"
 
 # Data that crates embed under a license of its own, which cargo-about does not see in
@@ -27,7 +27,7 @@ hayro-cmap assets/LICENSE.txt Adobe CMap resources, used for CJK text
 hayro-interpret assets/CGATS_LICENSE.txt CGATS ICC profile, used for CMYK colors
 "
 metadata="$work/metadata.json"
-cargo metadata --format-version 1 --locked --manifest-path "$root/Cargo.toml" > "$metadata"
+cargo metadata --format-version 1 --locked --manifest-path "$root/linux/Cargo.toml" > "$metadata"
 printf '%s\n' "$embedded" | while read -r crate file what; do
     [ -n "$crate" ] || continue
     dir="$(python3 -c 'import json, sys

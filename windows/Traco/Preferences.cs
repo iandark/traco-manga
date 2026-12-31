@@ -34,7 +34,7 @@ public sealed record MangaStyle(ReadingMode Mode, ReadingDirection Direction)
 
 public sealed record WindowPlace(int X, int Y, int Width, int Height, bool IsMaximized);
 
-/// <summary>What the app remembers, with the initial values of src/config.rs.</summary>
+/// <summary>What the app remembers, with the initial values of linux/src/config.rs.</summary>
 public sealed class Preferences
 {
     public const double MinWebtoonWidth = 360, MaxWebtoonWidth = 2400;

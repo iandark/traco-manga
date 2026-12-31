@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="data/icons/hicolor/128x128/apps/io.github.iandark.Traco.png" width="128" height="128" alt="Traçô icon">
+  <img src="linux/data/icons/hicolor/128x128/apps/io.github.iandark.Traco.png" width="128" height="128" alt="Traçô icon">
 </p>
 
 <h1 align="center">Traçô</h1>
@@ -74,18 +74,18 @@ it, is in [`macos`](macos/README.md). The sections below are about Linux.
    ```sh
    git clone https://github.com/iandark/traco-manga.git
    cd traco-manga
-   ./install.sh
+   linux/install.sh
    ```
 
    `install.sh` builds in release mode and installs the binary to
    `~/.local/bin/traco`, the application menu entry and the icons. It accepts an
-   optional prefix, for example `./install.sh ~/apps`. To just run it without
-   installing, use `cargo run --release`.
+   optional prefix, for example `linux/install.sh ~/apps`. To just run it without
+   installing, use `cargo run --release` in `linux/`.
 
 3. Open Traçô from the application menu or run `traco` (if `~/.local/bin` is in
    your `PATH`).
 
-To update, run `git pull && ./install.sh` in the source folder. To uninstall:
+To update, run `git pull && linux/install.sh` in the source folder. To uninstall:
 
 ```sh
 rm -f ~/.local/bin/traco ~/.local/share/applications/io.github.iandark.Traco.desktop
@@ -180,7 +180,7 @@ as for an [installation from source](#from-source).
 ## Data and server
 
 On first run, Traçô downloads from GitHub the Suwayomi-Server version it was tested with
-(set in `src/server.rs`) and checks its size and SHA-256. An existing jar is kept, even an
+(set in `linux/src/server.rs`) and checks its size and SHA-256. An existing jar is kept, even an
 older or newer one placed there by hand; one cut short is downloaded again, and replaced only
 once the new one was checked, without touching the data folder. A jar that cannot be read is
 not removed: Java reports the problem.
@@ -215,8 +215,8 @@ none of the three, it opens in English. To use another one just for the app, set
 English only.
 
 For developers: the texts are written in English in the code, inside `t("…")` or
-`tr!("… {value}", value)`, and the translations are in `src/i18n/catalog.rs`.
-`cargo test` fails if any is missing.
+`tr!("… {value}", value)`, and the translations are in `linux/src/i18n/catalog.rs`.
+`cargo test`, in `linux/`, fails if any is missing.
 
 ## Browse
 
@@ -359,11 +359,11 @@ Before creating the tag, move the notes from the "Unreleased" section of
 `CHANGELOG.md` to a section with the new version: the app shows that text when
 clicking the version, in Settings → About, and a development build also shows
 what is under "Unreleased". Also add the version and its date to
-`data/io.github.iandark.Traco.metainfo.xml`, which software centers read; a test
+`linux/data/io.github.iandark.Traco.metainfo.xml`, which software centers read; a test
 fails if it is missing.
 
 Each release is created by pushing a `vX.Y.Z` tag that matches the version in
-`Cargo.toml` (for example, `git tag v1.0.0 && git push origin v1.0.0`). GitHub
+`linux/Cargo.toml` (for example, `git tag v1.0.0 && git push origin v1.0.0`). GitHub
 Actions tests and builds the app on Linux x86_64 and on macOS, publishes the six installable
 formats of Linux and the disk image of macOS, and attaches SHA-256 checksums, the source commit and the build information.
 

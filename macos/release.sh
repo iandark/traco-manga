@@ -24,7 +24,7 @@ identity=${SIGN_IDENTITY:--}
 [ -d "$build/java/$arch" ] || fail "run prepare.sh first"
 mkdir -p "$1"
 output=$(cd "$1" && pwd)
-version=$(python3 -c 'import sys, tomllib; print(tomllib.load(open(sys.argv[1], "rb"))["package"]["version"])' "$root/Cargo.toml")
+version=$(python3 -c 'import sys, tomllib; print(tomllib.load(open(sys.argv[1], "rb"))["package"]["version"])' "$root/linux/Cargo.toml")
 name=traco-v$version-macos
 
 work=$(mktemp -d)

@@ -1,4 +1,4 @@
-"""Tests of the end-to-end test's own tools: python3 -m unittest discover tests/e2e"""
+"""Tests of the end-to-end test's own tools: python3 -m unittest discover linux/tests/e2e"""
 
 import os
 import signal

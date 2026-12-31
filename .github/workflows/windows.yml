@@ -10,7 +10,7 @@ on:
       - ".github/workflows/windows.yml"
       - "packaging/licenses/**"
       - "CHANGELOG.md"
-      - "Cargo.toml"
+      - "linux/Cargo.toml"
   workflow_dispatch:
 
 permissions:

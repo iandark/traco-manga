@@ -1,7 +1,7 @@
 import Foundation
 
 /// What was sent of a chapter that is open: opening it writes nothing, what the reader does is saved.
-/// The rules, and their reasons, are those of `Session` in src/reader.rs.
+/// The rules, and their reasons, are those of `Session` in linux/src/reader.rs.
 struct ReadingSession {
     enum Start {
         /// Where the reading stopped, or the first page of a chapter already read.

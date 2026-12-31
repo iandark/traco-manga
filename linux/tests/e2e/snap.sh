@@ -1,12 +1,12 @@
 #!/bin/sh
 # Runs run.py with the Snap, installed with strict confinement in a disposable virtual
-# machine (packaging/vm). Usage: tests/e2e/snap.sh SNAP OUTPUT_DIR [SCENARIOS]
+# machine (packaging/vm). Usage: linux/tests/e2e/snap.sh SNAP OUTPUT_DIR [SCENARIOS]
 #   VM_RELEASE: Ubuntu release, 26.04 by default
 set -eu
 
-root="$(CDPATH='' cd -- "$(dirname "$0")/../.." && pwd)"
-snap="$(realpath -- "${1:?Usage: tests/e2e/snap.sh SNAP OUTPUT_DIR [SCENARIOS]}")"
-out="${2:?Usage: tests/e2e/snap.sh SNAP OUTPUT_DIR [SCENARIOS]}"
+root="$(CDPATH='' cd -- "$(dirname "$0")/../../.." && pwd)"
+snap="$(realpath -- "${1:?Usage: linux/tests/e2e/snap.sh SNAP OUTPUT_DIR [SCENARIOS]}")"
+out="${2:?Usage: linux/tests/e2e/snap.sh SNAP OUTPUT_DIR [SCENARIOS]}"
 shift 2
 mkdir -p "$out"
 out="$(CDPATH='' cd -- "$out" && pwd)"
@@ -33,15 +33,15 @@ fi
 cat > /work/user.sh <<'USER'
 set -eu
 cd
-# The server the app pins, checked against the size and sum it has in src/server.rs.
-url="$(sed -n 's/^ *url: "\(https.*\)",$/\1/p' /src/src/server.rs)"
-sum="$(sed -n 's/^ *sha256: "\(.*\)",$/\1/p' /src/src/server.rs)"
+# The server the app pins, checked against the size and sum it has in linux/src/server.rs.
+url="$(sed -n 's/^ *url: "\(https.*\)",$/\1/p' /src/linux/src/server.rs)"
+sum="$(sed -n 's/^ *sha256: "\(.*\)",$/\1/p' /src/linux/src/server.rs)"
 curl --fail --silent --show-error --location --retry 3 --connect-timeout 30 --speed-limit 10000 --speed-time 60 --output server.jar "$url"
 echo "$sum  server.jar" | sha256sum --check
 mkdir -p files results
 snap run --shell traco-manga -c true   # creates the Snap's folders
 # TMPDIR: the Snap has a /tmp of its own; the comics must be in the user's folder.
-TMPDIR="$HOME/files" python3 /src/tests/e2e/run.py --jar server.jar --bin /snap/bin/traco-manga --output results "$@"
+TMPDIR="$HOME/files" python3 /src/linux/tests/e2e/run.py --jar server.jar --bin /snap/bin/traco-manga --output results "$@"
 USER
 code=0
 runuser -u tester -- env -i HOME=/home/tester USER=tester PATH=/usr/bin:/bin:/snap/bin \
@@ -59,6 +59,6 @@ cp "$snap" "$work/traco.snap"
 image="$("$root/packaging/vm/build-image.sh")"
 podman run --rm --device /dev/kvm --memory 5g --security-opt label=disable --http-proxy=false \
     --volume traco-vm-images:/images --volume "$work:/work:ro" --volume "$out:/out" \
-    --volume "$root/tests:/src/tests:ro" --volume "$root/packaging:/src/packaging:ro" --volume "$root/src:/src/src:ro" \
+    --volume "$root/linux/tests:/src/linux/tests:ro" --volume "$root/packaging:/src/packaging:ro" --volume "$root/linux/src:/src/linux/src:ro" \
     --env VM_RELEASE="${VM_RELEASE:-26.04}" --env VM_CPUS=4 --env VM_COPY="/work /src" \
     "$image" sh /work/machine.sh "$@"

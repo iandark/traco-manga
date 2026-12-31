@@ -8,7 +8,7 @@ every section the way a person would: it finds widgets by role and name
 server stored. Nothing of the user's is used or touched: HOME, XDG folders,
 port and display are all its own, and it stops only what it started.
 
-    python3 tests/e2e/run.py --jar Suwayomi-Server.jar [--bin target/release/traco]
+    python3 linux/tests/e2e/run.py --jar Suwayomi-Server.jar [--bin linux/target/release/traco]
 
 Needs: Xvfb, xdotool, ImageMagick (import), dbus-daemon, at-spi2-core,
 python-gobject and Java 21. The online sources, extensions and trackers are
@@ -38,7 +38,7 @@ from pathlib import Path
 from gi.repository import Gio, GLib
 
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parents[1]
+ROOT = HERE.parents[2]
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(ROOT / "packaging" / "release-test"))
 
@@ -49,7 +49,7 @@ import ui  # noqa: E402
 APP_ID = "io.github.iandark.Traco"
 SERVER_START = 180
 DISPLAY_START = 10
-MANAGED_PORT = 4567  # where the app starts its own server: fixed in src/server.rs
+MANAGED_PORT = 4567  # where the app starts its own server: fixed in linux/src/server.rs
 HOLD_LIMIT = 60  # s a server is held back (see held_servers); less than the app waits for one to start
 PAGE = re.compile(r"^(\d+)(?:–\d+)? / (\d+)$")  # "13 / 20", or a pair in double page: "17–18 / 20"
 
@@ -1442,7 +1442,7 @@ def s35_file_while_closing(env, w, c):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--jar", required=True, help="Suwayomi-Server jar (the version the app pins)")
-    parser.add_argument("--bin", default=str(ROOT / "target/release/traco"))
+    parser.add_argument("--bin", default=str(ROOT / "linux/target/release/traco"))
     parser.add_argument("--output", default=str(ROOT / "e2e-results"))
     parser.add_argument("--only", nargs="*", help="scenarios to run, by name or its start (s06); the setup always runs")
     parser.add_argument("--keep", action="store_true", help="keep the temporary folder")

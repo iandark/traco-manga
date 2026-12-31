@@ -54,7 +54,7 @@ case "${1:-}" in
         (cd "$work" && "$appimage" --appimage-extract > /dev/null) || fail "could not extract $appimage"
         list="${3:-/dev/null}"
         : > "$list"
-        built="$root/target/appimage/prefix/lib"   # GTK, libadwaita and libtiff, by build-appimage.sh
+        built="$root/linux/target/appimage/prefix/lib"   # GTK, libadwaita and libtiff, by build-appimage.sh
         checked=0 problems=0
         problem() { echo "$*" >&2; problems=$((problems + 1)); }
         for library in "$work"/squashfs-root/usr/lib/*.so*; do

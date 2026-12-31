@@ -15,7 +15,7 @@ import IOSurface
     var isFullScreen: Bool { get }
 }
 
-/// An open book: page, preferences and images near the page. The behavior is that of src/reader.rs.
+/// An open book: page, preferences and images near the page. The behavior is that of linux/src/reader.rs.
 @MainActor @Observable final class Reader {
     let book: Book
     /// The chapter of the server that the book is; nil for a file.

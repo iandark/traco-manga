@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import Traco
 
-/// The cases of src/progress.rs and of the server chapters of src/reader.rs, against a server that
+/// The cases of linux/src/progress.rs and of the server chapters of linux/src/reader.rs, against a server that
 /// answers as the pinned one.
 @MainActor struct ProgressTests {
     private typealias Position = ReadingPosition
