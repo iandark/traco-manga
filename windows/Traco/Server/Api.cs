@@ -8,7 +8,7 @@ using Microsoft.Win32.SafeHandles;
 
 namespace Traco.Server;
 
-/// <summary>Client of Suwayomi-Server: GraphQL, and the images by HTTP. The rules are those of src/api.rs.</summary>
+/// <summary>Client of Suwayomi-Server: GraphQL, and the images by HTTP. The rules are those of linux/src/api.rs.</summary>
 public sealed partial class Api(string address, string user, string password)
 {
     private static readonly TimeSpan UsualLimit = TimeSpan.FromSeconds(90);

@@ -200,7 +200,7 @@ class Materials(unittest.TestCase):
         self.root = Path(folder.name)
         self.dist = self.root / "dist"
         self.dist.mkdir()
-        locked = next(p for p in tomllib.loads((distribution.PACKAGING.parent / "Cargo.lock").read_text())["package"] if p["name"] == "libc")
+        locked = next(p for p in tomllib.loads((distribution.PACKAGING.parent / "linux/Cargo.lock").read_text())["package"] if p["name"] == "libc")
         crates = CRATES.replace("libc 0.0.0", f"libc {locked['version']}")
         self.packages = {}
         for fmt, name in release_files.artifacts(VERSION).items():
@@ -439,7 +439,7 @@ class Tarball(unittest.TestCase):
                          "share/doc/traco/copyright", "share/doc/traco/third-party.txt"):
                 Materials.put(bundle / name, name.encode())
             (bundle / "bin/traco").chmod(0o755)
-            shutil.copy(distribution.PACKAGING.parent / "install-release.sh", bundle)
+            shutil.copy(distribution.PACKAGING.parent / "linux/install-release.sh", bundle)
             package = Path(folder) / "package.tar.gz"
             subprocess.run(["tar", "-C", folder, "-czf", package, "traco"], check=True)
             scratch.mkdir()

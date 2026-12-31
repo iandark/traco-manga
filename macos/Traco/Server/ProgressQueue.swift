@@ -1,7 +1,7 @@
 import Foundation
 
 /// Sends the reading progress, one change at a time and in order, and keeps each position until the
-/// server confirms it. The rules are those of src/progress.rs.
+/// server confirms it. The rules are those of linux/src/progress.rs.
 ///
 /// In the main actor so that a position is numbered and queued at once, in the order it was read.
 @MainActor final class ProgressQueue {

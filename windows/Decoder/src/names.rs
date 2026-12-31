@@ -1,4 +1,4 @@
-//! Which files are pages, and in what order: the rules of `src/book.rs` of the Linux app.
+//! Which files are pages, and in what order: the rules of `linux/src/book.rs` of the Linux app.
 use std::cmp::Ordering;
 
 const IMAGE_EXTENSIONS: &[&str] = &["jpg", "jpeg", "png", "webp", "gif", "bmp", "tif", "tiff"];

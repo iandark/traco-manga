@@ -829,7 +829,7 @@ def forbidden_libraries():
 
 FIXTURES = HERE / "fixtures"
 # Pages of the sample PDF, in order, and what guest.sh expects: the color on the screen,
-# or "!" and the reason the app logs for a page that must fail alone (src/pdf.rs,
+# or "!" and the reason the app logs for a page that must fail alone (linux/src/pdf.rs,
 # Error::kind) without taking the app down. Each solid color comes from a different kind
 # of content, so that a page that does not decode shows a different screen.
 PDF_PAGES = [

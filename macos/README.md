@@ -48,9 +48,9 @@ result (`.xcresult`, with a screenshot of each failure) go to `.build/e2e-result
 macOS asks for the password before it lets the tests use the mouse and the keyboard, and they are taken while it runs:
 do not use the computer meanwhile. The sample files show up in the recent items of the system. Not covered: real extensions, downloads from the internet, and the login in trackers.
 
-The rules come from the Linux app and are tested with the same cases: `src/book.rs`, `src/pdf.rs`,
-`src/reader.rs`, `src/progress.rs`, `src/api.rs`, `src/server.rs`, `src/search.rs`, `src/source.rs`, `src/updates.rs`,
-`src/settings.rs`, `src/tracking.rs`, `src/theme.rs` (the colors) and `src/style.css` (the look). A change in one must be made in the other.
+The rules come from the Linux app and are tested with the same cases: `linux/src/book.rs`, `linux/src/pdf.rs`,
+`linux/src/reader.rs`, `linux/src/progress.rs`, `linux/src/api.rs`, `linux/src/server.rs`, `linux/src/search.rs`, `linux/src/source.rs`, `linux/src/updates.rs`,
+`linux/src/settings.rs`, `linux/src/tracking.rs`, `linux/src/theme.rs` (the colors) and `linux/src/style.css` (the look). A change in one must be made in the other.
 
 ## Release
 
@@ -61,7 +61,7 @@ The rules come from the Linux app and are tested with the same cases: `src/book.
 ```
 
 `release.yml` does the first two for each tag, together with Linux: the files of both are published at once, or
-none. The version is the one of `Cargo.toml`. `check_release.py` requires, among other things, that each
+none. The version is the one of `linux/Cargo.toml`. `check_release.py` requires, among other things, that each
 program has only the permissions of its file in `Config`, that all of them run on macOS 15, and that the notices
 are there; with `--server`, also that the app downloads and starts the server.
 
@@ -106,7 +106,7 @@ and memory peaks of at most 210 MB, adding the app and the service.
 
 The first screen that needs it starts it, never a local file nor the general settings. The app opens in the
 files the first time, and then where it was. The first start downloads Suwayomi-Server (183 MB), which must have
-the size and the SHA-256 of the release in `ServerFiles.swift`, the same as in `src/server.rs`. It is kept, with its
+the size and the SHA-256 of the release in `ServerFiles.swift`, the same as in `linux/src/server.rs`. It is kept, with its
 data and log, in `Application Support/Suwayomi` of the container of the app.
 
 What differs from Linux:

@@ -6,7 +6,7 @@ use gtk::glib;
 
 use crate::i18n::{t, tr};
 
-const CHANGELOG: &str = include_str!("../CHANGELOG.md");
+const CHANGELOG: &str = include_str!("../../CHANGELOG.md");
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 const WEBSITE: &str = env!("CARGO_PKG_HOMEPAGE");
 const UNRELEASED: &str = "Unreleased";

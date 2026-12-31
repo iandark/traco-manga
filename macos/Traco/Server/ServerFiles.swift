@@ -10,7 +10,7 @@ struct ServerFiles: Sendable {
         let sha256: String
     }
 
-    /// The one of src/server.rs: a change in one must be made in the other.
+    /// The one of linux/src/server.rs: a change in one must be made in the other.
     static let release = Release(
         url: URL(string: "https://github.com/Suwayomi/Suwayomi-Server/releases/download/v2.4.2373/Suwayomi-Server-v2.4.2373.jar")!,
         size: 182_957_524,

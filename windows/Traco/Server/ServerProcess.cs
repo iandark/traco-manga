@@ -64,7 +64,7 @@ internal sealed class ServerProcess : IDisposable
     private string ArgumentsFile => Path.Combine(files.Folder, ArgumentsName);
 
     /// <summary>
-    /// The options of src/server.rs, and the password. The folder of the data is written from the one where the server starts:
+    /// The options of linux/src/server.rs, and the password. The folder of the data is written from the one where the server starts:
     /// Java reads this file in the old encoding of Windows, which does not have the letters of every name.
     /// </summary>
     private string Arguments(string password)

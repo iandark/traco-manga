@@ -1,6 +1,6 @@
 import Foundation
 
-/// Creates and restores backups. The rules are those of src/settings.rs.
+/// Creates and restores backups. The rules are those of linux/src/settings.rs.
 @MainActor @Observable final class BackupModel {
     enum State {
         case idle

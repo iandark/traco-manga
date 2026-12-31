@@ -51,10 +51,10 @@ class BuildLocal(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.root = Path(folder.name)
         self.repo, self.fake = self.root / "repo", self.root / "fake"
-        for path in (self.repo / "packaging/vm", self.repo / ".github/workflows", self.fake, self.root / "tmp"):
+        for path in (self.repo / "linux", self.repo / "packaging/vm", self.repo / ".github/workflows", self.fake, self.root / "tmp"):
             path.mkdir(parents=True)
         shutil.copy(HERE / "build-local.sh", self.repo / "packaging")
-        (self.repo / "Cargo.toml").write_text('version = "1.2.3"\n')
+        (self.repo / "linux/Cargo.toml").write_text('version = "1.2.3"\n')
         (self.repo / ".github/workflows/release.yml").write_text('  RUST_VERSION: "1.0.0"\n')
         image = self.repo / "packaging/vm/build-image.sh"
         image.write_text("#!/bin/sh\necho image\n")

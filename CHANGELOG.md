@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Linux: the source code of the app is now in the `linux` folder. To install it from source, run `linux/install.sh` instead of `./install.sh`. Nothing changes in the packages.
+
 ## [1.1.0] - 2026-12-30
 
 ### Added

@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import Traco
 
-/// The cases of src/api.rs and of src/server.rs.
+/// The cases of linux/src/api.rs and of linux/src/server.rs.
 @MainActor struct APITests {
     private func fails(_ answer: String, _ request: (API) async throws -> Void) async throws -> Bool {
         let server = try await FakeServer()

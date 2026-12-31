@@ -1,6 +1,6 @@
 #!/bin/sh
 # Installs Traçô for the current user: binary, menu entry and icons.
-# Usage: ./install.sh [prefix]   (default: ~/.local)
+# Usage: linux/install.sh [prefix]   (default: ~/.local)
 set -eu
 
 prefix="${1:-$HOME/.local}"

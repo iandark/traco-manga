@@ -24,7 +24,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path[:0] = [str(HERE.parent / "packaging/release-test"), str(HERE.parent / "tests/e2e")]
+sys.path[:0] = [str(HERE.parent / "packaging/release-test"), str(HERE.parent / "linux/tests/e2e")]
 import proxy  # noqa: E402  The one of the Linux tests.
 import release_test as samples  # noqa: E402
 

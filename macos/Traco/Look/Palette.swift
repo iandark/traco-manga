@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The colors of a theme, light and dark, which are those of src/theme.rs. The default one has those of libadwaita.
+/// The colors of a theme, light and dark, which are those of linux/src/theme.rs. The default one has those of libadwaita.
 ///
 /// They follow the appearance of the window by themselves: changing the style redraws, and builds no view again.
 struct Palette {
@@ -20,7 +20,7 @@ struct Palette {
     var fill: Color { text.opacity(0.1) }
     var line: Color { text.opacity(0.12) }
 
-    /// Over the pages, always dark. The colors are those of `.reader`, in src/style.css.
+    /// Over the pages, always dark. The colors are those of `.reader`, in linux/src/style.css.
     var forReader: Palette {
         var palette = self
         palette.window = Self.readerWindow

@@ -202,7 +202,7 @@ def main():
     parser.add_argument("--server", action="store_true")
     parser.add_argument("--identifier", default="io.github.iandark.Traco")
     args = parser.parse_args()
-    with open(ROOT / "Cargo.toml", "rb") as file:
+    with open(ROOT / "linux/Cargo.toml", "rb") as file:
         version = tomllib.load(file)["package"]["version"]
     image = args.folder / f"traco-v{version}-macos-{ARCH}.dmg"
     try:

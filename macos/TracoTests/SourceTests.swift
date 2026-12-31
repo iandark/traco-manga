@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import Traco
 
-/// The cases of src/api.rs, search.rs, source.rs, updates.rs, settings.rs and tracking.rs.
+/// The cases of linux/src/api.rs, search.rs, source.rs, updates.rs, settings.rs and tracking.rs.
 @MainActor struct SourceTests {
     private struct Down: LocalizedError { var errorDescription: String? { "down" } }
 

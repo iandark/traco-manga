@@ -1,4 +1,4 @@
-//! Extraction of the images of a comic: the rules and limits of `src/book.rs` of the Linux app.
+//! Extraction of the images of a comic: the rules and limits of `linux/src/book.rs` of the Linux app.
 //!
 //! In a ZIP each page is read when it is needed. The others are extracted at once, because in solid
 //! formats such as RAR and 7z a page needs the previous ones: the images go one after the other to a

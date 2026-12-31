@@ -93,7 +93,7 @@ rm -rf "$build"/*/jdk
 echo "test files"
 python3 -B "$here/TracoTests/make_corpus.py" "$build/corpus"
 # The server of the Linux app, for the tests: the app itself downloads it on the first use.
-source=$here/../src/server.rs
+source=$here/../linux/src/server.rs
 url=$(grep -oE 'https://github.com/Suwayomi/[^"]+\.jar' "$source" | head -1)
 jar=$(download "$url" "$(grep -oE '\b[0-9a-f]{64}\b' "$source" | head -1)")
 mkdir -p "$build/corpus/server"

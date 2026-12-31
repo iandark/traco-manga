@@ -1,6 +1,6 @@
 import Foundation
 
-/// The limits under which files from outside are decoded: those of src/pdf.rs, and why they
+/// The limits under which files from outside are decoded: those of linux/src/pdf.rs, and why they
 /// differ here is in macos/README.md.
 enum Protection {
     /// Address space that one request may take beyond what the process already uses. Well above

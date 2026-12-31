@@ -6,7 +6,7 @@ enum PageShape: CaseIterable {
     case wide
 }
 
-/// Which pages share the screen in the paged modes: the rules of src/reader.rs.
+/// Which pages share the screen in the paged modes: the rules of linux/src/reader.rs.
 struct PageFlow {
     let count: Int
     let double: Bool

@@ -227,7 +227,7 @@ class Notices(unittest.TestCase):
                 path.chmod(0o755)
             temporary = Path(folder, "tmp")
             temporary.mkdir()
-            out = root / "target/licenses/third-party.txt"
+            out = root / "linux/target/licenses/third-party.txt"
             subprocess.run([root / "packaging/third-party-notices.sh", out], check=True, capture_output=True,
                            env={**os.environ, "PATH": f"{commands}:{os.environ['PATH']}", "TMPDIR": str(temporary)})
             self.assertNotIn("LICENSE-APACHE", out.read_text())

@@ -38,10 +38,10 @@ snap wait system seed.loaded
 use_ubuntu_mirror
 cache_update
 cache_restore_snaps
-cache_restore_crates "$root/Cargo.lock" "$(cargo_crates)"
+cache_restore_crates "$root/linux/Cargo.lock" "$(cargo_crates)"
 cache_restore_rust "$(sed -n 's/^  RUST_VERSION: "\(.*\)"/\1/p' "$root/.github/workflows/release.yml")"
 snap install snapcraft --classic --channel=9.x/stable
-mkdir -p "$out" "$root/target/snap"
+mkdir -p "$out" "$root/linux/target/snap"
 cd "$root"
 
 # What the system has available, in MiB, every two seconds until the end: the most that was in use is
@@ -59,7 +59,7 @@ finish() {
 }
 trap finish EXIT
 # snapcraft only writes inside the project.
-file="target/snap/traco-v$version-x86_64.snap"
+file="linux/target/snap/traco-v$version-x86_64.snap"
 snapcraft pack --destructive-mode --verbosity=verbose --output "$file"
 
 # On emulated processors, with the platforms that the build has just installed and the server that the
@@ -67,15 +67,15 @@ snapcraft pack --destructive-mode --verbosity=verbose --output "$file"
 only_baseline
 # shellcheck disable=SC2046 # list of package names
 apt-get install --yes --no-install-recommends $(packaging/snap_cpu.py tools)
-url="$(sed -n 's/^    url: "\(https.*Suwayomi-Server.*\)",/\1/p' src/server.rs)"
-sum="$(grep -A 3 -F "$url" src/server.rs | sed -n 's/^    sha256: "\(.*\)",/\1/p')"
-server="$root/target/snap/$(basename "$url")"
+url="$(sed -n 's/^    url: "\(https.*Suwayomi-Server.*\)",/\1/p' linux/src/server.rs)"
+sum="$(grep -A 3 -F "$url" linux/src/server.rs | sed -n 's/^    sha256: "\(.*\)",/\1/p')"
+server="$root/linux/target/snap/$(basename "$url")"
 cache_get "$sum" "$server" || curl --fail --silent --show-error --location --retry 3 --output "$server" "$url"
 echo "$sum  $server" | sha256sum --check
 cache_put "$sum" "$server"
-unsquashfs -quiet -no-progress -dest target/snap/unpacked "$file"
-packaging/snap_cpu.py inspect target/snap/unpacked
-packaging/snap_cpu.py emulate target/snap/unpacked --server "$server"
+unsquashfs -quiet -no-progress -dest linux/target/snap/unpacked "$file"
+packaging/snap_cpu.py inspect linux/target/snap/unpacked
+packaging/snap_cpu.py emulate linux/target/snap/unpacked --server "$server"
 cp "$file" "$out/"
 
 # The pieces that are not in the repository, and so may change from one build to the next.
@@ -84,7 +84,7 @@ cp "$file" "$out/"
     dpkg-query --show openjdk-21-jdk-headless libarchive13t64
     echo "architecture-variant amd64"   # only_baseline has just confirmed it
     echo "processors-tested $(packaging/snap_cpu.py processors)"
-    packaging/java-info.sh /usr/lib/jvm/java-21-openjdk-amd64 target/snap/unpacked/jre
+    packaging/java-info.sh /usr/lib/jvm/java-21-openjdk-amd64 linux/target/snap/unpacked/jre
     rustc --version
     for module in gtk4 libadwaita-1; do
         printf '%s %s\n' "$module" "$(PKG_CONFIG_PATH=/snap/gnome-core26-sdk/current/usr/lib/x86_64-linux-gnu/pkgconfig \
@@ -97,4 +97,4 @@ packaging/sources.py java "$out/SNAP_BUILD_INFO" "$out/traco-v$version-snap-sour
 echo "Downloaded: $((($(received) - received_before) / 1000000)) MB"
 cache_save_packages
 cache_save_snaps
-cache_save_crates "$root/Cargo.lock" "$(cargo_crates)"
+cache_save_crates "$root/linux/Cargo.lock" "$(cargo_crates)"

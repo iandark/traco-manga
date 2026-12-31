@@ -56,4 +56,4 @@ component = "The third-party notices, once installed"
 formats = ["flatpak", "tarball"]
 missing = "The tarball has them, but install-release.sh does not install them; the Flatpak has third-party.txt, but not the copyright file that the other formats have"
 needed = "copyright and third-party.txt in the installed files of every format"
-basis = ["install-release.sh", "packaging/flatpak"]
+basis = ["linux/install-release.sh", "packaging/flatpak"]

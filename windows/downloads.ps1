@@ -63,8 +63,8 @@ $tar = "$env:SystemRoot\System32\tar.exe"
 
 # The version of the app, which is the one of the Linux app.
 function Get-Version {
-    $cargo = Get-Content (Join-Path (Split-Path $PSScriptRoot) 'Cargo.toml') -Raw
-    if ($cargo -notmatch '(?m)^version = "(\d+\.\d+\.\d+)"') { throw 'Cargo.toml has no version' }
+    $cargo = Get-Content (Join-Path (Split-Path $PSScriptRoot) 'linux\Cargo.toml') -Raw
+    if ($cargo -notmatch '(?m)^version = "(\d+\.\d+\.\d+)"') { throw 'linux\Cargo.toml has no version' }
     $version = $Matches[1]
     [xml]$manifest = Get-Content (Join-Path $PSScriptRoot 'Traco\Package.appxmanifest') -Raw
     if ($manifest.Package.Identity.Version -ne "$version.0") { throw "Package.appxmanifest is not of version $version" }

@@ -85,7 +85,7 @@ commit="$(git -C "$root" rev-parse HEAD)"
 date="$(git -C "$root" log -1 --format=%ct "$commit")"
 mkdir "$work/in"
 git -C "$root" archive --output "$work/in/source.tar" "$commit"
-version="$(sed -n 's/^version = "\(.*\)"/\1/p' "$root/Cargo.toml" | head -n 1)"
+version="$(sed -n 's/^version = "\(.*\)"/\1/p' "$root/linux/Cargo.toml" | head -n 1)"
 rust="$(sed -n 's/^  RUST_VERSION: "\(.*\)"/\1/p' "$root/.github/workflows/release.yml")"
 
 cat > "$work/in/build.sh" <<'CONTAINER'
@@ -117,15 +117,15 @@ cd /src
 cache_restore_rust "$RUST"
 curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain "$RUST"
 . "$HOME/.cargo/env"
-cache_restore_crates Cargo.lock "$(cargo_crates)"
+cache_restore_crates linux/Cargo.lock "$(cargo_crates)"
 if [ "$KIND" = flatpak ]; then
     JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 dbus-run-session -- packaging/build-flatpak.sh "$VERSION" dist
 else
-    cargo build --release --locked
+    cargo build --release --locked --manifest-path linux/Cargo.toml
     packaging/build-linux-packages.sh "$VERSION" dist
     packaging/build-appimage.sh "$VERSION" dist
 fi
-cache_save_crates Cargo.lock "$(cargo_crates)"
+cache_save_crates linux/Cargo.lock "$(cargo_crates)"
 USER
 runuser -u builder -- env HOME=/home/builder CACHE_DIR="$CACHE_DIR" CACHE_NEW="$CACHE_NEW" sh /build-as-user.sh
 cp /src/dist/* /out/

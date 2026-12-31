@@ -9,7 +9,7 @@ out="${2:-dist}"
 app_id="io.github.iandark.Traco"
 root="$(CDPATH='' cd -- "$(dirname "$0")/.." && pwd)"
 sources="$root/packaging/flatpak"
-work="$root/target/flatpak"
+work="$root/linux/target/flatpak"
 flathub=https://dl.flathub.org/repo/flathub.flatpakrepo
 umask 022
 . "$root/packaging/cache/guest.sh"   # does nothing outside build-local.sh
@@ -29,7 +29,7 @@ git init --quiet "$work/tools"
 git -C "$work/tools" fetch --quiet --depth 1 https://github.com/flatpak/flatpak-builder-tools.git \
     9d86d336a39b9af38b86f114b6ce5820fe260f91
 git -C "$work/tools" checkout --quiet FETCH_HEAD
-python3 "$work/tools/cargo/flatpak-cargo-generator.py" "$root/Cargo.lock" -o "$sources/cargo-sources.json"
+python3 "$work/tools/cargo/flatpak-cargo-generator.py" "$root/linux/Cargo.lock" -o "$sources/cargo-sources.json"
 tar -I 'xz -T0 -1' -cf "$sources/rust-toolchain.tar.xz" -C "$toolchain" .
 "$root/packaging/third-party-notices.sh" "$sources/third-party.txt"
 "$root/packaging/java-runtime.sh" "$JAVA_HOME" "$sources/java-runtime"
@@ -38,10 +38,10 @@ cp "$root/LICENSE" "$root/NOTICE" "$root/packaging/licenses/copyright" "$sources
 flatpak remote-add --user --if-not-exists flathub "$flathub"
 cache_use_flatpak "$HOME/.local/share/flatpak"
 [ -z "$CACHE_DIR" ] || flatpak_only_needed
-cache_restore_crates "$root/Cargo.lock" "$work/state/downloads" by-sum
+cache_restore_crates "$root/linux/Cargo.lock" "$work/state/downloads" by-sum
 flatpak-builder --user --install-deps-from=flathub --force-clean --disable-rofiles-fuse \
     --state-dir="$work/state" --repo="$work/repo" "$work/build" "$sources/$app_id.json"
-cache_save_crates "$root/Cargo.lock" "$work/state/downloads" by-sum
+cache_save_crates "$root/linux/Cargo.lock" "$work/state/downloads" by-sum
 # CMake modules install to /app/lib64 by default, outside Flatpak's library path;
 # the app builds but does not open.
 if [ -d "$work/build/files/lib64" ]; then

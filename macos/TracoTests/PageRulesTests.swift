@@ -1,7 +1,7 @@
 import Testing
 @testable import Traco
 
-/// The same cases as in src/book.rs and src/reader.rs.
+/// The same cases as in linux/src/book.rs and linux/src/reader.rs.
 struct PageRulesTests {
     @Test func naturalOrder() {
         let names = ["p10.jpg", "p2.jpg", "P1.jpg", "p02b.jpg", "cap 3/01.png", "cap 10/01.png"]

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The look of the app in Linux: src/style.css and libadwaita. The colors are in Themes.cs. -->
+<!-- The look of the app in Linux: linux/src/style.css and libadwaita. The colors are in Themes.cs. -->
 <ResourceDictionary
   xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"

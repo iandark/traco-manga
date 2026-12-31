@@ -1,4 +1,4 @@
-//! PDF pages, drawn by hayro: `src/pdf.rs` of the Linux app, without its helper process, which here
+//! PDF pages, drawn by hayro: `linux/src/pdf.rs` of the Linux app, without its helper process, which here
 //! is the whole program.
 use std::sync::Arc;
 

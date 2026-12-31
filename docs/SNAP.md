@@ -9,7 +9,7 @@ One of the six formats that `release.yml` builds and tests. It is not in the Sna
 | core26, Snapcraft 9.x, `gnome` extension | all stable. The `gnome-core26` platform brings GTK 4.24 and libadwaita 1.10; the project asks for 4.14 and 1.5 |
 | `strict` confinement, `grade: devel` | nothing in the app needs more; `devel` prevents publishing to the stable channels while the format is validated |
 | `nil` plugin, with an explicit `cargo` | the `rust` plugin requires the version of Rust to be written in the manifest; this way it comes from `release.yml`, as in `build-local.sh` |
-| Version read from `Cargo.toml`, texts from AppStream | nothing is written twice |
+| Version read from `linux/Cargo.toml`, texts from AppStream | nothing is written twice |
 | Ubuntu's Java 21, reduced with `jlink` | the same solution as in the Flatpak: the confinement does not see the system's Java |
 | Data in `SNAP_USER_COMMON`, preferences in `SNAP_USER_DATA` | snapd copies `SNAP_USER_DATA` on every update. The server (180 MB), the database and the downloads should not be copied, nor go back in time with a `snap revert`; the preferences are small and follow the revision |
 | Java's `user.home` in `SNAP_USER_COMMON` | Java ignores `$HOME`; without this, its preferences would go to `~/.java`, which the confinement denies |

@@ -3,7 +3,7 @@ import Network
 import Testing
 @testable import Traco
 
-/// A Suwayomi stand-in, answering as the pinned one does: the one of src/progress.rs.
+/// A Suwayomi stand-in, answering as the pinned one does: the one of linux/src/progress.rs.
 @MainActor final class FakeServer {
     /// Chapter → where it is, as saved. Missing: page 0, not read.
     var chapters: [Int: ReadingPosition] = [:]

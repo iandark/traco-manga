@@ -69,7 +69,7 @@ import Foundation
         }
     }
 
-    /// One option per line, as `java @file` reads them. The ones of src/server.rs, and the password.
+    /// One option per line, as `java @file` reads them. The ones of linux/src/server.rs, and the password.
     private static func options(_ files: ServerFiles, _ port: UInt16, _ password: String) -> String {
         let settings = ["ip": "127.0.0.1", "port": String(port), "rootDir": files.data.path, "webUIEnabled": "false",
                         "initialOpenInBrowserEnabled": "false", "systemTrayEnabled": "false", "kcefEnabled": "false",

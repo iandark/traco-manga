@@ -18,7 +18,7 @@ public enum UpdateEnd
 
 public sealed record UpdateResult(UpdateEnd End, UpdateJobs? Jobs = null, Exception? Failure = null);
 
-/// <summary>Follows an update of the library until it ends, with the rules of src/updates.rs.</summary>
+/// <summary>Follows an update of the library until it ends, with the rules of linux/src/updates.rs.</summary>
 /// <param name="ask">Asks the server how it goes.</param>
 /// <param name="pause">Waits between two checks.</param>
 public sealed class LibraryUpdate(Func<Task<UpdateJobs>> ask, Func<Task> pause)

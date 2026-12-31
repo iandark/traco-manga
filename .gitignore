@@ -1,4 +1,4 @@
-/target
+target/
 /dist
 /AppDir
 /packaging/flatpak/cargo-sources.json
