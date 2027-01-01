@@ -13,6 +13,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Linux: the source code of the app is now in the `linux` folder. To install it from source, run `linux/install.sh` instead of `./install.sh`. Nothing changes in the packages.
 
+### Fixed
+
+- macOS: the included server is no longer started twice when the app opens in a section that needs it, which could show that it had stopped.
+- macOS: the password of a server is no longer kept in the settings, and sent, when the address or the user is changed to another one.
+- macOS: a password that the Keychain refuses, or takes long to give, no longer deletes the one that was saved.
+- macOS: a restore is no longer followed in another server when the server is changed meanwhile, nor confused with a later one.
+- macOS: a slow tracker no longer delays saving the reading progress.
+- macOS: pages already loaded no longer look stretched when changing to the webtoon mode.
+- macOS: two fast clicks on "Add to library", or refreshing and downloading at the same time, no longer show the opposite of what the server has.
+- macOS: chapters marked as read, or downloads deleted, while the manga is refreshed no longer go back to how they were.
+- macOS: what is removed from the history no longer comes back when the list was loading.
+- macOS: an image larger than 64 MB is refused before it is all downloaded, and not asked for again.
+
 ## [1.1.0] - 2026-12-30
 
 ### Added

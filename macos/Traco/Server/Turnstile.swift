@@ -22,12 +22,12 @@ import Foundation
     }
 
     /// An image of the server. The first time, the server still asks the source for it, and slow
-    /// sources time out: a second attempt usually finds it there.
-    func file(_ path: String, _ api: API) async throws -> FileHandle {
+    /// sources time out: a second attempt usually finds it there. Not smaller, if it is too large.
+    func file(_ path: String, _ api: API, limit: Int64 = 64 << 20) async throws -> FileHandle {
         try await run {
-            do { return try await api.file(path) } catch {
+            do { return try await api.file(path, limit: limit) } catch DecoderError.tooBig { throw DecoderError.tooBig } catch {
                 try await Task.sleep(for: .seconds(2))
-                return try await api.file(path)
+                return try await api.file(path, limit: limit)
             }
         }
     }

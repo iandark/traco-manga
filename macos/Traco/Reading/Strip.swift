@@ -14,8 +14,9 @@ struct Strip {
     /// Top of each page, and the end of the strip.
     private(set) var tops: [CGFloat]
 
-    init(count: Int) {
-        ratios = Array(repeating: 1.5, count: count)
+    /// `known`: the ratios of the pages whose images are already there, which will not arrive again.
+    init(count: Int, known: [Int: CGFloat] = [:]) {
+        ratios = (0..<count).map { known[$0] ?? 1.5 }
         tops = Array(repeating: 0, count: count + 1)
         place()
     }

@@ -1,5 +1,6 @@
 import AppKit
 import IOSurface
+import OSLog
 
 /// What shows the pages: `PagedCanvas` or `WebtoonCanvas`.
 @MainActor protocol ReaderCanvas: AnyObject {
@@ -31,6 +32,8 @@ import IOSurface
     private(set) var shown = 1
     private(set) var images: [Int: IOSurface] = [:]
     private(set) var failures: [Int: String] = [:]
+    /// Said once in the log of the system, without what is read: `check_release.py` waits for it.
+    @ObservationIgnored private(set) var hasShownPage = false
     @ObservationIgnored private var tasks: [Int: Task<Void, Never>] = [:]
 
     var mode: ReadingMode {
@@ -126,6 +129,13 @@ import IOSurface
                 canvas?.imageArrived(page)
             }
         }
+    }
+
+    /// Said by the canvas, when the image of the current page is in a layer of a window.
+    func pageWasShown() {
+        if hasShownPage { return }
+        hasShownPage = true
+        Logger(subsystem: Bundle.main.bundleIdentifier ?? "Traco", category: "reader").notice("first page shown")
     }
 
     // MARK: Paged modes

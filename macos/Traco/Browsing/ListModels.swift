@@ -117,7 +117,10 @@ enum Loading {
     func load() async {
         guard let api = server.api else { return }
         let filter = preferences.historyFilter(on: server.key)
-        await load({ try await api.history(isVisible: filter) }) { entries = $0 }
+        await load({ try await api.history(isVisible: filter) }) {
+            // Something may have been removed meanwhile.
+            entries = $0.filter(preferences.historyFilter(on: server.key))
+        }
     }
 
     func remove(_ entry: HistoryEntry) {
@@ -142,6 +145,11 @@ enum Loading {
     /// From the oldest to the newest.
     private(set) var chapters: [Chapter] = []
     private(set) var isRefreshing = false
+    /// The manga going in or out of the library: one at a time.
+    private var libraryChange: Task<Void, any Error>?
+    var isChangingLibrary: Bool { libraryChange != nil }
+    /// What was changed here, in order, once the server confirmed it.
+    @ObservationIgnored private var changes: [(DetailsModel) -> Void] = []
     var isNewestFirst = true
     var showsOnlyUnread = false
     private let server: Server
@@ -167,13 +175,17 @@ enum Loading {
         guard let api = server.api else { return }
         if refreshing { isRefreshing = true }
         defer { if refreshing { isRefreshing = false } }
-        let isFirst = manga == nil
+        let isFirst = manga == nil, changesBefore = changes.count
         let failure = await load({
             let (manga, chapters) = try await api.manga(link.id, refreshing: refreshing)
             // Outside the library, the server only has what the list of the source brought.
             let isIncomplete = chapters.isEmpty || isFirst && !manga.inLibrary
             return isIncomplete && !refreshing ? try await api.manga(link.id, refreshing: true) : (manga, chapters)
-        }) { (manga, chapters) = $0 }
+        }) {
+            (manga, chapters) = $0
+            // The answer may have been ready before the changes made since it was asked.
+            for change in changes[changesBefore...] { change(self) }
+        }
         if manga != nil {
             if let failure { notices.show(String(localized: "Error: \(failure)")) } else if refreshing {
                 notices.show(String(localized: "\(chapters.count) chapters"))
@@ -181,12 +193,22 @@ enum Loading {
         }
     }
 
+    /// Shows a change that the server confirmed, also over an answer that comes later without it.
+    private func show(_ change: @escaping (DetailsModel) -> Void) {
+        changes.append(change)
+        change(self)
+    }
+
     /// By the progress queue: a page saved just before must not undo it.
     func setRead(_ ids: [Int], _ isRead: Bool) async {
         guard let progress = server.progress, !ids.isEmpty else { return }
         await report {
             try await progress.setRead(ids, isRead)
-            for index in chapters.indices where ids.contains(chapters[index].id) { chapters[index].position = .init(page: 0, isRead: isRead) }
+            show { details in
+                for index in details.chapters.indices where ids.contains(details.chapters[index].id) {
+                    details.chapters[index].position = .init(page: 0, isRead: isRead)
+                }
+            }
             await libraryChanged()
         }
     }
@@ -197,16 +219,27 @@ enum Loading {
 
     /// Returns whether to ask for its categories: when it was added, and there are any.
     func toggleLibrary() async -> Bool {
-        guard let api = server.api, let manga else { return false }
+        guard let api = server.api, let manga, !isChangingLibrary else { return false }
+        let isIn = !manga.inLibrary
         var asks = false
         await report {
-            try await api.setInLibrary(manga.id, !manga.inLibrary)
-            self.manga?.inLibrary.toggle()
-            notices.show(manga.inLibrary ? String(localized: "Removed from the library") : String(localized: "Added to the library"))
+            try await setInLibrary(isIn, api)
+            notices.show(isIn ? String(localized: "Added to the library") : String(localized: "Removed from the library"))
             await libraryChanged()
-            asks = !manga.inLibrary ? try await !api.categories().isEmpty : false
+            asks = isIn ? try await !api.categories().isEmpty : false
         }
-        return asks
+        // It may have been removed meanwhile.
+        return asks && self.manga?.inLibrary == true
+    }
+
+    private func setInLibrary(_ isIn: Bool, _ api: API) async throws {
+        let change = Task {
+            defer { libraryChange = nil }
+            try await api.setInLibrary(link.id, isIn)
+            show { $0.manga?.inLibrary = isIn }
+        }
+        libraryChange = change
+        try await change.value
     }
 
     // MARK: Downloads
@@ -219,12 +252,13 @@ enum Loading {
 
     /// Adds the manga to the library first, which is how what is downloaded is found again.
     func download(_ ids: [Int]) async {
+        // Whether it has to be added is only known after a change being made.
+        while let libraryChange { _ = await libraryChange.result }
         guard let api = server.api, let manga else { return }
         let adds = !manga.inLibrary
         await report {
             if adds {
-                try await api.setInLibrary(manga.id, true)
-                self.manga?.inLibrary = true
+                try await setInLibrary(true, api)
                 await libraryChanged()
             }
             do { try await api.enqueueDownloads(ids) } catch {
@@ -240,7 +274,9 @@ enum Loading {
         guard let api = server.api else { return }
         await report {
             try await api.deleteDownloads([chapter])
-            if let index = chapters.firstIndex(where: { $0.id == chapter }) { chapters[index].isDownloaded = false }
+            show { details in
+                if let index = details.chapters.firstIndex(where: { $0.id == chapter }) { details.chapters[index].isDownloaded = false }
+            }
             notices.show(String(localized: "Download deleted"))
             await libraryChanged()
         }

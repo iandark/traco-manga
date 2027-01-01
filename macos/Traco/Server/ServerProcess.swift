@@ -102,7 +102,7 @@ import Foundation
             while !(await api.ping()) {
                 try Task.checkCancellation()
                 if let status { throw Failure.stopped(status) }
-                if hasStartupRace { throw Failure.startupRace }
+                if await Self.hasStartupRace(files.log) { throw Failure.startupRace }
                 if ContinuousClock.now > end { throw Failure.tooSlow }
                 try await Task.sleep(for: .milliseconds(250))
             }
@@ -114,8 +114,8 @@ import Foundation
 
     /// Suwayomi v2.4.2373 may use its settings, in one thread, before the other one has read them. It
     /// then goes on without ever answering. Seen once in 49 starts, the first after the download.
-    private var hasStartupRace: Bool {
-        guard let log = try? String(contentsOf: files.log, encoding: .utf8) else { return false }
+    @concurrent private nonisolated static func hasStartupRace(_ log: URL) async -> Bool {
+        guard let log = try? String(contentsOf: log, encoding: .utf8) else { return false }
         return log.contains("Could not initialize class suwayomi.")
     }
 

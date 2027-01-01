@@ -32,7 +32,14 @@ import Foundation
     private(set) var isCreating = false
     /// Chooses a file: nil if none was.
     var choose: () async -> URL? = { nil }
-    @ObservationIgnored private(set) var unconfirmed: Unconfirmed?
+    /// By server: the number of a restore means nothing to another one.
+    @ObservationIgnored private var unconfirmedIn: [String: Unconfirmed] = [:]
+    var unconfirmed: Unconfirmed? { unconfirmedIn[server.key] }
+    /// The number of the last restore sent to each server. The answer to one before it says nothing about it.
+    @ObservationIgnored private var lastSentTo: [String: Int] = [:]
+    @ObservationIgnored private var sent = 0
+    /// Changes with the server. What was asked before is not about the one in use.
+    @ObservationIgnored private var session = 0
     private let server: Server
     private let notices: Notices
     private let restored: () async -> Void
@@ -56,14 +63,17 @@ import Foundation
         case .sent: state = .unsure
         case .started(let id):
             state = .checking
+            let mine = session, key = server.key
             do {
-                switch try await api.restoreStatus(id)?.state {
+                let status = try await api.restoreStatus(id)?.state
+                guard mine == session else { return }
+                switch status {
                 case nil, "SUCCESS", "FAILURE":
-                    unconfirmed = nil
+                    unconfirmedIn[key] = nil
                     await pick()
                 default: await follow(id)
                 }
-            } catch { state = .unsure }
+            } catch { if mine == session { state = .unsure } }
         }
     }
 
@@ -72,48 +82,77 @@ import Foundation
 
     func cancel() { state = .idle }
 
+    /// Another server takes the place of this one. A restore goes on there, without being followed: it is asked
+    /// about if that server comes back.
+    func clear() {
+        session += 1
+        if case .restoring = state { notices.show(stopped(String(localized: "another server is in use"))) }
+        state = .idle
+    }
+
+    private func stopped(_ reason: String) -> String { String(localized: "Stopped following the restore: \(reason). Check the library later.") }
+
     private var api: API { get throws { if let api = server.api { api } else { throw ServerGone() } } }
 
     private func pick() async {
         state = .checking
-        guard let url = await choose() else { return state = .idle }
+        let mine = session, url = await choose()
+        guard mine == session else { return }
+        guard let url else { return state = .idle }
         do {
-            let file = try Data(contentsOf: url), missing = try await api.validateBackup(url.lastPathComponent, file)
+            let file = try await Self.read(url)
+            guard mine == session else { return }
+            let missing = try await api.validateBackup(url.lastPathComponent, file)
+            guard mine == session else { return }
             state = .ready(Backup(name: url.lastPathComponent, file: file, missingSources: missing.sources, missingTrackers: missing.trackers))
-        } catch { fail(error.localizedDescription) }
+        } catch { if mine == session { fail(error.localizedDescription) } }
     }
+
+    // A backup may be large, or in a slow disk: not in the main actor.
+    @concurrent private nonisolated static func read(_ url: URL) async throws -> Data { try Data(contentsOf: url) }
+    @concurrent private nonisolated static func write(_ file: Data, to url: URL) async throws { try file.write(to: url, options: .atomic) }
 
     func restore(_ backup: Backup) async {
         state = .restoring(String(localized: "Uploading…"), nil)
         guard let api = server.api else { return fail(ServerGone().localizedDescription) }
+        // Known from here on, also if the server changes before the answer.
+        let mine = session, key = server.key, before = unconfirmed
+        sent += 1
+        let number = sent
+        lastSentTo[key] = number
+        unconfirmedIn[key] = .sent
         do throws(RestoreError) {
             let id = try await api.restoreBackup(backup.name, backup.file)
-            unconfirmed = nil
-            await follow(id)
+            if lastSentTo[key] == number { unconfirmedIn[key] = .started(id) }
+            if mine == session { await follow(id) }
         } catch {
-            if case .unconfirmed = error { unconfirmed = .sent }
-            fail(error.message)
+            if case .refused = error, lastSentTo[key] == number { unconfirmedIn[key] = before }
+            if mine == session { fail(error.message) }
         }
     }
 
     /// Until it ends, or until the server stops answering or the restore stops advancing for too long.
     private func follow(_ id: String) async {
         state = .restoring(String(localized: "Restoring…"), nil)
+        let mine = session
         var failures = 0, last: RestoreStatus?, changed = ContinuousClock.now
         func lose(_ reason: String) {
-            unconfirmed = .started(id)
+            unconfirmedIn[server.key] = .started(id)
             state = .idle
-            notices.show(String(localized: "Stopped following the restore: \(reason). Check the library later."))
+            notices.show(stopped(reason))
         }
         while true {
             try? await Task.sleep(for: interval)
+            guard mine == session else { return }
             guard let api = server.api else { return lose(ServerGone().localizedDescription) }
             let status: RestoreStatus?
             do { status = try await api.restoreStatus(id) } catch {
+                guard mine == session else { return }
                 failures += 1
                 if failures >= 15 { return lose(error.localizedDescription) }
                 continue
             }
+            guard mine == session else { return }
             failures = 0
             // The server started again, and it ended with it.
             guard let status else { return end(String(localized: "restore not found")) }
@@ -122,7 +161,7 @@ import Foundation
             }
             switch status.state {
             case "SUCCESS":
-                unconfirmed = nil
+                unconfirmedIn[server.key] = nil
                 state = .idle
                 // Only those that were not there.
                 notices.show(status.totalManga == 0 ? String(localized: "Backup restored") : String(localized: "Backup restored: \(status.totalManga) manga"))
@@ -143,7 +182,7 @@ import Foundation
     }
 
     private func end(_ reason: String) {
-        unconfirmed = nil
+        unconfirmedIn[server.key] = nil
         fail(reason)
     }
 
@@ -159,7 +198,7 @@ import Foundation
         defer { isCreating = false }
         do {
             let file = try await api.createBackup()
-            try file.write(to: url, options: .atomic)
+            try await Self.write(file, to: url)
             notices.show(String(localized: "Backup saved (\(file.count / 1024) KB)"))
         } catch { notices.show(String(localized: "Error: \(error.localizedDescription)")) }
     }

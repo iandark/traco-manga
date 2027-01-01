@@ -34,6 +34,8 @@ import Foundation
     private var marks: [Int: Int] = [:]
     private var lastNumber = 0
     private var last: Task<Void, Never>?
+    /// The requests to the trackers, one at a time too, but apart: a slow one does not hold the positions.
+    private var lastTracking: Task<Void, Never>?
 
     init(api: API) { self.api = api }
 
@@ -76,7 +78,12 @@ import Foundation
     func track(_ manga: Int) {
         _ = inTurn { [self] in
             switch state(manga) {
-            case .saved: await twice { try await api.trackProgress(manga) }
+            case .saved:
+                let previous = lastTracking
+                lastTracking = Task {
+                    await previous?.value
+                    await twice { try await api.trackProgress(manga) }
+                }
             // One queued after this: tracked after that one.
             case .pending: track(manga)
             case .failed, .timedOut: break
@@ -91,6 +98,14 @@ import Foundation
     /// The same, but without waiting longer than `limit`.
     func outcome(ofManga manga: Int? = nil, within limit: Duration) async -> Outcome {
         await Self.outcome(of: flush(ofManga: manga), within: limit)
+    }
+
+    /// Before the server stops: every position first, and then the trackers, in what is left of `limit`.
+    func finish(within limit: Duration) async {
+        let end = ContinuousClock.now + limit
+        _ = await outcome(within: limit)
+        guard let lastTracking else { return }
+        _ = await Self.outcome(of: Task { await lastTracking.value; return .saved }, within: end - .now)
     }
 
     static func outcome(of answer: Task<Outcome, Never>, within limit: Duration) async -> Outcome {

@@ -78,7 +78,7 @@ struct DetailsView: View {
                 Button { Task { choosesCategories = await details.toggleLibrary() } } label: {
                     Label(manga.inLibrary ? "In library" : "Add to library", systemImage: manga.inLibrary ? "star.fill" : "star")
                 }
-                .buttonStyle(PillButton(kind: manga.inLibrary ? .chosen : .plain, fills: true))
+                .buttonStyle(PillButton(kind: manga.inLibrary ? .chosen : .plain, fills: true)).disabled(details.isChangingLibrary)
                 HStack(spacing: 8) {
                     Button("Categories", systemImage: "list.bullet") { choosesCategories = true }.disabled(!manga.inLibrary)
                     Button("Tracking", systemImage: "arrow.triangle.2.circlepath") { showsTracking = true }

@@ -67,15 +67,15 @@ struct ServerFiles: Sendable {
     }
 }
 
-/// Follows a download, and stops it when it is larger than it should be.
-private final class DownloadWatcher: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
+/// Follows a download, and stops it when it is larger than it should be, or says that it will be.
+final class DownloadWatcher: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
     private let limit: Int64
     private let progress: @Sendable (Double) -> Void
     private let lock = NSLock()
     private var observation: NSKeyValueObservation?
     private var tooLarge = false
 
-    init(limit: Int64, progress: @escaping @Sendable (Double) -> Void) {
+    init(limit: Int64, progress: @escaping @Sendable (Double) -> Void = { _ in }) {
         self.limit = limit
         self.progress = progress
     }
@@ -85,7 +85,7 @@ private final class DownloadWatcher: NSObject, URLSessionTaskDelegate, @unchecke
     func urlSession(_ session: URLSession, didCreateTask task: URLSessionTask) {
         let observation = task.observe(\.countOfBytesReceived) { [weak self] task, _ in
             guard let self else { return }
-            if task.countOfBytesReceived > limit {
+            if max(task.countOfBytesReceived, task.countOfBytesExpectedToReceive) > limit {
                 lock.withLock { tooLarge = true }
                 task.cancel()
             } else {

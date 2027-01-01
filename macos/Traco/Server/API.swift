@@ -82,13 +82,18 @@ struct API: Sendable {
     }
 
     /// A page or a cover, in a file that no longer has a name: it goes away when it is closed.
-    func file(_ path: String) async throws -> FileHandle {
+    /// One larger than `limit` is stopped on the way.
+    func file(_ path: String, limit: Int64 = 64 << 20) async throws -> FileHandle {
         // Slower than this, it is a source that is stuck.
-        let (url, response) = try await Self.session.download(for: try request(path, timeout: 25))
+        let request = try request(path, timeout: 25), watcher = DownloadWatcher(limit: limit)
+        let url: URL, response: URLResponse
+        do { (url, response) = try await Self.session.download(for: request, delegate: watcher) } catch {
+            throw watcher.isTooLarge ? DecoderError.tooBig : error
+        }
         defer { try? FileManager.default.removeItem(at: url) }
         try Self.check(response)
         let file = try FileHandle(forReadingFrom: url)
-        if try file.seekToEnd() > 64 << 20 { throw DecoderError.tooBig }
+        if try file.seekToEnd() > limit { throw DecoderError.tooBig }
         return file
     }
 

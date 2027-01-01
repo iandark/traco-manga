@@ -167,6 +167,35 @@ extension ServiceTests {
             }
         }
 
+        /// What was loaded in another mode does not arrive again, and had the height of an unknown page.
+        @Test func pagesAlreadyLoadedKeepTheirProportionInTheWebtoon() async throws {
+            try await withReader(pages: 4, wide: [0, 2]) { reader, canvas in
+                try await wait { reader.images.count == 4 }
+                reader.mode = .webtoon
+                let strip = WebtoonCanvas(reader)
+                canvas.window?.contentView = strip
+                strip.setFrameSize(NSSize(width: 600, height: 400))
+                let layers = try #require(strip.pages.layer?.sublayers).sorted { $0.frame.minY < $1.frame.minY }
+                try #require(layers.count == 4)
+                for (page, layer) in layers.enumerated() {
+                    #expect(abs(layer.frame.height / layer.frame.width - (page % 2 == 0 ? 0.5 : 1.5)) < 0.01, "page \(page)")
+                }
+                #expect(reader.current == 0)
+            }
+        }
+
+        /// What `check_release.py` waits for: a decoded page that no canvas shows is not enough.
+        @Test(arguments: [ReadingMode.single, .webtoon]) func aPageIsShownOnlyInAWindow(mode: ReadingMode) async throws {
+            preferences.mode = mode
+            try await withReader { reader, _ in
+                #expect(reader.hasShownPage)
+                let hidden = Reader(book: reader.book, path: "hidden", preferences: preferences) {}
+                hidden.load([0], keeping: 0...0)
+                try await wait { hidden.images[0] != nil }
+                #expect(!hidden.hasShownPage)
+            }
+        }
+
         /// One page or two are the same canvas, which goes on answering.
         @Test func aSecondPageAppearsAtOnce() async throws {
             try await withReader { reader, canvas in

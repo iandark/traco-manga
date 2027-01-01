@@ -157,6 +157,12 @@ def wait(what, find, seconds):
     raise Problem(f"in {seconds} s, not seen: {what}")
 
 
+def has_shown_page(pid):
+    """The app says it in the log. The decoder runs also without a comic, to clean what was left."""
+    return "first page shown" in run("log", "show", "--last", "2m", "--style", "compact", "--predicate",
+                                     f'processID == {pid} AND category == "reader"')
+
+
 def check_running(app, with_server):
     with tempfile.TemporaryDirectory() as folder:
         folder = Path(folder).resolve()
@@ -170,11 +176,16 @@ def check_running(app, with_server):
             return processes(folder, name)   # the accents of the app have two forms in Unicode
         try:
             run("open", "-n", "-a", installed, comic, "--args", "-section", "files")
-            wait("the app", lambda: find("Traco"), 30)
-            wait("the service that opens the files", lambda: find("Decoder"), 30)
-            time.sleep(3)
-            require(find("Traco") and find("Decoder"), "it ended by itself with the comic open")
-            require(not find("java"), "a local file started Java")
+            pid = wait("the app", lambda: find("Traco"), 30)[0]
+
+            def without_java(seen):
+                require(not find("java"), "a local file started Java")
+                return seen()
+            wait("the first page of the comic", lambda: without_java(lambda: has_shown_page(pid)), 60)
+            end = time.monotonic() + 3
+            while time.monotonic() < end:
+                without_java(lambda: require(find("Traco") and find("Decoder"), "it ended by itself with the comic open"))
+                time.sleep(0.1)
             print("ok  it opens a comic, without Java")
             stop(find)
             if with_server:

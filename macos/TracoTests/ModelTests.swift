@@ -189,6 +189,72 @@ import Testing
         #expect(await !details.toggleLibrary() && details.manga?.inLibrary == true)
     }
 
+    /// The second click of two fast ones asks for nothing, and what is shown is what the server has.
+    @Test func theLibraryChangesOnceAtATime() async throws {
+        let model = try await app(), details = await details(model)
+        async let first = details.toggleLibrary()
+        async let second = details.toggleLibrary()
+        _ = await (first, second)
+        #expect(state.changes == ["library 1 false"] && details.manga?.inLibrary == false && !details.isChangingLibrary)
+    }
+
+    /// The answer to what was asked before the change has the manga as it was.
+    @Test func aLateAnswerDoesNotUndoTheLibrary() async throws {
+        let model = try await app(), details = await details(model)
+        for isIn in [false, true] {
+            state.read.formUnion(isIn ? [3] : [2])
+            fake.hold("orderBy: SOURCE_ORDER")
+            let loading = Task { await details.load() }
+            await fake.waitForHeld()
+            _ = await details.toggleLibrary()
+            fake.letGo()
+            await loading.value
+            #expect(details.manga?.inLibrary == isIn && state.library.contains(1) == isIn)
+            #expect(details.chapters.filter(\.isRead).map(\.id) == (isIn ? [1, 2, 3] : [1, 2]), "the rest of the answer is used")
+        }
+    }
+
+    @Test func aLateAnswerDoesNotUndoTheChapters() async throws {
+        let model = try await app(), details = await details(model)
+        func during(_ change: () async -> Void) async {
+            fake.hold("orderBy: SOURCE_ORDER")
+            let loading = Task { await details.load() }
+            await fake.waitForHeld()
+            await change()
+            fake.letGo()
+            await loading.value
+        }
+        await during {
+            await details.setRead([2, 3], true)
+            await details.setRead([1, 3], false)
+            await details.deleteDownload(2)
+        }
+        #expect(details.chapters.filter(\.isRead).map(\.id) == [2] && !details.chapters.contains(where: \.isDownloaded))
+        // What the server refuses is not shown.
+        state.refused = ["updateChapters"]
+        await during { await details.setRead([4], true) }
+        #expect(details.chapters.filter(\.isRead).map(\.id) == [2])
+        // Changed elsewhere since: only the answers to what was asked before are corrected.
+        state.read = [4]
+        await details.load()
+        #expect(details.chapters.filter(\.isRead).map(\.id) == [4])
+    }
+
+    @Test func aDownloadWaitsForTheChangeOfTheLibrary() async throws {
+        let model = try await app(), details = await details(model)
+        fake.hold("updateManga(")
+        let removing = Task { await details.toggleLibrary() }
+        await fake.waitForHeld()
+        let downloads = [3, 4].map { chapter in Task { await details.download([chapter]) } }
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(state.changes == ["library 1 false"])
+        fake.letGo()
+        #expect(await !removing.value)
+        for download in downloads { await download.value }
+        #expect(state.changes.filter { $0.hasPrefix("library") } == ["library 1 false", "library 1 true"], "added once")
+        #expect(state.changes.count == 4 && details.manga?.inLibrary == true && state.library.contains(1))
+    }
+
     @Test func downloadsStartFromTheNextToRead() async throws {
         let model = try await app(), details = await details(model)
         await details.downloadUnread(1)
@@ -494,7 +560,117 @@ import Testing
         #expect(MangaTracking.name("Plan to read") != "" && MangaTracking.name("Something new") == "Something new")
     }
 
+    /// What is removed while the history loads does not come back with the answer.
+    @Test func whatIsForgottenWhileLoadingStaysForgotten() async throws {
+        let now = Int(Date.now.timeIntervalSince1970), model = try await app(), history = model.history, state = state
+        state.history = [(1, 1, now - 10), (2, 2, now - 20), (3, 3, now - 30)]
+        await history.load()
+        for (isAll, left) in [(false, [2, 3]), (true, [])] {
+            // Between the question, whose filter was taken before, and the answer.
+            fake.respond = { request in
+                if request.contains("lastReadAt") { isAll ? history.removeAll() : history.remove(history.entries[0]) }
+                return Self.answer(request, state)
+            }
+            await history.load()
+            #expect(history.entries.map(\.id) == left)
+        }
+    }
+
     // MARK: Backup
+
+    /// The restore of a server is not followed in another one, and is asked about when the first comes back.
+    @Test func aRestoreStaysWithItsServer() async throws {
+        let model = try await app(), other = try await FakeServer(), first = try #require(model.server.address)
+        let file = FileManager.default.temporaryDirectory.appending(component: "\(UUID().uuidString).tachibk")
+        try Data("x".utf8).write(to: file)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let about = #"{"data":{"aboutServer":{"version":"v2"}}}"#
+        var status = #"{"state":"RESTORING_MANGA","totalManga":2,"mangaProgress":1}"#, asked = 0, askedOther = 0
+        fake.respond = {
+            if $0.contains("restoreStatus") { asked += 1 }
+            return $0.contains("aboutServer") ? about
+                : $0.contains("validateBackup") ? #"{"data":{"validateBackup":{"missingSources":[],"missingTrackers":[]}}}"#
+                : $0.contains("restoreBackup") ? #"{"data":{"restoreBackup":{"id":"1"}}}"# : #"{"data":{"restoreStatus":\#(status)}}"#
+        }
+        other.respond = {
+            if $0.contains("estore") { askedOther += 1 }
+            return about
+        }
+        let backup = model.backup
+        backup.choose = { file }
+        await backup.start()
+        guard case .ready(let ready) = backup.state else { throw Unexpected() }
+        let restoring = Task { await backup.restore(ready) }
+        try await wait { asked > 0 }
+        await model.use(try ServerAddress(typed: other.base, user: ""))
+        #expect(!backup.isBusy && backup.unconfirmed == nil && model.notices.text != nil)
+        model.server.start()
+        try await wait { model.server.api != nil }
+        await restoring.value
+        #expect(askedOther == 0 && !backup.isBusy)
+
+        await model.use(first)
+        #expect(backup.unconfirmed == .started("1"))
+        model.server.start()
+        try await wait { model.server.api != nil }
+        status = "null"
+        await backup.start()
+        guard case .ready = backup.state else { throw Unexpected() }
+        #expect(backup.unconfirmed == nil)
+    }
+
+    /// The server is left and comes back, and another restore starts before the first one is answered.
+    @Test(arguments: [#"{"data":{"restoreBackup":{"id":"1"}}}"#, #"{"errors":[{"message":"refused"}]}"#])
+    func aLateAnswerIsNotAboutTheNewestRestore(late: String) async throws {
+        let model = try await app(), other = try await FakeServer(), first = try #require(model.server.address), backup = model.backup
+        let file = FileManager.default.temporaryDirectory.appending(component: "\(UUID().uuidString).tachibk")
+        try Data("x".utf8).write(to: file)
+        defer { try? FileManager.default.removeItem(at: file) }
+        var status = #"{"state":"RESTORING_MANGA","totalManga":2,"mangaProgress":1}"#, sent = 0, asked = 0
+        fake.respond = {
+            if $0.contains("aboutServer") { return #"{"data":{"aboutServer":{"version":"v2"}}}"# }
+            if $0.contains("validateBackup") { return #"{"data":{"validateBackup":{"missingSources":[],"missingTrackers":[]}}}"# }
+            if $0.contains("restoreBackup") {
+                sent += 1
+                return sent == 1 ? late : #"{"data":{"restoreBackup":{"id":"2"}}}"#
+            }
+            asked += 1
+            return #"{"data":{"restoreStatus":\#(status)}}"#
+        }
+        backup.choose = { file }
+        await backup.start()
+        guard case .ready(let ready) = backup.state else { throw Unexpected() }
+        fake.hold("restoreBackup")
+        let before = Task { await backup.restore(ready) }
+        await fake.waitForHeld()
+        await model.use(try ServerAddress(typed: other.base, user: ""))
+        await model.use(first)
+        model.server.start()
+        try await wait { model.server.api != nil }
+        await backup.start()
+        guard case .unsure = backup.state else { throw Unexpected() }
+        await backup.startAnyway()
+        guard case .ready(let again) = backup.state else { throw Unexpected() }
+        let newest = Task { await backup.restore(again) }
+        try await wait { asked > 0 }
+        fake.letGo()
+        await before.value
+        #expect(backup.unconfirmed == .started("2") && backup.isBusy)
+        status = "null"
+        await newest.value
+        #expect(backup.unconfirmed == nil && !backup.isBusy)
+    }
+
+    /// The file is chosen, and the server changes before it is confirmed.
+    @Test func aBackupChosenForAnotherServerIsDropped() async throws {
+        let model = try await app(), other = try await FakeServer(), address = try ServerAddress(typed: other.base, user: "")
+        model.backup.choose = {
+            await model.use(address)
+            return URL(filePath: "/nowhere")
+        }
+        await model.backup.start()
+        #expect(!model.backup.isBusy && model.notices.text == nil)
+    }
 
     @Test func aRestoreThatFailsIsOver() async throws {
         let model = try await app()
@@ -582,6 +758,25 @@ import Testing
         try await Task.sleep(for: .milliseconds(300))
         #expect(!isStopped())
         await model.server.stop()
+    }
+
+    /// SwiftUI draws the section when told that the state will change, and it asks for the server again.
+    @Test func theServerStartsOnceWhenAskedWhileItsStateChanges() async throws {
+        let fake = try await FakeServer()
+        var asked = 0, again = 0
+        fake.respond = { _ in asked += 1; return #"{"data":{"aboutServer":{"version":"v2"}}}"# }
+        let server = Server(address: try ServerAddress(typed: fake.base, user: ""))
+        withObservationTracking { _ = server.state } onChange: {
+            MainActor.assumeIsolated {
+                again += 1
+                // Without end if each one started another.
+                if again == 1 { server.start() }
+            }
+        }
+        server.start()
+        try await wait { server.api != nil }
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(asked == 1 && again == 1)
     }
 
     @Test func theSettingsAreNotWhereTheAppOpens() async throws {

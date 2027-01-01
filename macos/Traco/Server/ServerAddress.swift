@@ -34,7 +34,9 @@ struct ServerAddress: Equatable, Sendable {
         [kSecClass: kSecClassGenericPassword, kSecAttrService: "Traçô: \(url)", kSecAttrAccount: user]
     }
 
-    func password() throws -> String {
+    // The Keychain may be slow, or ask the person: never in the main actor.
+
+    @concurrent func password() async throws -> String {
         if user.isEmpty { return "" }
         var data: CFTypeRef?
         let status = SecItemCopyMatching(item.merging([kSecReturnData: true]) { $1 } as CFDictionary, &data)
@@ -43,16 +45,67 @@ struct ServerAddress: Equatable, Sendable {
         return String(decoding: data, as: UTF8.self)
     }
 
-    func setPassword(_ password: String) throws {
-        deletePassword()
+    /// In place of the one that is there, which stays if this one is refused.
+    @concurrent func setPassword(_ password: String) async throws {
         if user.isEmpty { return }
-        let status = SecItemAdd(item.merging([kSecValueData: Data(password.utf8)]) { $1 } as CFDictionary, nil)
+        let value = [kSecValueData: Data(password.utf8)]
+        var status = SecItemUpdate(item as CFDictionary, value as CFDictionary)
+        if status == errSecItemNotFound { status = SecItemAdd(item.merging(value) { $1 } as CFDictionary, nil) }
         if status != errSecSuccess { throw Self.error(status) }
     }
 
-    func deletePassword() { SecItemDelete(item as CFDictionary) }
+    @concurrent func deletePassword() async throws {
+        let status = SecItemDelete(item as CFDictionary)
+        if status != errSecSuccess, status != errSecItemNotFound { throw Self.error(status) }
+    }
 
     private static func error(_ status: OSStatus) -> APIError {
         APIError(message: SecCopyErrorMessageString(status, nil) as String? ?? "Keychain: \(status)")
+    }
+}
+
+/// What is typed in the settings to use another server. A password, saved or typed, is of the address and user it
+/// was given for: it leaves the field when they change, so that it is never sent to another server by itself.
+struct ServerForm: Identifiable {
+    let id = UUID()
+    var isOther: Bool
+    var url: String { didSet { matchPassword() } }
+    var user: String { didSet { matchPassword() } }
+    var password = ""
+    /// Nil until the Keychain answers, and if it fails.
+    private var saved: String?
+    /// In use.
+    private let address: ServerAddress?
+    /// What the password in the field is for.
+    private var destination: ServerAddress?
+
+    init(_ address: ServerAddress?) {
+        (self.address, destination) = (address, address)
+        (isOther, url, user) = (address != nil, address?.url ?? "", address?.user ?? "")
+    }
+
+    private var typed: ServerAddress? { try? ServerAddress(typed: url, user: user) }
+
+    /// A password still not known is not a change: applying it would erase the one in the Keychain.
+    var isChanged: Bool {
+        guard isOther else { return address != nil }
+        guard let address, typed == address else { return true }
+        return password != saved ?? ""
+    }
+
+    /// The password of the address in use, which may come after something was typed, or after this form gave its
+    /// place to another one.
+    mutating func show(saved: String, askedBy form: ServerForm.ID) {
+        guard form == id else { return }
+        self.saved = saved
+        if password.isEmpty, typed == address { password = saved }
+    }
+
+    private mutating func matchPassword() {
+        let typed = typed
+        // The same one, written in another way.
+        if typed == destination { return }
+        destination = typed
+        password = typed == address ? saved ?? "" : ""
     }
 }

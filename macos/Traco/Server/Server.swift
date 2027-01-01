@@ -34,6 +34,9 @@ import Foundation
     @ObservationIgnored private let program: ServerProcess.Program
     @ObservationIgnored private var process: ServerProcess?
     @ObservationIgnored private var starting: Task<Void, Never>?
+    /// SwiftUI may draw a screen that needs the server when told that `state` will change, before it does: that
+    /// screen still sees it stopped, and asks again. Two servers cannot have the same data open.
+    @ObservationIgnored private var isStarting = false
 
     init(address: ServerAddress? = nil, files: ServerFiles = .standard, program: ServerProcess.Program = .init()) {
         self.address = address
@@ -43,11 +46,13 @@ import Foundation
 
     /// Starts it, unless it is starting or running.
     func start() {
-        if isOnHold { return }
+        if isOnHold || isStarting { return }
         switch state {
         case .starting, .ready, .stopping: return
         case .stopped, .failed: break
         }
+        isStarting = true
+        defer { isStarting = false }
         state = .starting(String(localized: "Starting server…"), nil)
         starting = Task {
             do {
@@ -63,7 +68,7 @@ import Foundation
     }
 
     private func connect(to address: ServerAddress) async throws -> API {
-        let api = API(base: address.url, user: address.user, password: try address.password())
+        let api = API(base: address.url, user: address.user, password: try await address.password())
         guard await api.ping() else {
             throw APIError(message: String(localized: "The server at \(address.url) does not answer, or did not accept the user and the password."))
         }
@@ -115,7 +120,7 @@ import Foundation
         let isReady = if case .ready = state { true } else { false }
         starting?.cancel()
         state = .stopping
-        if isReady { _ = await progress?.outcome(within: .seconds(5)) }
+        if isReady { await progress?.finish(within: .seconds(5)) }
         let process = process
         self.process = nil
         process?.requestStop()

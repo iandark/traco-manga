@@ -59,7 +59,9 @@ extension ServiceTests {
         @Test func theServerIsInTheSandbox() async throws {
             defer { try? FileManager.default.removeItem(at: folder) }
             let home = String(cString: getpwuid(getuid()).pointee.pw_dir)
-            let process = try ServerProcess(files(), script("touch '\(home)/.traco-test' && rm '\(home)/.traco-test' && echo open; echo done"))
+            // Never over a file that is there (-C), and it deletes only what it made.
+            let file = "\(home)/.traco-test-\(UUID().uuidString)"
+            let process = try ServerProcess(files(), script("set -C; (: > '\(file)') && rm '\(file)' && echo open; echo done"))
             #expect(await process.ended.value == 0)
             #expect(log.contains("done") && !log.contains("open"))
         }

@@ -18,14 +18,15 @@ import Testing
     var file: Data?
     /// Asked first, with the whole request, for an answer to it.
     var respond: ((String) -> String?)?
+    /// When set, everything is sent there.
+    var redirect: String?
     private(set) var authorizations: Set<String?> = []
 
     /// Holds the next request with this text about this chapter: a change before it is made, the
-    /// pages with their answer ready.
-    private var held: (text: String, chapter: Int)?
-    private var arrival: CheckedContinuation<Void, Never>?
+    /// pages with their answer ready. Without a chapter, one that `respond` answers, with its answer ready.
+    private var held: (text: String, chapter: Int?)?
     private var hasArrived = false
-    private var release: CheckedContinuation<Void, Never>?
+    private var timesLetGo = 0
 
     private let listener: NWListener
     private(set) var base = ""
@@ -39,10 +40,17 @@ import Testing
             connection.start(queue: .main)
             Task { @MainActor in await self?.answer(connection) }
         }
-        let (states, state) = AsyncStream<Void>.makeStream()
-        listener.stateUpdateHandler = { if case .ready = $0 { state.finish() } }
+        let (states, state) = AsyncThrowingStream<Void, any Error>.makeStream()
+        listener.stateUpdateHandler = {
+            switch $0 {
+            case .ready: state.finish()
+            case .failed(let error), .waiting(let error): state.finish(throwing: error)
+            case .cancelled: state.finish(throwing: CancellationError())
+            default: break
+            }
+        }
         listener.start(queue: .main)
-        for await _ in states {}
+        for try await _ in states {}
         base = "http://127.0.0.1:\(listener.port!.rawValue)"
     }
 
@@ -57,9 +65,18 @@ import Testing
         return server
     }
 
-    func hold(_ text: String, chapter: Int) { (held, hasArrived) = ((text, chapter), false) }
-    func waitForHeld() async { if !hasArrived { await withCheckedContinuation { arrival = $0 } } }
-    func letGo() { release?.resume(); release = nil }
+    func hold(_ text: String, chapter: Int? = nil) { (held, hasArrived) = ((text, chapter), false) }
+    func waitForHeld(_ location: SourceLocation = #_sourceLocation) async {
+        let end = ContinuousClock.now + .seconds(20)
+        while !hasArrived, ContinuousClock.now < end {
+            do { try await Task.sleep(for: .milliseconds(5)) } catch { return }
+        }
+        if !hasArrived { Issue.record("never asked: \(held.map { "\($0.text) of \($0.chapter.map(String.init) ?? "any")" } ?? "nothing held")", sourceLocation: location) }
+    }
+    func letGo() {
+        held = nil
+        timesLetGo += 1
+    }
 
     func position(_ chapter: Int) -> ReadingPosition { chapters[chapter] ?? .init(page: 0, isRead: false) }
     private func pageCount(_ chapter: Int) -> Int { pageCounts[chapter] ?? 100 }
@@ -81,10 +98,16 @@ import Testing
             guard let part = await receive(connection) else { return connection.cancel() }
             body += part
         }
-        let reply = if let answer = respond?(head + "\r\n\r\n" + String(decoding: body, as: UTF8.self)) { Data(answer.utf8) } else if let file { file } else if !answers.isEmpty {
+        let request = head + "\r\n\r\n" + String(decoding: body, as: UTF8.self), answer = respond?(request)
+        if answer != nil, let held, held.chapter == nil, request.contains(held.text) {
+            self.held = nil
+            await stay()
+        }
+        let reply = if let answer { Data(answer.utf8) } else if let file { file } else if !answers.isEmpty {
             Data((answers.count > 1 ? answers.removeFirst() : answers[0]).utf8)
         } else { await reply(to: Data(body)) }
-        let top = "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: \(reply.count)\r\nConnection: close\r\n\r\n"
+        let status = redirect.map { "302 Found\r\nLocation: \($0)" } ?? "200 OK"
+        let top = "HTTP/1.1 \(status)\r\nContent-Type: application/json\r\nContent-Length: \(reply.count)\r\nConnection: close\r\n\r\n"
         connection.send(content: Data(top.utf8) + reply, isComplete: true, completion: .contentProcessed { _ in connection.cancel() })
     }
 
@@ -98,14 +121,14 @@ import Testing
         guard let request = try? JSONSerialization.jsonObject(with: body) as? [String: Any], let query = request["query"] as? String else { return Data() }
         let variables = request["variables"] as? [String: Any] ?? [:]
         let ids = (variables["id"] as? Int).map { [$0] } ?? variables["ids"] as? [Int] ?? []
+        let isOpening = query.contains("fetchChapterPages")
+        var isHeld = false
+        if let held, let chapter = held.chapter, query.contains(held.text), ids.contains(chapter) { (isHeld, self.held) = (true, nil) }
+        if isHeld, !isOpening { await stay() }
         if query.contains("trackProgress") {
             log.append("track \(ids[0])")
             return Data(#"{"data":{"trackProgress":{"clientMutationId":null}}}"#.utf8)
         }
-        let isOpening = query.contains("fetchChapterPages")
-        var isHeld = false
-        if let held, query.contains(held.text), ids.contains(held.chapter) { (isHeld, self.held) = (true, nil) }
-        if isHeld, !isOpening { await stay() }
 
         let isRefused = !isOpening && ids.contains(where: failing.contains)
         let data: [String: Any]
@@ -126,13 +149,11 @@ import Testing
         return try! JSONSerialization.data(withJSONObject: isRefused ? ["errors": [["message": "refused"]]] : ["data": data])
     }
 
+    /// Not forever: a test that fails before `letGo` must not leave this server waiting.
     private func stay() async {
-        await withCheckedContinuation {
-            release = $0
-            hasArrived = true
-            arrival?.resume()
-            arrival = nil
-        }
+        let before = timesLetGo, end = ContinuousClock.now + .seconds(60)
+        hasArrived = true
+        while timesLetGo == before, ContinuousClock.now < end { try? await Task.sleep(for: .milliseconds(5)) }
     }
 }
 
