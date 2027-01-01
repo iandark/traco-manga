@@ -64,35 +64,48 @@ struct ServerAddress: Equatable, Sendable {
     }
 }
 
-/// What is typed in the settings to use another server. The password that was saved is of one address and
-/// user: it leaves the field when they change, so that it is never sent to another server by itself.
-struct ServerForm {
+/// What is typed in the settings to use another server. A password, saved or typed, is of the address and user it
+/// was given for: it leaves the field when they change, so that it is never sent to another server by itself.
+struct ServerForm: Identifiable {
+    let id = UUID()
     var isOther: Bool
     var url: String { didSet { matchPassword() } }
     var user: String { didSet { matchPassword() } }
     var password = ""
-    private var saved = ""
+    /// Nil until the Keychain answers, and if it fails.
+    private var saved: String?
+    /// In use.
     private let address: ServerAddress?
+    /// What the password in the field is for.
+    private var destination: ServerAddress?
 
     init(_ address: ServerAddress?) {
-        self.address = address
+        (self.address, destination) = (address, address)
         (isOther, url, user) = (address != nil, address?.url ?? "", address?.user ?? "")
     }
 
+    private var typed: ServerAddress? { try? ServerAddress(typed: url, user: user) }
+
+    /// A password still not known is not a change: applying it would erase the one in the Keychain.
     var isChanged: Bool {
         guard isOther else { return address != nil }
-        return url != address?.url || user != address?.user || password != saved
+        guard let address, typed == address else { return true }
+        return password != saved ?? ""
     }
 
-    /// The password of the address in use, which may come after something was typed.
-    mutating func show(saved: String) {
+    /// The password of the address in use, which may come after something was typed, or after this form gave its
+    /// place to another one.
+    mutating func show(saved: String, askedBy form: ServerForm.ID) {
+        guard form == id else { return }
         self.saved = saved
-        matchPassword()
+        if password.isEmpty, typed == address { password = saved }
     }
 
     private mutating func matchPassword() {
-        if let address, (try? ServerAddress(typed: url, user: user)) == address {
-            if password.isEmpty { password = saved }
-        } else if password == saved { password = "" }
+        let typed = typed
+        // The same one, written in another way.
+        if typed == destination { return }
+        destination = typed
+        password = typed == address ? saved ?? "" : ""
     }
 }

@@ -33,6 +33,7 @@ final class WebtoonCanvas: PageScrollView, ReaderCanvas {
         guard let image = reader.images[page] else { return }
         layers[page]?.contents = image
         if strip.setRatio(Self.ratio(image), of: page) { place() } else { reader.report() }
+        if window != nil, layers[reader.current]?.contents != nil { reader.pageWasShown() }
     }
 
     private static func ratio(_ image: IOSurface) -> CGFloat { CGFloat(image.height) / CGFloat(max(1, image.width)) }

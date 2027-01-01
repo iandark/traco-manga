@@ -35,6 +35,9 @@ import Foundation
     /// By server: the number of a restore means nothing to another one.
     @ObservationIgnored private var unconfirmedIn: [String: Unconfirmed] = [:]
     var unconfirmed: Unconfirmed? { unconfirmedIn[server.key] }
+    /// The number of the last restore sent to each server. The answer to one before it says nothing about it.
+    @ObservationIgnored private var lastSentTo: [String: Int] = [:]
+    @ObservationIgnored private var sent = 0
     /// Changes with the server. What was asked before is not about the one in use.
     @ObservationIgnored private var session = 0
     private let server: Server
@@ -114,13 +117,16 @@ import Foundation
         guard let api = server.api else { return fail(ServerGone().localizedDescription) }
         // Known from here on, also if the server changes before the answer.
         let mine = session, key = server.key, before = unconfirmed
+        sent += 1
+        let number = sent
+        lastSentTo[key] = number
         unconfirmedIn[key] = .sent
         do throws(RestoreError) {
             let id = try await api.restoreBackup(backup.name, backup.file)
-            unconfirmedIn[key] = .started(id)
+            if lastSentTo[key] == number { unconfirmedIn[key] = .started(id) }
             if mine == session { await follow(id) }
         } catch {
-            if case .refused = error { unconfirmedIn[key] = before }
+            if case .refused = error, lastSentTo[key] == number { unconfirmedIn[key] = before }
             if mine == session { fail(error.message) }
         }
     }

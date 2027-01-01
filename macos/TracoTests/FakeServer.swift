@@ -23,10 +23,10 @@ import Testing
     private(set) var authorizations: Set<String?> = []
 
     /// Holds the next request with this text about this chapter: a change before it is made, the
-    /// pages with their answer ready.
-    private var held: (text: String, chapter: Int)?
+    /// pages with their answer ready. Without a chapter, one that `respond` answers, with its answer ready.
+    private var held: (text: String, chapter: Int?)?
     private var hasArrived = false
-    private var release: CheckedContinuation<Void, Never>?
+    private var timesLetGo = 0
 
     private let listener: NWListener
     private(set) var base = ""
@@ -65,16 +65,17 @@ import Testing
         return server
     }
 
-    func hold(_ text: String, chapter: Int) { (held, hasArrived) = ((text, chapter), false) }
+    func hold(_ text: String, chapter: Int? = nil) { (held, hasArrived) = ((text, chapter), false) }
     func waitForHeld(_ location: SourceLocation = #_sourceLocation) async {
         let end = ContinuousClock.now + .seconds(20)
-        while !hasArrived, ContinuousClock.now < end { try? await Task.sleep(for: .milliseconds(5)) }
-        if !hasArrived { Issue.record("never asked: \(held.map { "\($0.text) of \($0.chapter)" } ?? "nothing held")", sourceLocation: location) }
+        while !hasArrived, ContinuousClock.now < end {
+            do { try await Task.sleep(for: .milliseconds(5)) } catch { return }
+        }
+        if !hasArrived { Issue.record("never asked: \(held.map { "\($0.text) of \($0.chapter.map(String.init) ?? "any")" } ?? "nothing held")", sourceLocation: location) }
     }
     func letGo() {
         held = nil
-        release?.resume()
-        release = nil
+        timesLetGo += 1
     }
 
     func position(_ chapter: Int) -> ReadingPosition { chapters[chapter] ?? .init(page: 0, isRead: false) }
@@ -97,7 +98,12 @@ import Testing
             guard let part = await receive(connection) else { return connection.cancel() }
             body += part
         }
-        let reply = if let answer = respond?(head + "\r\n\r\n" + String(decoding: body, as: UTF8.self)) { Data(answer.utf8) } else if let file { file } else if !answers.isEmpty {
+        let request = head + "\r\n\r\n" + String(decoding: body, as: UTF8.self), answer = respond?(request)
+        if answer != nil, let held, held.chapter == nil, request.contains(held.text) {
+            self.held = nil
+            await stay()
+        }
+        let reply = if let answer { Data(answer.utf8) } else if let file { file } else if !answers.isEmpty {
             Data((answers.count > 1 ? answers.removeFirst() : answers[0]).utf8)
         } else { await reply(to: Data(body)) }
         let status = redirect.map { "302 Found\r\nLocation: \($0)" } ?? "200 OK"
@@ -117,7 +123,7 @@ import Testing
         let ids = (variables["id"] as? Int).map { [$0] } ?? variables["ids"] as? [Int] ?? []
         let isOpening = query.contains("fetchChapterPages")
         var isHeld = false
-        if let held, query.contains(held.text), ids.contains(held.chapter) { (isHeld, self.held) = (true, nil) }
+        if let held, let chapter = held.chapter, query.contains(held.text), ids.contains(chapter) { (isHeld, self.held) = (true, nil) }
         if isHeld, !isOpening { await stay() }
         if query.contains("trackProgress") {
             log.append("track \(ids[0])")
@@ -143,11 +149,11 @@ import Testing
         return try! JSONSerialization.data(withJSONObject: isRefused ? ["errors": [["message": "refused"]]] : ["data": data])
     }
 
+    /// Not forever: a test that fails before `letGo` must not leave this server waiting.
     private func stay() async {
-        await withCheckedContinuation {
-            release = $0
-            hasArrived = true
-        }
+        let before = timesLetGo, end = ContinuousClock.now + .seconds(60)
+        hasArrived = true
+        while timesLetGo == before, ContinuousClock.now < end { try? await Task.sleep(for: .milliseconds(5)) }
     }
 }
 

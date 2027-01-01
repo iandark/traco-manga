@@ -45,6 +45,7 @@ final class PagedCanvas: PageScrollView, ReaderCanvas {
         }
         if atStart { moveTo(CGPoint(x: reader.isRightToLeft ? layout.content.width - bounds.width : 0, y: 0)) }
         CATransaction.commit()
+        if window != nil, reader.images[reader.current] != nil { reader.pageWasShown() }
     }
 
     /// Only asked of the webtoon.

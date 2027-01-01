@@ -31,7 +31,7 @@ import XCTest
         try openFile("images")
         for (number, color) in [(1, "green"), (2, "blue"), (3, "red")] {
             try page(number, of: 3)
-            try eventually("page \(number) is \(color)") { try colorShown() == color }
+            try eventually("page \(number) is \(color)") { try colorShown(number, of: 3) == color }
             key(.space)
         }
         try closeReader()

@@ -184,6 +184,18 @@ extension ServiceTests {
             }
         }
 
+        /// What `check_release.py` waits for: a decoded page that no canvas shows is not enough.
+        @Test(arguments: [ReadingMode.single, .webtoon]) func aPageIsShownOnlyInAWindow(mode: ReadingMode) async throws {
+            preferences.mode = mode
+            try await withReader { reader, _ in
+                #expect(reader.hasShownPage)
+                let hidden = Reader(book: reader.book, path: "hidden", preferences: preferences) {}
+                hidden.load([0], keeping: 0...0)
+                try await wait { hidden.images[0] != nil }
+                #expect(!hidden.hasShownPage)
+            }
+        }
+
         /// One page or two are the same canvas, which goes on answering.
         @Test func aSecondPageAppearsAtOnce() async throws {
             try await withReader { reader, canvas in

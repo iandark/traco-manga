@@ -88,12 +88,13 @@ import XCTest
         try see(app.windows.images["Page \(page) of \(count)"], "page \(page) of \(count)", file: file, line: line)
     }
 
-    /// The strongest of red, green and blue in the middle of the page: the screen changes the exact color.
-    func colorShown() throws -> String {
-        let image = try XCTUnwrap(NSBitmapImageRep(data: app.windows.images.firstMatch.screenshot().pngRepresentation))
+    /// Which of red, green and blue is in the middle of the page: the screen changes the exact color. Nil for none
+    /// of them, as when nothing was drawn.
+    func colorShown(_ page: Int, of count: Int) throws -> String? {
+        let image = try XCTUnwrap(NSBitmapImageRep(data: app.windows.images["Page \(page) of \(count)"].screenshot().pngRepresentation))
         let color = try XCTUnwrap(image.colorAt(x: image.pixelsWide / 2, y: image.pixelsHigh / 2)?.usingColorSpace(.deviceRGB))
-        let parts = [("red", color.redComponent), ("green", color.greenComponent), ("blue", color.blueComponent)]
-        return try XCTUnwrap(parts.max { $0.1 < $1.1 }).0
+        let parts = [("red", color.redComponent), ("green", color.greenComponent), ("blue", color.blueComponent)].sorted { $0.1 > $1.1 }
+        return parts[0].1 > parts[1].1 + 0.2 ? parts[0].0 : nil
     }
 
     /// Waits for the screen to show it.

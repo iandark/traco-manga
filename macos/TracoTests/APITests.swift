@@ -108,48 +108,84 @@ import Testing
     }
 
     @Test func thePasswordStaysInTheKeychain() async throws {
-        let address = try ServerAddress(typed: "https://test.invalid", user: "me")
-        #expect(try await address.password() == "")
-        try await address.setPassword("first")
-        try await address.setPassword("sécret")
-        #expect(try await address.password() == "sécret")
-        #expect(try await ServerAddress(typed: "https://test.invalid", user: "you").password() == "")
-        try await address.deletePassword()
-        #expect(try await address.password() == "")
-        // Nothing to delete is not a failure.
-        try await address.deletePassword()
+        // Of this run only: one that was interrupted does not change the next.
+        let url = "https://\(UUID().uuidString.lowercased()).invalid", address = try ServerAddress(typed: url, user: "me")
+        do {
+            #expect(try await address.password() == "")
+            try await address.setPassword("first")
+            try await address.setPassword("sécret")
+            #expect(try await address.password() == "sécret")
+            #expect(try await ServerAddress(typed: url, user: "you").password() == "")
+            try await address.deletePassword()
+            #expect(try await address.password() == "")
+            // Nothing to delete is not a failure.
+            try await address.deletePassword()
+        } catch {
+            try? await address.deletePassword()
+            throw error
+        }
     }
 
-    @Test func thePasswordDoesNotFollowToAnotherServer() throws {
-        let address = try ServerAddress(typed: "https://a.invalid", user: "me")
-        func form() -> ServerForm {
-            var form = ServerForm(address)
-            form.show(saved: "secret")
-            return form
-        }
+    private static let inUse = try! ServerAddress(typed: "https://a.invalid", user: "me")
+
+    private func form(saved: String? = "secret") -> ServerForm {
+        var form = ServerForm(Self.inUse)
+        if let saved { form.show(saved: saved, askedBy: form.id) }
+        return form
+    }
+
+    @Test func thePasswordDoesNotFollowToAnotherServer() {
         #expect(form().password == "secret" && !form().isChanged)
         for change in [{ $0.url = "https://b.invalid" }, { $0.user = "you" }, { $0.url = "" }] as [(inout ServerForm) -> Void] {
-            var form = form()
-            change(&form)
-            #expect(form.password == "" && form.isChanged)
-            (form.url, form.user) = (address.url, address.user)
-            #expect(form.password == "secret" && !form.isChanged, "back to the one in use")
+            // The one saved, and one typed in its place.
+            for typed in [nil, "new"] {
+                var form = form()
+                if let typed { form.password = typed }
+                change(&form)
+                #expect(form.password == "" && form.isChanged)
+                (form.url, form.user) = (Self.inUse.url, Self.inUse.user)
+                #expect(form.password == "secret" && !form.isChanged, "back to the one in use")
+            }
         }
-        // The same server, written in another way.
+        // Typed for another one, and then for a third.
+        for change in [{ $0.url = "https://c.invalid" }, { $0.user = "you" }] as [(inout ServerForm) -> Void] {
+            var form = form()
+            form.url = "https://b.invalid"
+            form.password = "other"
+            form.url = "b.invalid/"
+            #expect(form.password == "other", "the same server, written in another way")
+            change(&form)
+            #expect(form.password == "")
+        }
         var same = form()
         same.url = "a.invalid/"
-        #expect(same.password == "secret")
-        // Typed for the new one: it stays.
-        var typed = form()
-        typed.url = "https://b.invalid"
-        typed.password = "other"
-        typed.user = "you"
-        #expect(typed.password == "other")
-        // The Keychain answers after the address was changed.
-        var late = ServerForm(address)
+        #expect(same.password == "secret" && !same.isChanged)
+    }
+
+    /// While the Keychain does not answer, or if it fails, there is no password to apply.
+    @Test func aPasswordNotKnownIsNotReplaced() {
+        var form = form(saved: nil)
+        #expect(!form.isChanged)
+        form.url = "https://a.invalid/"
+        #expect(!form.isChanged, "it would save an empty one")
+        form.show(saved: "secret", askedBy: form.id)
+        #expect(form.password == "secret" && !form.isChanged)
+        // Typed before the answer: it stays.
+        var typed = self.form(saved: nil)
+        typed.password = "new"
+        #expect(typed.isChanged)
+        typed.show(saved: "secret", askedBy: typed.id)
+        #expect(typed.password == "new" && typed.isChanged)
+        // The address was changed before the answer.
+        var late = self.form(saved: nil)
         late.url = "https://b.invalid"
-        late.show(saved: "secret")
+        late.show(saved: "secret", askedBy: late.id)
         #expect(late.password == "")
+        // Another server is in use since it was asked.
+        let old = self.form(saved: nil)
+        var new = ServerForm(try? ServerAddress(typed: "https://b.invalid", user: "me"))
+        new.show(saved: "secret", askedBy: old.id)
+        #expect(new.password == "" && !new.isChanged)
     }
 
     // MARK: Images

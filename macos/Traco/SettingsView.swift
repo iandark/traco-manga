@@ -92,7 +92,10 @@ private struct ServerChoice: View {
     private func show() async {
         let address = model.server.address
         form = ServerForm(address)
-        do { form.show(saved: try await address?.password() ?? "") } catch { failure = error.localizedDescription }
+        let asked = form.id
+        do { form.show(saved: try await address?.password() ?? "", askedBy: asked) } catch {
+            if form.id == asked { failure = error.localizedDescription }
+        }
     }
 
     /// Only when asked: changing it stops the server and leaves what is being read there.

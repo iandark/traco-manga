@@ -198,6 +198,37 @@ import Testing
         #expect(state.changes == ["library 1 false"] && details.manga?.inLibrary == false && !details.isChangingLibrary)
     }
 
+    /// The answer to what was asked before the change has the manga as it was.
+    @Test func aLateAnswerDoesNotUndoTheLibrary() async throws {
+        let model = try await app(), details = await details(model)
+        for isIn in [false, true] {
+            state.read.formUnion(isIn ? [3] : [2])
+            fake.hold("orderBy: SOURCE_ORDER")
+            let loading = Task { await details.load() }
+            await fake.waitForHeld()
+            _ = await details.toggleLibrary()
+            fake.letGo()
+            await loading.value
+            #expect(details.manga?.inLibrary == isIn && state.library.contains(1) == isIn)
+            #expect(details.chapters.filter(\.isRead).map(\.id) == (isIn ? [1, 2, 3] : [1, 2]), "the rest of the answer is used")
+        }
+    }
+
+    @Test func aDownloadWaitsForTheChangeOfTheLibrary() async throws {
+        let model = try await app(), details = await details(model)
+        fake.hold("updateManga(")
+        let removing = Task { await details.toggleLibrary() }
+        await fake.waitForHeld()
+        let downloads = [3, 4].map { chapter in Task { await details.download([chapter]) } }
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(state.changes == ["library 1 false"])
+        fake.letGo()
+        #expect(await !removing.value)
+        for download in downloads { await download.value }
+        #expect(state.changes.filter { $0.hasPrefix("library") } == ["library 1 false", "library 1 true"], "added once")
+        #expect(state.changes.count == 4 && details.manga?.inLibrary == true && state.library.contains(1))
+    }
+
     @Test func downloadsStartFromTheNextToRead() async throws {
         let model = try await app(), details = await details(model)
         await details.downloadUnread(1)
@@ -560,6 +591,48 @@ import Testing
         await backup.start()
         guard case .ready = backup.state else { throw Unexpected() }
         #expect(backup.unconfirmed == nil)
+    }
+
+    /// The server is left and comes back, and another restore starts before the first one is answered.
+    @Test(arguments: [#"{"data":{"restoreBackup":{"id":"1"}}}"#, #"{"errors":[{"message":"refused"}]}"#])
+    func aLateAnswerIsNotAboutTheNewestRestore(late: String) async throws {
+        let model = try await app(), other = try await FakeServer(), first = try #require(model.server.address), backup = model.backup
+        let file = FileManager.default.temporaryDirectory.appending(component: "\(UUID().uuidString).tachibk")
+        try Data("x".utf8).write(to: file)
+        defer { try? FileManager.default.removeItem(at: file) }
+        var status = #"{"state":"RESTORING_MANGA","totalManga":2,"mangaProgress":1}"#, sent = 0, asked = 0
+        fake.respond = {
+            if $0.contains("aboutServer") { return #"{"data":{"aboutServer":{"version":"v2"}}}"# }
+            if $0.contains("validateBackup") { return #"{"data":{"validateBackup":{"missingSources":[],"missingTrackers":[]}}}"# }
+            if $0.contains("restoreBackup") {
+                sent += 1
+                return sent == 1 ? late : #"{"data":{"restoreBackup":{"id":"2"}}}"#
+            }
+            asked += 1
+            return #"{"data":{"restoreStatus":\#(status)}}"#
+        }
+        backup.choose = { file }
+        await backup.start()
+        guard case .ready(let ready) = backup.state else { throw Unexpected() }
+        fake.hold("restoreBackup")
+        let before = Task { await backup.restore(ready) }
+        await fake.waitForHeld()
+        await model.use(try ServerAddress(typed: other.base, user: ""))
+        await model.use(first)
+        model.server.start()
+        try await wait { model.server.api != nil }
+        await backup.start()
+        guard case .unsure = backup.state else { throw Unexpected() }
+        await backup.startAnyway()
+        guard case .ready(let again) = backup.state else { throw Unexpected() }
+        let newest = Task { await backup.restore(again) }
+        try await wait { asked > 0 }
+        fake.letGo()
+        await before.value
+        #expect(backup.unconfirmed == .started("2") && backup.isBusy)
+        status = "null"
+        await newest.value
+        #expect(backup.unconfirmed == nil && !backup.isBusy)
     }
 
     /// The file is chosen, and the server changes before it is confirmed.

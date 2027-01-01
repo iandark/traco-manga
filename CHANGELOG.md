@@ -16,11 +16,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - macOS: the password of a server is no longer kept in the settings, and sent, when the address or the user is changed to another one.
-- macOS: a password that the Keychain refuses no longer deletes the one that was saved.
-- macOS: a restore is no longer followed in another server when the server is changed meanwhile.
+- macOS: a password that the Keychain refuses, or takes long to give, no longer deletes the one that was saved.
+- macOS: a restore is no longer followed in another server when the server is changed meanwhile, nor confused with a later one.
 - macOS: a slow tracker no longer delays saving the reading progress.
 - macOS: pages already loaded no longer look stretched when changing to the webtoon mode.
-- macOS: two fast clicks on "Add to library" no longer show the opposite of what the server has.
+- macOS: two fast clicks on "Add to library", or refreshing and downloading at the same time, no longer show the opposite of what the server has.
 - macOS: what is removed from the history no longer comes back when the list was loading.
 - macOS: an image larger than 64 MB is refused before it is all downloaded, and not asked for again.
 
