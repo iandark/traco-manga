@@ -214,6 +214,32 @@ import Testing
         }
     }
 
+    @Test func aLateAnswerDoesNotUndoTheChapters() async throws {
+        let model = try await app(), details = await details(model)
+        func during(_ change: () async -> Void) async {
+            fake.hold("orderBy: SOURCE_ORDER")
+            let loading = Task { await details.load() }
+            await fake.waitForHeld()
+            await change()
+            fake.letGo()
+            await loading.value
+        }
+        await during {
+            await details.setRead([2, 3], true)
+            await details.setRead([1, 3], false)
+            await details.deleteDownload(2)
+        }
+        #expect(details.chapters.filter(\.isRead).map(\.id) == [2] && !details.chapters.contains(where: \.isDownloaded))
+        // What the server refuses is not shown.
+        state.refused = ["updateChapters"]
+        await during { await details.setRead([4], true) }
+        #expect(details.chapters.filter(\.isRead).map(\.id) == [2])
+        // Changed elsewhere since: only the answers to what was asked before are corrected.
+        state.read = [4]
+        await details.load()
+        #expect(details.chapters.filter(\.isRead).map(\.id) == [4])
+    }
+
     @Test func aDownloadWaitsForTheChangeOfTheLibrary() async throws {
         let model = try await app(), details = await details(model)
         fake.hold("updateManga(")

@@ -148,8 +148,8 @@ enum Loading {
     /// The manga going in or out of the library: one at a time.
     private var libraryChange: Task<Void, any Error>?
     var isChangingLibrary: Bool { libraryChange != nil }
-    /// How many were made. What was asked before one of them may bring the manga as it was.
-    @ObservationIgnored private var libraryChanges = 0
+    /// What was changed here, in order, once the server confirmed it.
+    @ObservationIgnored private var changes: [(DetailsModel) -> Void] = []
     var isNewestFirst = true
     var showsOnlyUnread = false
     private let server: Server
@@ -175,16 +175,16 @@ enum Loading {
         guard let api = server.api else { return }
         if refreshing { isRefreshing = true }
         defer { if refreshing { isRefreshing = false } }
-        let isFirst = manga == nil, changes = libraryChanges
+        let isFirst = manga == nil, changesBefore = changes.count
         let failure = await load({
             let (manga, chapters) = try await api.manga(link.id, refreshing: refreshing)
             // Outside the library, the server only has what the list of the source brought.
             let isIncomplete = chapters.isEmpty || isFirst && !manga.inLibrary
             return isIncomplete && !refreshing ? try await api.manga(link.id, refreshing: true) : (manga, chapters)
         }) {
-            let isIn = manga?.inLibrary
             (manga, chapters) = $0
-            if changes != libraryChanges, let isIn { manga?.inLibrary = isIn }
+            // The answer may have been ready before the changes made since it was asked.
+            for change in changes[changesBefore...] { change(self) }
         }
         if manga != nil {
             if let failure { notices.show(String(localized: "Error: \(failure)")) } else if refreshing {
@@ -193,12 +193,22 @@ enum Loading {
         }
     }
 
+    /// Shows a change that the server confirmed, also over an answer that comes later without it.
+    private func show(_ change: @escaping (DetailsModel) -> Void) {
+        changes.append(change)
+        change(self)
+    }
+
     /// By the progress queue: a page saved just before must not undo it.
     func setRead(_ ids: [Int], _ isRead: Bool) async {
         guard let progress = server.progress, !ids.isEmpty else { return }
         await report {
             try await progress.setRead(ids, isRead)
-            for index in chapters.indices where ids.contains(chapters[index].id) { chapters[index].position = .init(page: 0, isRead: isRead) }
+            show { details in
+                for index in details.chapters.indices where ids.contains(details.chapters[index].id) {
+                    details.chapters[index].position = .init(page: 0, isRead: isRead)
+                }
+            }
             await libraryChanged()
         }
     }
@@ -226,8 +236,7 @@ enum Loading {
         let change = Task {
             defer { libraryChange = nil }
             try await api.setInLibrary(link.id, isIn)
-            libraryChanges += 1
-            manga?.inLibrary = isIn
+            show { $0.manga?.inLibrary = isIn }
         }
         libraryChange = change
         try await change.value
@@ -265,7 +274,9 @@ enum Loading {
         guard let api = server.api else { return }
         await report {
             try await api.deleteDownloads([chapter])
-            if let index = chapters.firstIndex(where: { $0.id == chapter }) { chapters[index].isDownloaded = false }
+            show { details in
+                if let index = details.chapters.firstIndex(where: { $0.id == chapter }) { details.chapters[index].isDownloaded = false }
+            }
             notices.show(String(localized: "Download deleted"))
             await libraryChanged()
         }

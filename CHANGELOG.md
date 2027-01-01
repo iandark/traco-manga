@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - macOS: a slow tracker no longer delays saving the reading progress.
 - macOS: pages already loaded no longer look stretched when changing to the webtoon mode.
 - macOS: two fast clicks on "Add to library", or refreshing and downloading at the same time, no longer show the opposite of what the server has.
+- macOS: chapters marked as read, or downloads deleted, while the manga is refreshed no longer go back to how they were.
 - macOS: what is removed from the history no longer comes back when the list was loading.
 - macOS: an image larger than 64 MB is refused before it is all downloaded, and not asked for again.
 
