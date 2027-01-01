@@ -34,6 +34,9 @@ import Foundation
     @ObservationIgnored private let program: ServerProcess.Program
     @ObservationIgnored private var process: ServerProcess?
     @ObservationIgnored private var starting: Task<Void, Never>?
+    /// SwiftUI may draw a screen that needs the server when told that `state` will change, before it does: that
+    /// screen still sees it stopped, and asks again. Two servers cannot have the same data open.
+    @ObservationIgnored private var isStarting = false
 
     init(address: ServerAddress? = nil, files: ServerFiles = .standard, program: ServerProcess.Program = .init()) {
         self.address = address
@@ -43,11 +46,13 @@ import Foundation
 
     /// Starts it, unless it is starting or running.
     func start() {
-        if isOnHold { return }
+        if isOnHold || isStarting { return }
         switch state {
         case .starting, .ready, .stopping: return
         case .stopped, .failed: break
         }
+        isStarting = true
+        defer { isStarting = false }
         state = .starting(String(localized: "Starting server…"), nil)
         starting = Task {
             do {

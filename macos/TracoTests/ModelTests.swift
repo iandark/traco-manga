@@ -760,6 +760,25 @@ import Testing
         await model.server.stop()
     }
 
+    /// SwiftUI draws the section when told that the state will change, and it asks for the server again.
+    @Test func theServerStartsOnceWhenAskedWhileItsStateChanges() async throws {
+        let fake = try await FakeServer()
+        var asked = 0, again = 0
+        fake.respond = { _ in asked += 1; return #"{"data":{"aboutServer":{"version":"v2"}}}"# }
+        let server = Server(address: try ServerAddress(typed: fake.base, user: ""))
+        withObservationTracking { _ = server.state } onChange: {
+            MainActor.assumeIsolated {
+                again += 1
+                // Without end if each one started another.
+                if again == 1 { server.start() }
+            }
+        }
+        server.start()
+        try await wait { server.api != nil }
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(asked == 1 && again == 1)
+    }
+
     @Test func theSettingsAreNotWhereTheAppOpens() async throws {
         let model = try await app()
         model.section = .history

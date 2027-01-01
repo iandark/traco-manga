@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- macOS: the included server is no longer started twice when the app opens in a section that needs it, which could show that it had stopped.
 - macOS: the password of a server is no longer kept in the settings, and sent, when the address or the user is changed to another one.
 - macOS: a password that the Keychain refuses, or takes long to give, no longer deletes the one that was saved.
 - macOS: a restore is no longer followed in another server when the server is changed meanwhile, nor confused with a later one.

@@ -69,11 +69,10 @@ import Testing
         server.hold("updateChapter(", chapter: 10)
         save(10, 1)
         await server.waitForHeld()
-        async let first = outcome(1)
-        await Task.yield()
+        let first = queue.flush(ofManga: 1)
         save(10, 2)
         server.letGo()
-        #expect(await first == .pending)
+        #expect(await first.value == .pending)
         #expect(await outcome(1) == .failed)
     }
 
@@ -226,6 +225,8 @@ import Testing
         save(10, 2)
         server.letGo()
         #expect(await first.value == .pending, "page 1 failed and page 2 was not sent yet")
+        #expect(await outcome(1) == .failed)
+        // The trackers may have been queued again after what the line above waited for.
         #expect(await outcome(1) == .failed)
         #expect(server.log == ["progress 10:1 refused", "progress 10:1 refused", "progress 10:2 refused", "progress 10:2 refused"])
         server.failing = []
