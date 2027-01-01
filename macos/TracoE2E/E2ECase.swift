@@ -88,6 +88,23 @@ import XCTest
         try see(app.windows.images["Page \(page) of \(count)"], "page \(page) of \(count)", file: file, line: line)
     }
 
+    /// The strongest of red, green and blue in the middle of the page: the screen changes the exact color.
+    func colorShown() throws -> String {
+        let image = try XCTUnwrap(NSBitmapImageRep(data: app.windows.images.firstMatch.screenshot().pngRepresentation))
+        let color = try XCTUnwrap(image.colorAt(x: image.pixelsWide / 2, y: image.pixelsHigh / 2)?.usingColorSpace(.deviceRGB))
+        let parts = [("red", color.redComponent), ("green", color.greenComponent), ("blue", color.blueComponent)]
+        return try XCTUnwrap(parts.max { $0.1 < $1.1 }).0
+    }
+
+    /// Waits for the screen to show it.
+    func eventually(_ what: String, file: StaticString = #filePath, line: UInt = #line, _ isTrue: () throws -> Bool) throws {
+        let end = Date.now + Self.timeout
+        while try !isTrue() {
+            if Date.now > end { try stop("not seen: \(what)", file, line) }
+            pause(0.2)
+        }
+    }
+
     func closeReader() throws {
         key(.escape)
         try gone(app.windows.images.matching(NSPredicate(format: "label BEGINSWITH 'Page'")).firstMatch)
@@ -176,6 +193,12 @@ import XCTest
     func setInLibrary(_ manga: String, _ isIn: Bool) async throws {
         try await query("mutation($id: Int!, $in: Boolean!) { updateManga(input: { id: $id, patch: { inLibrary: $in } }) { manga { id } } }",
                         ["id": try await id(of: manga), "in": isIn])
+    }
+
+    /// When the library was last updated, in the clock of the server.
+    func lastUpdate() async throws -> Int {
+        let data = try await query("{ lastUpdateTimestamp { timestamp } }")
+        return try XCTUnwrap(((data["lastUpdateTimestamp"] as? [String: Any])?["timestamp"] as? String).flatMap { Int($0) })
     }
 
     func categories() async throws -> [String] {

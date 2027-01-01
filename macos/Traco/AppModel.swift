@@ -315,6 +315,7 @@ enum Destination: Hashable {
         sources.clear()
         downloads.clear()
         serverSettings.clear()
+        backup.clear()
         await server.use(address)
     }
 }

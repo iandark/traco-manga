@@ -200,7 +200,7 @@ import Testing
         save(10, 30)
         queue.track(2)
         queue.track(1)
-        _ = await outcome()
+        await queue.finish(within: .seconds(10))
         #expect(server.log == ["progress 10:30 refused", "progress 10:30 refused", "track 2"])
     }
 
@@ -211,6 +211,7 @@ import Testing
         save(10, 5)
         _ = await outcome()
         #expect(await outcome() == .saved)
+        await queue.finish(within: .seconds(10))
         #expect(server.log == ["progress 10:5", "track 1"])
     }
 
@@ -230,11 +231,11 @@ import Testing
         server.failing = []
         save(10, 3)
         queue.track(1)
-        _ = await outcome()
+        await queue.finish(within: .seconds(10))
         #expect(server.log.dropFirst(4) == ["progress 10:3", "track 1"])
     }
 
-    @Test func trackersPutOffAreAskedOnceTheNextPositionIsSaved() async {
+    @Test func trackersPutOffAreAskedOnceTheNextPositionIsSaved() async throws {
         server.failing = [10]
         server.hold("updateChapter(", chapter: 10)
         save(10, 1)
@@ -243,10 +244,30 @@ import Testing
         save(10, 2)
         server.letGo()
         // The first one is tried twice: accepted from the next one on.
-        while server.log.count < 2 { try? await Task.sleep(for: .milliseconds(5)) }
+        try await wait { server.log.count >= 2 }
         server.failing = []
         _ = await outcome()
         #expect(await outcome() == .saved)
+        await queue.finish(within: .seconds(10))
         #expect(server.log.suffix(2) == ["progress 10:2", "track 1"])
+    }
+
+    /// The trackers are services of others. What is read meanwhile does not wait for them.
+    @Test func aSlowTrackerDoesNotHoldThePositions() async {
+        server.hold("trackProgress", chapter: 1)
+        save(10, 3)
+        queue.track(1)
+        await server.waitForHeld()
+        save(11, 1, manga: 2)
+        queue.track(2)
+        #expect(await outcome() == .saved)
+        #expect(server.log == ["progress 10:3", "progress 11:1"])
+        // Nor does the end of the app, for longer than its limit.
+        let start = ContinuousClock.now
+        await queue.finish(within: .milliseconds(200))
+        #expect(ContinuousClock.now - start < .seconds(5))
+        server.letGo()
+        await queue.finish(within: .seconds(10))
+        #expect(server.log.suffix(2) == ["track 1", "track 2"], "still one at a time")
     }
 }

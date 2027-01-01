@@ -78,8 +78,9 @@ import XCTest
         try await setPosition("Beta", "Chapter 1", page: 0, isRead: false)
         try launch("updates")
         try see(button("Check for new chapters"))
+        let before = try await lastUpdate()
         key("r", .command)
-        try see(containing("chapters"), "the result of the check", timeout: 60)
+        try await eventually("the update") { try await lastUpdate() > before }
         choose("Library", in: "View")
         try openManga("Beta")
         // The chapters of the local source are already on disk: the server takes the request and drops it.

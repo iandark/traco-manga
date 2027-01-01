@@ -117,7 +117,10 @@ enum Loading {
     func load() async {
         guard let api = server.api else { return }
         let filter = preferences.historyFilter(on: server.key)
-        await load({ try await api.history(isVisible: filter) }) { entries = $0 }
+        await load({ try await api.history(isVisible: filter) }) {
+            // Something may have been removed meanwhile.
+            entries = $0.filter(preferences.historyFilter(on: server.key))
+        }
     }
 
     func remove(_ entry: HistoryEntry) {
@@ -142,6 +145,8 @@ enum Loading {
     /// From the oldest to the newest.
     private(set) var chapters: [Chapter] = []
     private(set) var isRefreshing = false
+    /// While the manga goes in or out of the library.
+    private(set) var isChangingLibrary = false
     var isNewestFirst = true
     var showsOnlyUnread = false
     private let server: Server
@@ -197,14 +202,17 @@ enum Loading {
 
     /// Returns whether to ask for its categories: when it was added, and there are any.
     func toggleLibrary() async -> Bool {
-        guard let api = server.api, let manga else { return false }
+        guard let api = server.api, let manga, !isChangingLibrary else { return false }
+        isChangingLibrary = true
+        defer { isChangingLibrary = false }
+        let isIn = !manga.inLibrary
         var asks = false
         await report {
-            try await api.setInLibrary(manga.id, !manga.inLibrary)
-            self.manga?.inLibrary.toggle()
-            notices.show(manga.inLibrary ? String(localized: "Removed from the library") : String(localized: "Added to the library"))
+            try await api.setInLibrary(manga.id, isIn)
+            self.manga?.inLibrary = isIn
+            notices.show(isIn ? String(localized: "Added to the library") : String(localized: "Removed from the library"))
             await libraryChanged()
-            asks = !manga.inLibrary ? try await !api.categories().isEmpty : false
+            asks = isIn ? try await !api.categories().isEmpty : false
         }
         return asks
     }

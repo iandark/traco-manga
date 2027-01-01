@@ -63,63 +63,54 @@ private struct Appearance: View {
 /// Where the library is.
 private struct ServerChoice: View {
     let model: AppModel
-    @State private var isOther = false
-    @State private var url = ""
-    @State private var user = ""
-    @State private var password = ""
-    @State private var saved = ""
+    @State private var form = ServerForm(nil)
     @State private var failure: String?
     @State private var isApplying = false
 
     var body: some View {
         BoxGroup("Server") {
-            PickerRow("Library from", value: $isOther) {
+            PickerRow("Library from", value: $form.isOther) {
                 Text("This Mac").tag(false)
                 Text("Another Suwayomi server").tag(true)
             }
-            if isOther {
-                FieldRow(name: "Address", text: $url, prompt: "https://")
-                FieldRow(name: "User", text: $user)
-                FieldRow(name: "Password", text: $password, isSecret: true)
+            if form.isOther {
+                FieldRow(name: "Address", text: $form.url, prompt: "https://")
+                FieldRow(name: "User", text: $form.user)
+                FieldRow(name: "Password", text: $form.password, isSecret: true)
             } else if let folder = model.server.dataFolder {
                 ActionRow("Data folder", "Show in Finder", icon: "folder") { NSWorkspace.shared.open(folder) }
             }
             if failure != nil { FailureText(failure: failure).modifier(RowSpace()) }
-            if isOther || model.server.address != nil {
-                Button("Use this server", action: apply).buttonStyle(PillButton(kind: .main, isSmall: true)).disabled(isApplying || !isChanged)
+            if form.isOther || model.server.address != nil {
+                Button("Use this server", action: apply).buttonStyle(PillButton(kind: .main, isSmall: true)).disabled(isApplying || !form.isChanged)
                     .frame(maxWidth: .infinity, alignment: .trailing).modifier(RowSpace())
             }
         }
-        .onAppear(perform: show)
+        .task { await show() }
     }
 
-    private var isChanged: Bool {
-        guard isOther else { return model.server.address != nil }
-        return url != model.server.address?.url || user != model.server.address?.user || password != saved
-    }
-
-    private func show() {
+    private func show() async {
         let address = model.server.address
-        (isOther, url, user) = (address != nil, address?.url ?? "", address?.user ?? "")
-        do { saved = try address?.password() ?? "" } catch { failure = error.localizedDescription }
-        password = saved
+        form = ServerForm(address)
+        do { form.show(saved: try await address?.password() ?? "") } catch { failure = error.localizedDescription }
     }
 
     /// Only when asked: changing it stops the server and leaves what is being read there.
     private func apply() {
         failure = nil
-        do {
-            let old = model.server.address
-            let address = isOther ? try ServerAddress(typed: url, user: user) : nil
-            try address?.setPassword(password)
-            if let old, old != address { old.deletePassword() }
-            isApplying = true
-            Task {
+        isApplying = true
+        Task {
+            defer { isApplying = false }
+            do {
+                let old = model.server.address
+                let address = form.isOther ? try ServerAddress(typed: form.url, user: form.user) : nil
+                try await address?.setPassword(form.password)
                 await model.use(address)
-                isApplying = false
-                show()
-            }
-        } catch { failure = error.localizedDescription }
+                await show()
+                // Only now: until here, what was in use could still be needed.
+                if let old, old != address { try await old.deletePassword() }
+            } catch { failure = error.localizedDescription }
+        }
     }
 }
 

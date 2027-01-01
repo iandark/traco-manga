@@ -5829,6 +5829,22 @@
         }
       }
     },
+    "another server is in use": {
+      "localizations": {
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "outro servidor está em uso"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "se está usando otro servidor"
+          }
+        }
+      }
+    },
     "Timed out": {
       "localizations": {
         "pt": {

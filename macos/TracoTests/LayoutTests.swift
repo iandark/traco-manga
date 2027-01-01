@@ -40,6 +40,13 @@ struct LayoutTests {
         #expect(strip.y(of: place) == 1450)
     }
 
+    /// Their images do not arrive again.
+    @Test func theStripStartsWithWhatIsKnown() {
+        var strip = Strip(count: 3, known: [1: 0.5])
+        strip.setWidth(100)
+        #expect(strip.tops == [0, 150, 200, 350])
+    }
+
     @Test func currentPageOfTheStrip() {
         var strip = Strip(count: 4)
         strip.setWidth(100)

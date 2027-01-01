@@ -107,13 +107,69 @@ import Testing
         #expect(try ServerAddress(typed: " example.com/ ", user: " me ").url == "https://example.com")
     }
 
-    @Test func thePasswordStaysInTheKeychain() throws {
+    @Test func thePasswordStaysInTheKeychain() async throws {
         let address = try ServerAddress(typed: "https://test.invalid", user: "me")
-        defer { address.deletePassword() }
-        try address.setPassword("first")
-        try address.setPassword("sécret")
-        #expect(try address.password() == "sécret")
-        address.deletePassword()
-        #expect(try address.password() == "")
+        #expect(try await address.password() == "")
+        try await address.setPassword("first")
+        try await address.setPassword("sécret")
+        #expect(try await address.password() == "sécret")
+        #expect(try await ServerAddress(typed: "https://test.invalid", user: "you").password() == "")
+        try await address.deletePassword()
+        #expect(try await address.password() == "")
+        // Nothing to delete is not a failure.
+        try await address.deletePassword()
+    }
+
+    @Test func thePasswordDoesNotFollowToAnotherServer() throws {
+        let address = try ServerAddress(typed: "https://a.invalid", user: "me")
+        func form() -> ServerForm {
+            var form = ServerForm(address)
+            form.show(saved: "secret")
+            return form
+        }
+        #expect(form().password == "secret" && !form().isChanged)
+        for change in [{ $0.url = "https://b.invalid" }, { $0.user = "you" }, { $0.url = "" }] as [(inout ServerForm) -> Void] {
+            var form = form()
+            change(&form)
+            #expect(form.password == "" && form.isChanged)
+            (form.url, form.user) = (address.url, address.user)
+            #expect(form.password == "secret" && !form.isChanged, "back to the one in use")
+        }
+        // The same server, written in another way.
+        var same = form()
+        same.url = "a.invalid/"
+        #expect(same.password == "secret")
+        // Typed for the new one: it stays.
+        var typed = form()
+        typed.url = "https://b.invalid"
+        typed.password = "other"
+        typed.user = "you"
+        #expect(typed.password == "other")
+        // The Keychain answers after the address was changed.
+        var late = ServerForm(address)
+        late.url = "https://b.invalid"
+        late.show(saved: "secret")
+        #expect(late.password == "")
+    }
+
+    // MARK: Images
+
+    @Test func anImageTooLargeIsNotAskedForAgain() async throws {
+        let server = try await FakeServer()
+        var asked = 0
+        server.respond = { _ in asked += 1; return String(repeating: "x", count: 1000) }
+        let file = try await server.api.file("/page", limit: 1000)
+        #expect(try file.seekToEnd() == 1000)
+        await #expect(throws: Traco.DecoderError.tooBig) { try await Turnstile(1).file("/page", server.api, limit: 999) }
+        #expect(asked == 2)
+    }
+
+    /// Also with what watches the size of the download.
+    @Test func anImageIsNotTakenFromAnotherServer() async throws {
+        let server = try await FakeServer(), other = try await FakeServer()
+        other.file = Data("x".utf8)
+        server.redirect = other.base + "/page"
+        await #expect(throws: (any Error).self) { try await server.api.file("/page") }
+        #expect(other.authorizations.isEmpty)
     }
 }

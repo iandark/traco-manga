@@ -86,21 +86,20 @@ and `⌘R` reloads.
 
 What differs from Linux:
 
-- **The options are in the toolbar of the window**, which stays, and hides only in full screen. The bar with the
-  page slider hides by itself.
+- **The bars are over the page**, the options at the top and the page slider at the bottom, and hide by themselves.
+  With VoiceOver they stay.
 - **A trackpad gesture turns one page.** In a page larger than the screen it only scrolls, and the next
   gesture turns. Pinching changes the width of the webtoon, and the place in the page is kept.
 - **A double click makes it full screen only in the center**, so that fast clicks on the sides just turn pages.
 - **The reason why a page failed stays over it**, instead of a notice that goes away.
-- **An image opened alone does not open its folder**: the sandbox gives access only to what was chosen. Open
-  the folder to read all of it.
-- **The theme follows the system**, until changed in the settings.
+- **An image opened alone shows the others of its folder only if the app can read the folder**: the sandbox gives
+  access to what was chosen, so normally only the image is shown. Open the folder to read all of it.
 
 The texts are in `Localizable.xcstrings`, in English, Portuguese and Spanish; the ones that Linux also has are equal.
 
-Measured on 2026-12-29 on a MacBook M1 Pro, optimized, with a CBZ of 384 MB and 120 pages: first page in 0.4 s
-(not optimized), one lost frame in 1918 scrolling at up to 4000 points per second at 120 Hz, no CPU while still,
-and memory peaks of at most 210 MB, adding the app and the service.
+Measured on 2026-12-29, before version 1.1.0, on a MacBook M1 Pro with a CBZ of 384 MB and 120 pages. In a build that was
+not optimized: first page in 0.4 s. In an optimized one: one lost frame in 1918 scrolling at up to 4000 points per
+second at 120 Hz, no CPU while still, and memory peaks of at most 210 MB, adding the app and the service.
 
 ## The server
 

@@ -189,6 +189,15 @@ import Testing
         #expect(await !details.toggleLibrary() && details.manga?.inLibrary == true)
     }
 
+    /// The second click of two fast ones asks for nothing, and what is shown is what the server has.
+    @Test func theLibraryChangesOnceAtATime() async throws {
+        let model = try await app(), details = await details(model)
+        async let first = details.toggleLibrary()
+        async let second = details.toggleLibrary()
+        _ = await (first, second)
+        #expect(state.changes == ["library 1 false"] && details.manga?.inLibrary == false && !details.isChangingLibrary)
+    }
+
     @Test func downloadsStartFromTheNextToRead() async throws {
         let model = try await app(), details = await details(model)
         await details.downloadUnread(1)
@@ -494,7 +503,75 @@ import Testing
         #expect(MangaTracking.name("Plan to read") != "" && MangaTracking.name("Something new") == "Something new")
     }
 
+    /// What is removed while the history loads does not come back with the answer.
+    @Test func whatIsForgottenWhileLoadingStaysForgotten() async throws {
+        let now = Int(Date.now.timeIntervalSince1970), model = try await app(), history = model.history, state = state
+        state.history = [(1, 1, now - 10), (2, 2, now - 20), (3, 3, now - 30)]
+        await history.load()
+        for (isAll, left) in [(false, [2, 3]), (true, [])] {
+            // Between the question, whose filter was taken before, and the answer.
+            fake.respond = { request in
+                if request.contains("lastReadAt") { isAll ? history.removeAll() : history.remove(history.entries[0]) }
+                return Self.answer(request, state)
+            }
+            await history.load()
+            #expect(history.entries.map(\.id) == left)
+        }
+    }
+
     // MARK: Backup
+
+    /// The restore of a server is not followed in another one, and is asked about when the first comes back.
+    @Test func aRestoreStaysWithItsServer() async throws {
+        let model = try await app(), other = try await FakeServer(), first = try #require(model.server.address)
+        let file = FileManager.default.temporaryDirectory.appending(component: "\(UUID().uuidString).tachibk")
+        try Data("x".utf8).write(to: file)
+        defer { try? FileManager.default.removeItem(at: file) }
+        let about = #"{"data":{"aboutServer":{"version":"v2"}}}"#
+        var status = #"{"state":"RESTORING_MANGA","totalManga":2,"mangaProgress":1}"#, asked = 0, askedOther = 0
+        fake.respond = {
+            if $0.contains("restoreStatus") { asked += 1 }
+            return $0.contains("aboutServer") ? about
+                : $0.contains("validateBackup") ? #"{"data":{"validateBackup":{"missingSources":[],"missingTrackers":[]}}}"#
+                : $0.contains("restoreBackup") ? #"{"data":{"restoreBackup":{"id":"1"}}}"# : #"{"data":{"restoreStatus":\#(status)}}"#
+        }
+        other.respond = {
+            if $0.contains("estore") { askedOther += 1 }
+            return about
+        }
+        let backup = model.backup
+        backup.choose = { file }
+        await backup.start()
+        guard case .ready(let ready) = backup.state else { throw Unexpected() }
+        let restoring = Task { await backup.restore(ready) }
+        try await wait { asked > 0 }
+        await model.use(try ServerAddress(typed: other.base, user: ""))
+        #expect(!backup.isBusy && backup.unconfirmed == nil && model.notices.text != nil)
+        model.server.start()
+        try await wait { model.server.api != nil }
+        await restoring.value
+        #expect(askedOther == 0 && !backup.isBusy)
+
+        await model.use(first)
+        #expect(backup.unconfirmed == .started("1"))
+        model.server.start()
+        try await wait { model.server.api != nil }
+        status = "null"
+        await backup.start()
+        guard case .ready = backup.state else { throw Unexpected() }
+        #expect(backup.unconfirmed == nil)
+    }
+
+    /// The file is chosen, and the server changes before it is confirmed.
+    @Test func aBackupChosenForAnotherServerIsDropped() async throws {
+        let model = try await app(), other = try await FakeServer(), address = try ServerAddress(typed: other.base, user: "")
+        model.backup.choose = {
+            await model.use(address)
+            return URL(filePath: "/nowhere")
+        }
+        await model.backup.start()
+        #expect(!model.backup.isBusy && model.notices.text == nil)
+    }
 
     @Test func aRestoreThatFailsIsOver() async throws {
         let model = try await app()

@@ -63,7 +63,7 @@ import Foundation
     }
 
     private func connect(to address: ServerAddress) async throws -> API {
-        let api = API(base: address.url, user: address.user, password: try address.password())
+        let api = API(base: address.url, user: address.user, password: try await address.password())
         guard await api.ping() else {
             throw APIError(message: String(localized: "The server at \(address.url) does not answer, or did not accept the user and the password."))
         }
@@ -115,7 +115,7 @@ import Foundation
         let isReady = if case .ready = state { true } else { false }
         starting?.cancel()
         state = .stopping
-        if isReady { _ = await progress?.outcome(within: .seconds(5)) }
+        if isReady { await progress?.finish(within: .seconds(5)) }
         let process = process
         self.process = nil
         process?.requestStop()

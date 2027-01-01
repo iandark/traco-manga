@@ -1,4 +1,5 @@
 import AppKit
+import IOSurface
 
 /// All pages in a column. Only the ones near the screen have a layer and an image.
 final class WebtoonCanvas: PageScrollView, ReaderCanvas {
@@ -12,7 +13,7 @@ final class WebtoonCanvas: PageScrollView, ReaderCanvas {
     private var screen = CGSize.zero
 
     override init(_ reader: Reader) {
-        strip = Strip(count: reader.book.pageCount)
+        strip = Strip(count: reader.book.pageCount, known: reader.images.mapValues(Self.ratio))
         position = .init(page: reader.current, part: 0)
         super.init(reader)
         hasVerticalScroller = true
@@ -31,8 +32,10 @@ final class WebtoonCanvas: PageScrollView, ReaderCanvas {
     func imageArrived(_ page: Int) {
         guard let image = reader.images[page] else { return }
         layers[page]?.contents = image
-        if strip.setRatio(CGFloat(image.height) / CGFloat(max(1, image.width)), of: page) { place() } else { reader.report() }
+        if strip.setRatio(Self.ratio(image), of: page) { place() } else { reader.report() }
     }
+
+    private static func ratio(_ image: IOSurface) -> CGFloat { CGFloat(image.height) / CGFloat(max(1, image.width)) }
 
     override func place() {
         guard bounds.width > 1, bounds.height > 1, pages.layer != nil else { return }

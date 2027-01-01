@@ -34,7 +34,9 @@ struct ServerAddress: Equatable, Sendable {
         [kSecClass: kSecClassGenericPassword, kSecAttrService: "Traçô: \(url)", kSecAttrAccount: user]
     }
 
-    func password() throws -> String {
+    // The Keychain may be slow, or ask the person: never in the main actor.
+
+    @concurrent func password() async throws -> String {
         if user.isEmpty { return "" }
         var data: CFTypeRef?
         let status = SecItemCopyMatching(item.merging([kSecReturnData: true]) { $1 } as CFDictionary, &data)
@@ -43,16 +45,54 @@ struct ServerAddress: Equatable, Sendable {
         return String(decoding: data, as: UTF8.self)
     }
 
-    func setPassword(_ password: String) throws {
-        deletePassword()
+    /// In place of the one that is there, which stays if this one is refused.
+    @concurrent func setPassword(_ password: String) async throws {
         if user.isEmpty { return }
-        let status = SecItemAdd(item.merging([kSecValueData: Data(password.utf8)]) { $1 } as CFDictionary, nil)
+        let value = [kSecValueData: Data(password.utf8)]
+        var status = SecItemUpdate(item as CFDictionary, value as CFDictionary)
+        if status == errSecItemNotFound { status = SecItemAdd(item.merging(value) { $1 } as CFDictionary, nil) }
         if status != errSecSuccess { throw Self.error(status) }
     }
 
-    func deletePassword() { SecItemDelete(item as CFDictionary) }
+    @concurrent func deletePassword() async throws {
+        let status = SecItemDelete(item as CFDictionary)
+        if status != errSecSuccess, status != errSecItemNotFound { throw Self.error(status) }
+    }
 
     private static func error(_ status: OSStatus) -> APIError {
         APIError(message: SecCopyErrorMessageString(status, nil) as String? ?? "Keychain: \(status)")
+    }
+}
+
+/// What is typed in the settings to use another server. The password that was saved is of one address and
+/// user: it leaves the field when they change, so that it is never sent to another server by itself.
+struct ServerForm {
+    var isOther: Bool
+    var url: String { didSet { matchPassword() } }
+    var user: String { didSet { matchPassword() } }
+    var password = ""
+    private var saved = ""
+    private let address: ServerAddress?
+
+    init(_ address: ServerAddress?) {
+        self.address = address
+        (isOther, url, user) = (address != nil, address?.url ?? "", address?.user ?? "")
+    }
+
+    var isChanged: Bool {
+        guard isOther else { return address != nil }
+        return url != address?.url || user != address?.user || password != saved
+    }
+
+    /// The password of the address in use, which may come after something was typed.
+    mutating func show(saved: String) {
+        self.saved = saved
+        matchPassword()
+    }
+
+    private mutating func matchPassword() {
+        if let address, (try? ServerAddress(typed: url, user: user)) == address {
+            if password.isEmpty { password = saved }
+        } else if password == saved { password = "" }
     }
 }
